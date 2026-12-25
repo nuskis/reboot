@@ -6,3 +6,5 @@
 - Proteger datos y preservar versiones, no publicar información personal ni credenciales. Mantener almacenamiento independiente.
 - Ejecutar pruebas relevantes y publicar cambios aprobados cuando sea posible; verificar publicación antes de afirmarla.
 - Mantener DECISIONES.md, ESTADO.md, CHANGELOG.md y README.md concisos. Comunicar versión, cambios, pruebas, limitaciones y siguiente paso.
+- Al recuperar decisiones numeradas, documentar por separado las confirmadas y las que no puedan recuperarse; no interpretar letras de opciones sin su enunciado.
+- Mantener la clave local existente y migraciones no destructivas; comprobar independencia por vivienda, fechas, exclusiones y actividades iniciadas.

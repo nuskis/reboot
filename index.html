@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2b"><title>Reboot</title><link rel="stylesheet" href="./style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2b"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.2.0"></head>
 <body>
 <main>
 <header><a class="brand" href="./" aria-label="Reboot, inicio"><span class="power" aria-hidden="true">⏻</span> reboot<span class="accent">_</span></a><button id="add" class="outline small">+ Actividad</button></header>
 <p id="date" class="date"></p>
+<section class="day-context" aria-label="Contexto diario"><span id="context-summary"></span><button id="context-edit" class="outline small">Configurar día</button></section>
 <section class="hero" aria-labelledby="activity-title">
 <div class="topline"><span id="status" class="eyebrow">AHORA</span><button id="more" class="icon" aria-label="Más acciones" aria-expanded="false">•••</button></div>
 <h1 id="activity-title">Tu día empieza aquí</h1>
@@ -16,8 +17,8 @@
 <section class="upcoming" aria-labelledby="upcoming-title"><h2 id="upcoming-title">Después</h2><ul id="next"></ul></section>
 <p id="notice" role="status" class="notice"></p>
 <details><summary>Actividades pendientes e historial</summary><div id="pending"></div><div id="history"></div></details>
-<footer>Reboot 0.1.0</footer>
+<footer>Reboot 0.2.0</footer>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="dialog-title"></h2><div id="fields"></div><div id="dialog-actions"></div><button type="button" class="outline" id="close">Volver</button></form></dialog>
-<script type="module" src="./app.js"></script>
+<script type="module" src="./app.js?v=0.2.0"></script>
 </body></html>

@@ -14,3 +14,20 @@
 - Las actividades son instancias no recurrentes. Cancelar hoy descarta la instancia; se podrá crear otra otro día. Exclusión persistente por nombre normalizado; recuperación de exclusiones pendiente.
 - Datos únicamente locales en el navegador; no se sincronizan entre dispositivos. No se crean datos de demostración.
 - Interfaz oscura azul, sin dependencias externas.
+
+## 0.2.0 — decisiones recuperadas y alcance aprobado
+11. Preguntar solo lo imprescindible al abrir el día y reorganizar las propuestas si cambian las circunstancias.
+12. Numeración/texto exactos no recuperados. Sí está confirmado el alcance de bloque 1: ubicación (Valladolid, Mataró u otra), trabajo y entrenamiento, respuestas editables y catálogo inicial automático.
+13. Tareas domésticas, frecuencia e historial independientes por vivienda; fuera de ambas, no proponer tareas domésticas.
+14. Prioridades flexibles: compromisos fijos, urgencias/necesidades, trabajo, entrenamiento, hogar, aprendizaje y ocio. Motor de prioridades completo pendiente.
+15. Opción C: ocio, autocuidado y objetivos sin convertirlos en obligaciones.
+16–17. Ambas opción D; se recuperó conjuntamente la intención de recalcular, permitir registro retrospectivo, ajustar duraciones, retirar lo prescindible y trasladar obligaciones. No se pudo recuperar el enunciado individual completo; implementación futura pendiente.
+18–22. Enunciados y correspondencia con opciones no recuperados. No se presume ninguna funcionalidad aprobada adicional.
+23. Opción D; enunciado no recuperado.
+24. Opción C: reorganizar respetando compromisos, actividades iniciadas y decisiones expresas.
+
+## Decisiones técnicas del bloque 1
+- Catálogo local genérico, con duraciones y frecuencias orientativas; no son horarios ni objetivos obligatorios. Identificadores estables por actividad y vivienda.
+- Una instancia pendiente por actividad recurrente; se repone tras su frecuencia desde la última finalización, o al día siguiente tras cancelar por hoy. Las incompatibles se conservan ocultas; no se reinicia una actividad en curso.
+- Datos anteriores conservados en la misma clave local. Historial previo sin ubicación queda sin atribuir; altas manuales permiten identificar vivienda. Las actividades manuales generales siguen disponibles.
+- No se ha implementado todavía el motor completo de planificación, compromisos ni registro retrospectivo.

@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.5 — preparar mañana
+- Contexto anticipado, hora de despertar opcional, compromisos hoy/mañana y actividades adicionales; resumen y previsión completa desplegable, sin mutar el estado de hoy.
+- Invitación opcional al acostarse y acceso permanente; al despertar recalcula desde hora real sin repetir preguntas.
+- Preparativos necesarios/opcionales concretos, sin retrasar descanso ni generar deuda; conserva decisiones, datos y compromisos. 75 pruebas.
 ## 0.3.4 — acostarse antes y ocio concreto
 - Acostarme siempre en modo noche, priorizado según hábitos, energía y hora de despertar/duración deseada opcionales; cierre y registro explícitos, sin llenar la noche.
 - Nueve aficiones concretas según contexto, preferencias y variedad; sin deuda ni penalización por aplazar. Alternativa tranquila incluso cuando se recomienda dormir.

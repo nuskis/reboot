@@ -1,4 +1,4 @@
-import {MEALS,definition,area,intentional} from './catalog.js?v=0.3.4';
+import {MEALS,definition,area,intentional} from './catalog.js?v=0.3.5';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -126,14 +126,15 @@ export function mealConflict(s,now){
   }
   return null;
 }
-export function important(t){return !t.catalogKey&&t.fixedStart==null||['required','dependency'].includes(definition(t.catalogKey)?.priority)}
-const divisible=t=>definition(t.catalogKey)?.divisible??(!t.catalogKey&&t.fixedStart==null);
+export function important(t){return t.prepareFor?t.prepKind==='essential':!t.catalogKey&&t.fixedStart==null||['required','dependency'].includes(definition(t.catalogKey)?.priority)}
+const divisible=t=>definition(t.catalogKey)?.divisible??(!t.catalogKey&&t.fixedStart==null&&!t.prepareFor);
 function rating(s,t,at,now){
   const def=definition(t.catalogKey),a=area(t), today=day(now), work=s.contexts?.[today]?.work;
   const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor||def?.dailyOnly?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
   const recent=s.history.filter(h=>h.status==='done'&&h.at>=now-7*86400000);
   const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
   let score=important(t)?45:25;
+  if(t.prepareFor)score=t.prepKind==='essential'?85:38;
   if(def?.priority==='maintenance')score+=t.deferred?12:0;
   if(def?.priority==='personal')score+=since>=1020?22:8;
   if(def?.hobby){
@@ -210,7 +211,11 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     }
     // A work break is protected from another demanding block; essentials can still fit.
     if(cursor<recoveryUntil&&d&&!['basic','dependency','personal'].includes(d.priority))earliest=Math.max(earliest,recoveryUntil);
-    if(night&&!d)return null;
+    if(t.prepareFor){
+      if(t.prepareFor!==day(now,1)||t.prepSource==='gym'&&(!s.contexts?.[t.prepareFor]?.train||s.contexts?.[t.prepareFor]?.location!==t.location))return null;
+      earliest=Math.max(earliest,stamp(now,1020));
+      latest=Math.min(latest,sleepRecommendation(s,now,cursor,result));
+    }else if(night&&!d)return null;
     if(d?.priority==='maintenance'){
       if(d.key.startsWith('cook:')&&!t.deferred&&!t.explicitTomorrow)return null;
       if(d.key.startsWith('clothes:')&&laundryOpen(s,t.location))return null;

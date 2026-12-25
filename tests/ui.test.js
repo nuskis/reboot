@@ -20,7 +20,7 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
   const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
   const originalDate=globalThis.Date,originalInterval=globalThis.setInterval;let current=new originalDate(2026,11,25,9).getTime();
   class FakeDate extends originalDate{constructor(...a){super(...(a.length?a:[current]))}static now(){return current}}
-  globalThis.Date=FakeDate;globalThis.setInterval=()=>0;
+  let tick;globalThis.Date=FakeDate;globalThis.setInterval=fn=>{tick=fn;return 0};
   globalThis.document={getElementById:get,createElement:t=>new Element(t)};
   globalThis.window={addEventListener(){}};globalThis.localStorage=storage;
   const fields=()=>get('fields').children.flatMap(e=>e.children);
@@ -49,7 +49,24 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     assert.equal(get('activity-title').textContent,'Acostarse');
     assert.ok(get('actions').children.some(b=>/Leer|Escuchar música/.test(b.textContent)));
     get('actions').children.find(b=>b.textContent==='Acostarme').click();
+    assert.equal(get('dialog-title').textContent,'¿Preparamos mañana?');
+    get('dialog-actions').children.find(b=>b.textContent==='Acostarme sin preparar').click();
     assert.ok(data().history.some(h=>h.catalogKey==='sleep'&&h.status==='done'&&h.at===current));
     assert.equal(get('activity-title').textContent,'Día cerrado');
+    get('prepare-tomorrow').click();assert.equal(get('dialog-title').textContent,'Preparar mañana');
+    const [where,job,gym,wake]=fields();where.value='mataro';job.value='no';gym.value='yes';wake.value='07:00';submit();
+    assert.equal(get('dialog-title').textContent,'Mañana');
+    assert.equal(data().contexts['2026-12-26'].location,'mataro');
+    get('fields').children.find(b=>b.textContent==='+ Compromiso de mañana').click();
+    const [tomName,tomStart,tomEnd,tomDate]=fields();tomName.value='Plan de mañana';tomStart.value='11:00';tomEnd.value='12:00';assert.equal(tomDate.value,'tomorrow');submit();
+    assert.equal(get('dialog-title').textContent,'Mañana');assert.ok(data().tasks.some(t=>t.name==='Plan de mañana'&&t.date==='2026-12-26'));
+    get('fields').children.find(b=>b.textContent==='+ Actividad adicional').click();
+    const [extraName,extraMinutes]=fields();extraName.value='Recoger pedido';extraMinutes.value='20';submit();
+    assert.ok(data().tasks.some(t=>t.name==='Recoger pedido'&&t.tomorrowExtra));
+    assert.ok(get('fields').children.some(e=>e.tagName==='details'));
+    get('close').click();
+    current=new originalDate(2026,11,26,9,30).getTime();tick();
+    assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Mataró/);assert.match(get('context-summary').textContent,/Entreno/);
+    assert.ok(data().tasks.some(t=>t.name==='Plan de mañana'&&t.date==='2026-12-26'));
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

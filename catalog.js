@@ -25,3 +25,27 @@ export const CATALOG = [
   ...general.map(([key,name,minutes,interval,requires])=>({key,name,minutes,interval,requires})),
   ...HOMES.flatMap(location=>home.map(([key,name,minutes,interval])=>({key:key+':'+location,name,minutes,interval,location})))
 ];
+
+// Las franjas son referencias editables por aprendizaje, no prescripciones.
+export const MEALS=[
+  {key:'breakfast',name:'Desayunar',minutes:20,interval:1,window:[420,600],main:true},
+  {key:'midmorning',name:'Almorzar',minutes:15,interval:1,window:[630,750],after:'breakfast',gap:90},
+  {key:'lunch',name:'Comer',minutes:30,interval:1,window:[780,930],main:true,after:'breakfast',gap:120},
+  {key:'snack',name:'Merendar',minutes:15,interval:1,window:[990,1110],after:'lunch',gap:90},
+  {key:'dinner',name:'Cenar',minutes:30,interval:1,window:[1170,1320],main:true,after:'lunch',gap:120}
+];
+CATALOG.push(...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},
+  ...HOMES.map(location=>({key:'hang:'+location,name:'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
+  ...HOMES.flatMap(location=>['lunch','dinner'].map(meal=>({key:'prep-'+meal+':'+location,name:meal==='lunch'?'Preparar la comida':'Preparar la cena',minutes:25,interval:1,location,prepFor:meal}))));
+export const definition=key=>CATALOG.find(x=>x.key===key);
+export function area(t){
+  const k=t.catalogKey?.split(':')[0];
+  if(t.fixedStart!=null)return 'plan';
+  if(t.location)return 'home';
+  if(MEALS.some(x=>x.key===k)||['care','shower','sleep','rest'].includes(k))return 'care';
+  if(k==='work')return 'work';
+  if(['training','pole','walk'].includes(k))return 'sport';
+  if(['english','catalan','ai','coding','history'].includes(k))return 'learning';
+  if(['finance','meal'].includes(k))return 'management';
+  return 'leisure';
+}

@@ -1,93 +1,145 @@
-import {available,change,day,elapsed,initial,read,write,context,compatible,refresh} from './core.js?v=0.2.0';
-import {LOCATIONS,HOMES} from './catalog.js?v=0.2.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal} from './core.js?v=0.3.0';
+import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.0';
 const $=id=>document.getElementById(id);
-let state, blocked=false;
-try {state=read(localStorage)} catch(e) {state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
+let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null;
+try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
-const duration=s=>s%60?fmt(s)+' min':s/60+' min';
-let menuOpen=false, mode=null;
+const duration=s=>Math.max(1,Math.ceil(s/60))+' min';
+const time=at=>new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const parseTime=v=>v?Number(v.split(':')[0])*60+Number(v.split(':')[1]):null;
+const timestamp=v=>{const d=new Date();const m=parseTime(v);return m==null?NaN:d.setHours(0,m,0,0)};
 const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.disabled=blocked;b.addEventListener('click',fn);return b};
-function run(action,data={}) {
-  if(blocked)return;
-  try {const current=read(localStorage);const next=change(current,action,data);write(localStorage,next);state=next;menuOpen=false;$('notice').textContent=({partial:'Avance guardado.',defer:'Actividad aplazada.',tomorrow:'Actividad trasladada a mañana.',exclude:'Actividad excluida.',finish:'Actividad completada.',done:'Actividad completada.'})[action]||'';render();return true;}
-  catch(e){$('notice').textContent=e.message;return false;}
+function run(action,data={}){
+  if(blocked)return false;
+  try{
+    const latest=read(localStorage),targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
+    if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
+    const next=change(latest,action,data);write(localStorage,next);state=next;menuOpen=false;
+    $('notice').textContent=({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.'})[action]||'';
+    render();return true;
+  }catch(e){$('notice').textContent=e.message;return false;}
 }
-function current(){return state.active?state.tasks.find(t=>t.id===state.active.id):available(state)[0]}
-function timer(){const t=current();if(!state.active||!t)return;const remaining=t.seconds-elapsed(state);$('clock').textContent=(remaining<0?'+':'')+fmt(Math.abs(remaining));$('clock').classList.toggle('overtime',remaining<0);$('timer-label').textContent=remaining<0?'Tiempo adicional':'Tiempo restante'}
+function sync(){
+  if(blocked)return;
+  try{const current=read(localStorage),next=refresh(current);if(next!==current)write(localStorage,next);state=next}
+  catch{blocked=true;$('notice').textContent='No se pueden guardar los datos. No se sobrescribirán.'}
+}
 function item(name,meta,tag='div'){const li=document.createElement(tag);li.className='row';const a=document.createElement('span');a.textContent=name;const b=document.createElement('span');b.className='meta';b.textContent=meta;li.append(a,b);return li}
-function sync() {
-  if(blocked)return;
-  try {const current=read(localStorage), next=refresh(current);if(next!==current)write(localStorage,next);state=next;}
-  catch(e){blocked=true;$('notice').textContent='No se pueden guardar los datos. No se sobrescribirán.';}
-}
+function timer(){if(!state.active)return;const t=state.tasks.find(t=>t.id===state.active.id);if(!t)return;const remaining=(state.active.segmentSeconds||t.seconds)-elapsed(state);$('clock').textContent=(remaining<0?'+':'')+fmt(Math.abs(remaining));$('clock').classList.toggle('overtime',remaining<0);$('timer-label').textContent=remaining<0?'Tiempo adicional':'Tiempo restante'}
 function render(){
-  const t=current(), active=!!state.active;
-  $('date').textContent=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date());
-  const c=context(state);
+  const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)],conflict=mealConflict(state,now);
+  forecast=schedule(state,now);
+  shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
+  const t=shown?.task;
+  const date=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(now));
+  $('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);$('now').textContent=time(now);
   $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+(c.train?'Entreno':'Sin entreno'):'Responde tres preguntas para organizar tu día.';
   $('context-edit').textContent=c?'Editar día':'Configurar día';$('context-edit').disabled=blocked;
-  $('status').textContent=active?'EN CURSO':'AHORA';
-  $('activity-title').textContent=t?.name||(!c?'Configura tu día':'No hay actividad disponible');
-  $('duration').textContent=t?(t.location?LOCATIONS[t.location]+' · ':'')+'Duración prevista · '+duration(t.seconds):(!c?'Indica dónde estás, si trabajas y si entrenas.':'Añade una actividad o disfruta del tiempo libre.');
+  $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':'AHORA';
+  $('activity-title').textContent=t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
+  $('duration').textContent=t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(shown.seconds)+' · Hasta las '+time(shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
   $('timer').hidden=!active;$('more').hidden=!t;$('more').setAttribute('aria-expanded',String(menuOpen));
   $('actions').replaceChildren();$('menu').replaceChildren();$('menu').hidden=!menuOpen||!t;
   if(t&&active){
     $('actions').append(button('Terminar',()=>run('finish')));
-    $('menu').append(button('Guardar avance parcial',()=>run('partial')),button('Cancelar',()=>open('cancel')));
+    if(t.fixedStart==null)$('menu').append(button('Guardar avance parcial',()=>run('partial')));$('menu').append(button('Cancelar',()=>open('cancel',t)));
     timer();
   }else if(t){
-    $('actions').append(button('Empezar',()=>run('start')),button('Marcar como hecha',()=>run('done'),'outline'));
-    $('menu').append(button('Aplazar',()=>open('defer')),button('Pasar a mañana',()=>run('tomorrow')),button('No volver a proponer',()=>open('exclude')),button('Editar',()=>open('edit')));
-  }else $('actions').append(!c?button('Configurar día',()=>open('context')):button('Añadir actividad',()=>open('add')));
-  const next=available(state).filter(x=>x.id!==t?.id).slice(0,3);
-  $('next').replaceChildren(...next.map(x=>item(x.name,duration(x.seconds),'li')));
-  if(!next.length)$('next').append(item('No hay más actividades previstas','','li'));
-  const scheduled=state.tasks.filter(x=>x.id!==t?.id&&compatible(state,x)&&!available(state).some(y=>y.id===x.id));
-  const pendingTitle=document.createElement('h2');pendingTitle.textContent='Aplazadas y futuras';
-  $('pending').replaceChildren(pendingTitle,...scheduled.map(x=>item(x.name,x.date>day()?x.date:new Date(x.ready).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'}))));
-  if(!scheduled.length)$('pending').append(item('Sin pendientes futuras',''));
-  const histTitle=document.createElement('h2');histTitle.textContent='Historial reciente';
-  const groups=[['','General / sin ubicación'],...HOMES.map(l=>[l,LOCATIONS[l]])];
-  $('history').replaceChildren(histTitle);
-  for(const [location,label] of groups){
+    $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>run('done',{id:t.id,segmentSeconds:shown.seconds}),'outline'));
+    if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
+    else $('menu').append(button('Aplazar',()=>run('defer',{id:t.id})),button('Pasar a mañana',()=>run('tomorrow',{id:t.id})),button('Omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));
+  }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
+  else if(!c)$('actions').append(button('Configurar día',()=>open('context')));
+  else if(now>=sleepEnd(state,now))$('actions').append(button('Cerrar día',()=>open('closeDay')));
+  const next=forecast.filter(x=>x!==shown).slice(0,3);
+  $('next').replaceChildren(...next.map(x=>item(x.task.name,time(x.start)+' · '+duration(x.seconds),'li')));
+  if(!next.length)$('next').append(item('Sin próximas actividades','','li'));
+  $('meal-conflict').hidden=!conflict;
+  if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
+  $('warnings').textContent=notices(state,now).join(' ');
+  const scheduledIds=new Set(forecast.map(x=>x.task.id));
+  const pending=state.tasks.filter(x=>x.id!==t?.id&&(compatible(state,x,now)||x.fixedStart!=null));
+  const pendingTitle=document.createElement('h2');pendingTitle.textContent='Pendientes y compromisos';$('pending').replaceChildren(pendingTitle);
+  for(const x of pending){
+    const row=item(x.name,x.fixedStart!=null?(day(x.fixedStart)===day(now)?'':day(x.fixedStart)+' · ')+time(x.fixedStart)+'–'+time(x.fixedEnd):x.date>day(now)?x.date:x.deferred?'Aplazada · '+(x.ready>now?time(x.ready):'buscando hueco'):scheduledIds.has(x.id)?'Prevista':'Pendiente de hueco');
+    if(x.fixedStart!=null){const actions=document.createElement('div');actions.className='mini-actions';if(day(x.fixedStart)===day(now))actions.append(button('Editar',()=>open('plan',x),'outline small'));actions.append(button('Quitar',()=>open('removePlan',x),'outline small'));if(x.fixedStart<=now&&!active)actions.append(button('Hecho',()=>run('done',{id:x.id}),'outline small'));row.append(actions);row.classList.add('plan-row')}
+    $('pending').append(row);
+  }
+  if(!pending.length)$('pending').append(item('Sin pendientes',''));
+  const histTitle=document.createElement('h2');histTitle.textContent='Historial reciente';$('history').replaceChildren(histTitle);
+  for(const [location,label] of [['','General / sin ubicación'],...HOMES.map(l=>[l,LOCATIONS[l]])]){
     const records=state.history.filter(x=>(x.location||'')===location).slice(-10).reverse();
     if(!records.length)continue;
-    const h=document.createElement('h2');h.textContent=label;$('history').append(h,...records.map(x=>item(x.name,({done:'Hecha',partial:'Parcial',cancelled:'Cancelada'})[x.status]+(x.seconds===null?'':' · '+duration(x.seconds)))));
+    const h=document.createElement('h2');h.textContent=label;$('history').append(h,...records.map(x=>item(x.name,({done:'Hecha',partial:'Parcial',cancelled:'Cancelada',missed:'Sin confirmar',dayEnded:'Fin de día'})[x.status]||x.status)));
   }
   if(!state.history.length)$('history').append(item('Aún no hay registros',''));
   if(state.excluded.length){const h=document.createElement('h2');h.textContent='Excluidas';$('history').append(h,...state.excluded.filter(n=>!n.startsWith('catalog:')).map(n=>item(n,'')));}
+  for(const id of ['add','record','settings','end-day'])$(id).disabled=blocked;
 }
-function field(name,type,value='',max){const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type=type;input.value=value;input.required=true;if(type==='number'){input.min='1';input.max=String(max);input.step='1'}else input.maxLength=120;label.append(input);$('fields').append(label);return input}
+function field(name,type,value='',max){
+  const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type=type;input.value=value;input.required=true;
+  if(type==='number'){input.min='1';input.max=String(max);input.step='1'}else if(type==='text')input.maxLength=120;
+  label.append(input);$('fields').append(label);return input;
+}
 function selectField(name,options,value=''){
   const label=document.createElement('label');label.textContent=name;const input=document.createElement('select');input.required=true;
   for(const [key,text] of options){const option=document.createElement('option');option.value=key;option.textContent=text;input.append(option)}
   input.value=value;label.append(input);$('fields').append(label);return input;
 }
-function open(action){
-  mode=action;const t=current();$('fields').replaceChildren();$('dialog-actions').replaceChildren();
-  $('dialog-title').textContent=({context:'Tu día',add:'Nueva actividad',edit:'Editar actividad',defer:'Aplazar actividad',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas'})[action];
+function textField(text){const p=document.createElement('p');p.textContent=text;$('fields').append(p)}
+function open(action,target){
+  if(blocked||$('dialog').open)return;
+  mode=action;const t=target||shown?.task;$('fields').replaceChildren();$('dialog-actions').replaceChildren();
+  $('dialog-title').textContent=({context:'Tu día',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',settings:'Preferencias del día',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día'})[action];
   const finish=(a,d)=>{if(run(a,d))$('dialog').close()};
+  const save=(label,fn)=>{const b=button(label,()=>{if($('form').reportValidity())fn()});$('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()}};
+  $('form').onsubmit=e=>e.preventDefault();
   if(action==='context'){
-    const c=context(state);const yesNo=[['','Selecciona'],['yes','Sí'],['no','No']];
-    const location=selectField('¿Dónde estás?',[['','Selecciona'],...Object.entries(LOCATIONS)],c?.location||'');
-    const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':'');
-    const train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
-    const b=button('Guardar día',()=>{if($('form').reportValidity())finish('context',{location:location.value,work:work.value==='yes',train:train.value==='yes'})});
-    $('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()};
-  }else if(action==='add'||action==='edit'){
-    const name=field('Actividad','text',action==='edit'?t.name:'');const mins=field('Duración en minutos','number',action==='edit'?String(Math.ceil(t.seconds/60)):'20',1440);
-    const location=action==='add'?selectField('Tipo',[['general','General'],...HOMES.map(l=>[l,'Casa · '+LOCATIONS[l]])],'general'):null;
-    const b=button('Guardar',()=>{if($('form').reportValidity())finish(action,{name:name.value,minutes:mins.value,...(location&&location.value!=='general'?{location:location.value}:{})})});$('dialog-actions').append(b);
-    $('form').onsubmit=e=>{e.preventDefault();b.click()};
-  }else if(action==='cancel'){$('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday')),button('Replanificar',()=>finish('cancelReplan'),'outline'),button('Pasar a mañana',()=>finish('cancelTomorrow'),'outline'))}
-  else if(action==='defer'){const mins=field('Minutos hasta volver a proponerla','number','15',1440);$('dialog-actions').append(button('Aplazar',()=>{if($('form').reportValidity())finish('defer',{minutes:Number(mins.value)})}));}
-  else {const p=document.createElement('p');p.textContent='Se eliminarán las propuestas con el mismo nombre.';$('fields').append(p);$('dialog-actions').append(button('Confirmar exclusión',()=>finish('exclude')));}
-  if(!['add','edit','context'].includes(action))$('form').onsubmit=e=>e.preventDefault();
+    const c=context(state),yesNo=[['','Selecciona'],['yes','Sí'],['no','No']];
+    const loc=selectField('¿Dónde estás?',[['','Selecciona'],...Object.entries(LOCATIONS)],c?.location||'');
+    const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
+    save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',train:train.value==='yes'}));
+  }else if(action==='plan'){
+    const existing=t?.fixedStart!=null&&!!target;
+    const name=field('Nombre','text',existing?t.name:'');
+    const start=field('Inicio','time',existing?time(t.fixedStart):hhmm(minute(Date.now())));
+    const end=field('Fin','time',existing?time(t.fixedEnd):hhmm(Math.min(1439,minute(Date.now())+30)));
+    save('Guardar plan',()=>finish(existing?'editPlan':'plan',{name:name.value,start:timestamp(start.value),end:timestamp(end.value),...(existing?{id:t.id}:{})}));
+  }else if(action==='edit'){
+    const name=field('Actividad','text',t.name),mins=field('Duración en minutos','number',String(Math.ceil(t.seconds/60)),1440);
+    save('Guardar',()=>finish('edit',{id:t.id,name:name.value,minutes:mins.value}));
+  }else if(action==='record'){
+    const c=context(state),choices=CATALOG.filter(x=>!x.location||x.location===c?.location).map(x=>[x.key,x.name]).sort((a,b)=>a[1].localeCompare(b[1],'es'));
+    const selected=selectField('Actividad',[['','Selecciona'],...choices]);
+    save('Registrar como hecha',()=>finish('record',{key:selected.value}));
+  }else if(action==='settings'){
+    const cfg=state.preferences?.sleep||{}, work=field('Acostarme · días de trabajo','time',hhmm(cfg.work)),free=field('Acostarme · días libres','time',hhmm(cfg.free)),today=field('Solo hoy (opcional)','time',hhmm(cfg[day()]));
+    for(const input of [work,free,today])input.required=false;
+    const energy=selectField('Energía hoy',[['auto','Automática'],['low','Baja'],['normal','Normal'],['high','Alta']],state.preferences?.energy?.[day()]||'auto');
+    const workMinutes=field('Trabajo previsto hoy (minutos, opcional)','number',state.preferences?.workMinutes?.[day()]??'',720);workMinutes.min='0';workMinutes.required=false;workMinutes.placeholder=String(workGoal(state)/60);
+    textField('Si no indicas las horas, Reboot aprende de los registros de «Acostarse»; referencia inicial: 22:30 laborables y 23:00 libres.');
+    save('Guardar',()=>finish('preferences',{work:parseTime(work.value),free:parseTime(free.value),today:parseTime(today.value),energy:energy.value,workMinutes:workMinutes.value===''?null:Number(workMinutes.value)}));
+  }else if(action==='mealChoice'){
+    const mid=CATALOG.find(x=>x.key===t.mid).name.toLowerCase(),main=CATALOG.find(x=>x.key===t.main).name.toLowerCase();
+    textField('Las dos ingestas quedarían demasiado juntas. Tú decides.');
+    $('dialog-actions').append(button('Mantener '+main+' y omitir '+mid,()=>finish('mealChoice',{key:t.key,choice:'omit'})),button('Mantener ambas y retrasar '+main,()=>finish('mealChoice',{key:t.key,choice:'delay'}),'outline'));
+  }else if(action==='cancel'){
+    $('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday')),...(t?.fixedStart!=null?[]:[button('Replanificar',()=>finish('cancelReplan'),'outline'),button('Pasar a mañana',()=>finish('cancelTomorrow'),'outline')]));
+  }else if(action==='exclude'){
+    textField('La actividad dejará de proponerse.');$('dialog-actions').append(button('Confirmar exclusión',()=>finish('exclude',{id:t.id})));
+  }else if(action==='removePlan'){
+    textField(t.name);$('dialog-actions').append(button('Quitar compromiso',()=>finish('removePlan',{id:t.id})));
+  }else if(action==='closeDay'){
+    textField('Las obligaciones y las actividades recurrentes se recalcularán para los próximos días. Los compromisos sin confirmar quedarán en el historial.');
+    $('dialog-actions').append(button('Cerrar día',()=>finish('closeDay')));
+  }
   $('dialog').showModal();
 }
-$('context-edit').onclick=()=>open('context');$('close').onclick=()=>$('dialog').close();$('add').onclick=()=>open('add');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
-window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{state=read(localStorage);menuOpen=false;if($('dialog').open)$('dialog').close();render()}catch{}}});
-let signature='',lastDay=day();
+$('context-edit').onclick=()=>open('context');$('close').onclick=()=>$('dialog').close();$('add').onclick=()=>open('plan');$('record').onclick=()=>open('record');
+$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
+window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{sync();menuOpen=false;if($('dialog').open)$('dialog').close();render()}catch{}}});
+let lastMinute='',lastDay=day();
 function promptDay(){if(!blocked&&!context(state)&&!$('dialog').open)open('context')}
-function tick(){timer();if(day()!==lastDay){lastDay=day();sync();promptDay()}const next=day()+':'+available(state).map(x=>x.id).join(',');if(next!==signature){signature=next;render()}}
+function tick(){timer();const now=Date.now();$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;render()}}
 sync();render();promptDay();setInterval(tick,1000);

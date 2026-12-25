@@ -31,3 +31,22 @@
 - Una instancia pendiente por actividad recurrente; se repone tras su frecuencia desde la última finalización, o al día siguiente tras cancelar por hoy. Las incompatibles se conservan ocultas; no se reinicia una actividad en curso.
 - Datos anteriores conservados en la misma clave local. Historial previo sin ubicación queda sin atribuir; altas manuales permiten identificar vivienda. Las actividades manuales generales siguen disponibles.
 - No se ha implementado todavía el motor completo de planificación, compromisos ni registro retrospectivo.
+
+## 0.3.0 — bloque 2 aprobado en conversación
+- Combinar prioridades, tiempo disponible, obligaciones, hábitos y objetivos; planificación diaria dinámica con perspectiva semanal e historial, mostrando solo la actividad actual y tres siguientes.
+- Aumentar prioridad por retraso e importancia real, sin deuda artificial; ocupar huecos según divisibilidad, urgencia y descanso; favorecer áreas menos atendidas sin cuotas rígidas.
+- Aprender de decisiones y rechazos distintos del aplazamiento. Aplazar automáticamente al próximo hueco compatible, conservar la instancia y seguir buscando sin penalizarla; pasar a mañana, omitir hoy y excluir permanentemente son acciones distintas.
+- Estimar energía por actividad, duración y hora, con ajuste manual; ofrecer ocio, autocuidado, descanso y tiempo libre sin convertirlos en obligaciones.
+- Reconstruir días complicados desde la hora real; preservar compromisos, actividades iniciadas y decisiones expresas. Trasladar obligaciones y recalcular recurrencias al cierre, avisar de consecuencias relevantes.
+- Aprender duración y horario con varios registros, por ubicación y tipo de día; permitir corrección manual.
+- Reloj local y hora estimada; sustituir alta libre por «+ Plan», solo compromisos de hoy con inicio y fin; no automatizar citas de calendario externo.
+- Sueño habitual por tipo de día, editable y aprendido del registro «Acostarse»; sin pregunta diaria adicional.
+- Comidas en franjas flexibles, preparación según contexto y dependencias; consultar al usuario cuando una ingesta intermedia y una principal entren en conflicto, nunca omitir automáticamente.
+- «Ya he hecho…»: registro directo de catálogo con hora actual, sin solicitar hora/duración retrospectiva.
+- Cierre reversible; planes futuros de hoy deben confirmarse o quitarse antes del cierre.
+
+### Parámetros iniciales ajustables (decisiones técnicas)
+- Franjas y separaciones orientativas, no prescripciones; el conflicto se resuelve explícitamente. Preparación en casa sugerida antes de comida/cena; secado tras lavado y ducha tras entrenamiento.
+- Descanso y horas estimadas calculados localmente. Sueño inicial 22:30/23:00; corrección manual o mediana de al menos tres registros válidos.
+- Trabajo en bloques de hasta 50 minutos; presupuesto de referencia 510 min lunes–jueves, 360 viernes, 480 fin de semana si se trabaja, ajustable por día; no se calcula todavía compensación laboral semanal. Los bloques no terminados de un día anterior se registran como pendientes al cierre y no se acumulan como cuotas obligatorias.
+- El motor usa frecuencias, antigüedad, áreas atendidas, rechazos distintos de aplazar, hora y compromisos. No IA, ni sincronización, ni optimizador global perfecto.

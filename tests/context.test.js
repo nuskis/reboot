@@ -33,8 +33,8 @@ test('historial y recurrencia por vivienda, exclusión independiente',()=>{
  assert.equal(s.history.at(-1).location,'valladolid');
  assert.ok(!s.tasks.some(t=>t.catalogKey===v.catalogKey));
  s=setup(s,'mataro');assert.ok(available(s,now).some(t=>t.name===v.name&&t.location==='mataro'));
- const first=available(s,now)[0];assert.equal(first.location,'mataro');
- s=change(s,'exclude',{},now);
+ const first=available(s,now).find(t=>t.location==='mataro');assert.equal(first.location,'mataro');
+ s=change(s,'exclude',{id:first.id},now);
  s=setup(s,'valladolid',false,false,tomorrow);
  assert.ok(available(s,tomorrow).some(t=>t.catalogKey===v.catalogKey));
  s=setup(s,'mataro',false,false,tomorrow);

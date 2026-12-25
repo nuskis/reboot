@@ -8,3 +8,4 @@
 - Mantener DECISIONES.md, ESTADO.md, CHANGELOG.md y README.md concisos. Comunicar versión, cambios, pruebas, limitaciones y siguiente paso.
 - Al recuperar decisiones numeradas, documentar por separado las confirmadas y las que no puedan recuperarse; no interpretar letras de opciones sin su enunciado.
 - Mantener la clave local existente y migraciones no destructivas; comprobar independencia por vivienda, fechas, exclusiones y actividades iniciadas.
+- Mantener separada la previsión pura del estado persistente; no eliminar propuestas al recalcular. Las comidas solapadas requieren decisión expresa. Los compromisos tienen inicio y fin fijos. Probar cambios de hora, conflicto, aplazamiento y cierre antes de publicar.

@@ -1,4 +1,4 @@
-import {MEALS,definition,area} from './catalog.js?v=0.3.0';
+import {MEALS,definition,area} from './catalog.js?v=0.3.1';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -22,17 +22,41 @@ export function estimate(s,t,now){
   samples.sort((a,b)=>a-b);
   return Math.max(60,Math.round((t.seconds+samples[Math.floor(samples.length/2)])/120)*60);
 }
+// A window is a preferred range, with a bounded extension (60 min main, 30 min
+// intermediate). Expiry affects automatic suggestions only, never actual records.
+export function mealDeadline(s,t,now){
+  const d=definition(t.catalogKey);
+  const meal=d?.prepFor?definition(d.prepFor):d;
+  if(!meal?.window)return Infinity;
+  const cutoff=stamp(now,meal.window[1]+(meal.main?60:30));
+  if(!d.prepFor)return cutoff;
+  const target=s.tasks.find(x=>x.catalogKey===meal.key&&x.date<=day(now))??{catalogKey:meal.key,seconds:meal.minutes*60};
+  return cutoff-estimate(s,target,now)*1000;
+}
+export function mealFits(s,t,now,at=now){
+  const deadline=mealDeadline(s,t,now);
+  if(!Number.isFinite(deadline))return true;
+  if(t.date&&t.date<day(now))return false;
+  const seconds=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
+  return Math.max(at,t.ready??at)+seconds*1000<=deadline;
+}
 export function mealConflict(s,now){
   if(!s.contexts?.[day(now)]||s.closed?.[day(now)])return null;
   for(const [mid,main] of [['midmorning','lunch'],['snack','dinner']]){
     const a=s.tasks.find(t=>t.catalogKey===mid&&t.date<=day(now)), b=s.tasks.find(t=>t.catalogKey===main&&t.date<=day(now));
-    if(!a||!b||s.active?.id===a.id||s.active?.id===b.id)continue;
-    const def=definition(mid),prev=completed(s,def.after,now), earlier=s.tasks.find(t=>t.catalogKey===def.after&&t.date<=day(now));
-    if(!prev&&!earlier)continue;
-    const earliest=Math.max(now,a.ready,stamp(now,def.window[0]),prev?prev.at+def.gap*MIN:Math.max(now,earlier.ready,stamp(now,definition(def.after).window[0]))+estimate(s,earlier,now)*1000+def.gap*MIN);
-    const mainStart=Math.max(stamp(now,definition(main).window[0]),b.ready);
+    if(!a||!b||s.active?.id===a.id||s.active?.id===b.id||!mealFits(s,a,now)||!mealFits(s,b,now))continue;
+    const def=definition(mid),prev=completed(s,def.after,now), earlier=s.tasks.find(t=>t.catalogKey===def.after&&t.date<=day(now)&&mealFits(s,t,now));
+    const previousEnd=prev?.at??(earlier?Math.max(now,earlier.ready,stamp(now,definition(def.after).window[0]))+estimate(s,earlier,now)*1000:null);
+    const earliest=Math.max(now,a.ready,stamp(now,def.window[0]),previousEnd==null?0:previousEnd+def.gap*MIN);
+    const mainStart=Math.max(now,stamp(now,definition(main).window[0]),b.ready);
     const key=day(now)+':'+mid;
-    if(earliest+estimate(s,a,now)*1000+60*MIN>mainStart && !s.mealChoices?.[key])return {key,mid,main,midId:a.id,mainId:b.id,earliest,mainStart};
+    const bedtime=sleepEnd(s,now);
+    if(!mealFits(s,a,now,earliest)||!mealFits(s,b,now,mainStart)||earliest+estimate(s,a,now)*1000>bedtime||mainStart+estimate(s,b,now)*1000>bedtime)continue;
+    if(earliest+estimate(s,a,now)*1000+60*MIN>mainStart && !s.mealChoices?.[key]){
+      const delayedStart=Math.max(mainStart,earliest+estimate(s,a,now)*1000+60*MIN);
+      const canDelay=mealFits(s,b,now,delayedStart)&&delayedStart+estimate(s,b,now)*1000<=bedtime;
+      return {key,mid,main,midId:a.id,mainId:b.id,earliest,mainStart,canDelay};
+    }
   }
   return null;
 }
@@ -40,7 +64,7 @@ export function important(t){return !t.catalogKey&&t.fixedStart==null||['work','
 const divisible=t=>['work','learning','home','management','leisure'].includes(area(t))&&!definition(t.catalogKey)?.window&&!['laundry','hang','cook','prep-lunch','prep-dinner','shopping'].includes(t.catalogKey?.split(':')[0]);
 function rating(s,t,at,now){
   const def=definition(t.catalogKey),a=area(t), today=day(now), work=s.contexts?.[today]?.work;
-  const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
+  const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
   const recent=s.history.filter(h=>h.status==='done'&&h.at>=now-7*86400000);
   const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
   let score=important(t)?45:25;
@@ -69,20 +93,36 @@ export function planDay(s,now,candidates){
   const active=s.tasks.find(t=>t.id===s.active?.id);
   if(active){cursor=Math.max(now,s.active.started+(s.active.segmentSeconds||active.seconds)*1000);result.push({task:active,start:s.active.started,end:cursor,seconds:s.active.segmentSeconds||active.seconds});if(active.catalogKey&&!s.active.segmentSeconds)virtual.set(active.catalogKey,cursor);if(active.catalogKey==='work'&&s.active.segmentSeconds<active.seconds)remaining.push({...active,seconds:active.seconds-s.active.segmentSeconds,ready:cursor+5*MIN,partial:true});}
   const finished=key=>virtual.get(key)??completed(s,key,now)?.at;
+  // Check temporal viability at the forecast cursor, not just at app opening.
+  const possible=(t,at=cursor)=>{
+    if(!mealFits(s,t,now,at))return false;
+    const d=definition(t.catalogKey);
+    if(d?.window&&d.after){const done=finished(d.after);if(done!=null&&!mealFits(s,t,now,Math.max(at,done+d.gap*MIN)))return false;}
+    return true;
+  };
   const bounds=t=>{
-    const d=definition(t.catalogKey);let earliest=Math.max(t.ready||now,stamp(now,0)),latest=end;
-    if(d?.window){earliest=Math.max(earliest,stamp(now,d.window[0]));if(d.after){const done=finished(d.after);const prior=remaining.find(x=>x.catalogKey===d.after);if(done!=null)earliest=Math.max(earliest,done+d.gap*MIN);else if(prior)return null;}}
-    if(d?.prepFor){const meal=remaining.find(x=>x.catalogKey===d.prepFor);if(!meal)return null;earliest=Math.max(earliest,stamp(now,definition(d.prepFor).window[0]-45));if(conflict?.main===d.prepFor)return null;}
+    const d=definition(t.catalogKey);let earliest=Math.max(t.ready||now,stamp(now,0)),latest=Math.min(end,mealDeadline(s,t,now));
+    if(!possible(t))return null;
+    if(d?.window){
+      earliest=Math.max(earliest,stamp(now,d.window[0]));
+      if(d.after){const done=finished(d.after);const prior=remaining.find(x=>x.catalogKey===d.after&&possible(x));if(done!=null)earliest=Math.max(earliest,done+d.gap*MIN);else if(prior)return null;}
+    }
+    if(d?.prepFor){
+      const meal=remaining.find(x=>x.catalogKey===d.prepFor&&possible(x));if(!meal)return null;
+      earliest=Math.max(earliest,stamp(now,definition(d.prepFor).window[0]-45));latest=Math.min(latest,end-estimate(s,meal,now)*1000);
+      if(conflict?.main===d.prepFor)return null;
+    }
     if(d?.main&&['lunch','dinner'].includes(d.key)){
       const mid=d.key==='lunch'?'midmorning':'snack', prev=finished(mid);
-      if(remaining.some(x=>x.catalogKey===mid))return null;
-      if(prev!=null)earliest=Math.max(earliest,prev+60*MIN);
-      const prep=remaining.find(x=>definition(x.catalogKey)?.prepFor===d.key);
-      if(prep&&!finished(prep.catalogKey)&&cursor<stamp(now,d.window[1]))return null;
+      if(remaining.some(x=>x.catalogKey===mid&&possible(x)))return null;
+      if(prev!=null&&mealFits(s,t,now,prev+60*MIN))earliest=Math.max(earliest,prev+60*MIN);
+      const prep=remaining.find(x=>definition(x.catalogKey)?.prepFor===d.key&&possible(x)&&cursor+estimate(s,x,now)*1000+estimate(s,t,now)*1000<=Math.min(end,mealDeadline(s,t,now)));
+      if(prep&&!finished(prep.catalogKey))return null;
     }
     if(d?.dependent){const done=finished(d.after)??s.history.findLast(h=>h.catalogKey===d.after&&h.status==='done')?.at;if(done==null)return null;earliest=Math.max(earliest,done+d.gap*MIN);}
     if(t.catalogKey==='shower'){const train=remaining.find(x=>['training','pole'].includes(x.catalogKey));if(train&&cursor<stamp(now,1080))return null;const done=Math.max(finished('training')||0,finished('pole')||0);if(done)earliest=Math.max(earliest,done);}
     if(conflict&&[conflict.mid,conflict.main].includes(t.catalogKey))return null;
+    if(Number.isFinite(mealDeadline(s,t,now))&&Math.max(cursor,earliest)+estimate(s,t,now)*1000>latest)return null;
     return {earliest,latest};
   };
   // Walk time slots; reserve meal windows and fixed commitments, never overrun a boundary.
@@ -95,7 +135,7 @@ export function planDay(s,now,candidates){
     for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor)&&b.earliest>cursor)stops.push(b.earliest);}
     const stop=Math.min(...stops);
     const gap=Math.max(0,Math.floor((stop-cursor)/1000));
-    const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t})=>{const planned=estimate(s,t,now),secs=t.catalogKey==='work'?Math.min(planned,50*60):planned;return {t,secs:secs<=gap?secs:divisible(t)&&gap>=10*60?gap:0,planned,score:rating(s,t,cursor,now)}}).filter(x=>x.secs>0).sort((a,b)=>b.score-a.score||a.t.id-b.t.id);
+    const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t,b})=>{const planned=estimate(s,t,now),secs=t.catalogKey==='work'?Math.min(planned,50*60):planned,slot=Math.min(gap,Math.max(0,Math.floor((b.latest-cursor)/1000)));return {t,secs:secs<=slot?secs:divisible(t)&&slot>=10*60?slot:0,planned,score:rating(s,t,cursor,now)}}).filter(x=>x.secs>0).sort((a,b)=>b.score-a.score||a.t.id-b.t.id);
     const choice=feasible[0];
     if(choice){const {t,secs,planned}=choice;result.push({task:t,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned});cursor+=secs*1000;remaining=remaining.filter(x=>x.id!==t.id);if(t.catalogKey==='work'&&secs<planned)remaining.push({...t,seconds:planned-secs,ready:cursor+5*MIN,partial:true});if(t.catalogKey&&secs===planned)virtual.set(t.catalogKey,cursor);continue;}
     const later=options.map(x=>x.b.earliest).filter(x=>x>cursor);

@@ -50,3 +50,6 @@
 - Descanso y horas estimadas calculados localmente. Sueño inicial 22:30/23:00; corrección manual o mediana de al menos tres registros válidos.
 - Trabajo en bloques de hasta 50 minutos; presupuesto de referencia 510 min lunes–jueves, 360 viernes, 480 fin de semana si se trabaja, ajustable por día; no se calcula todavía compensación laboral semanal. Los bloques no terminados de un día anterior se registran como pendientes al cierre y no se acumulan como cuotas obligatorias.
 - El motor usa frecuencias, antigüedad, áreas atendidas, rechazos distintos de aplazar, hora y compromisos. No IA, ni sincronización, ni optimizador global perfecto.
+
+## 0.3.1 — corrección aprobada de comidas
+- Recalcular desde reloj local real; no sugerir ni consultar conflictos de franjas vencidas. La flexibilidad tiene un límite de previsión (extensión inicial de 60 min para principales y 30 min para intermedias), sin implicar que la usuaria deba omitir alimentos. Conservar registros y actividades iniciadas; la caducidad afecta solo a las propuestas automáticas. Las comidas no arrastran deuda al día siguiente.

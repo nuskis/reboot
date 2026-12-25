@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.1 — caducidad de franjas de comida
+- Límites de previsión para comidas y preparación, sin propuestas ni conflictos caducados.
+- Dependencias vencidas no bloquean la siguiente comida; registros y temporizadores conservados.
+- Pruebas a distintas horas, incluida apertura a las 21:03.
 ## 0.3.0 — bloque 2
 - Motor de prioridades, huecos y balance adaptativo; reloj local y previsiones.
 - Compromisos con hora fija, registro retrospectivo, sueño y energía editables, comidas y dependencias.

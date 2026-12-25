@@ -1,8 +1,8 @@
-import {CATALOG,HOMES,definition} from './catalog.js?v=0.3.0';
-import {planDay,sleepEnd,mealConflict,estimate,important,MIN,stamp,minute} from './planner.js?v=0.3.0';
+import {CATALOG,HOMES,definition} from './catalog.js?v=0.3.1';
+import {planDay,sleepEnd,mealConflict,mealFits,estimate,important,MIN,stamp,minute} from './planner.js?v=0.3.1';
 export {sleepEnd,mealConflict,estimate,minute};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.0';
+export const VERSION = '0.3.1';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -17,7 +17,8 @@ const excluded = (s,t) => s.excluded.includes(normalized(t.name)) || s.excluded.
 export function compatible(s,t,now=Date.now()) {
   const c=context(s,now);
   return (!t.location || t.location===c?.location) &&
-    (!t.catalogKey || !!c) && (!t.requires || c?.[t.requires]===true);
+    (!t.catalogKey || !!c) && (!t.requires || c?.[t.requires]===true) &&
+    (t.date>day(now)||mealFits(s,t,now));
 }
 export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= day(now) && t.ready <= now && !excluded(s,t) && compatible(s,t,now));
 export const schedule=(s,now=Date.now())=>planDay(s,now,s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)));
@@ -135,7 +136,7 @@ export function change(state, action, data = {}, now = Date.now()) {
     const conflict=mealConflict(s,now);if(!conflict||conflict.key!==data.key)throw Error('El conflicto ya ha cambiado. Revisa el día.');
     const mid=s.tasks.find(t=>t.id===conflict.midId), main=s.tasks.find(t=>t.id===conflict.mainId);
     if(data.choice==='omit'){log(mid,'cancelled',null);remove(mid.id);}
-    else if(data.choice==='delay'){main.ready=Math.max(main.ready,conflict.earliest+estimate(s,mid,now)*1000+60*MIN);}
+    else if(data.choice==='delay'&&conflict.canDelay){main.ready=Math.max(main.ready,conflict.earliest+estimate(s,mid,now)*1000+60*MIN);}
     else throw Error('Elige cómo organizar las comidas.');
     s.mealChoices??={};s.mealChoices[conflict.key]=data.choice;return refresh(s,now);
   }

@@ -1,5 +1,5 @@
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal} from './core.js?v=0.3.0';
-import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal} from './core.js?v=0.3.1';
+import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.1';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -123,7 +123,7 @@ function open(action,target){
   }else if(action==='mealChoice'){
     const mid=CATALOG.find(x=>x.key===t.mid).name.toLowerCase(),main=CATALOG.find(x=>x.key===t.main).name.toLowerCase();
     textField('Las dos ingestas quedarían demasiado juntas. Tú decides.');
-    $('dialog-actions').append(button('Mantener '+main+' y omitir '+mid,()=>finish('mealChoice',{key:t.key,choice:'omit'})),button('Mantener ambas y retrasar '+main,()=>finish('mealChoice',{key:t.key,choice:'delay'}),'outline'));
+    $('dialog-actions').append(button('Mantener '+main+' y omitir '+mid,()=>finish('mealChoice',{key:t.key,choice:'omit'})),...(t.canDelay?[button('Mantener ambas y retrasar '+main,()=>finish('mealChoice',{key:t.key,choice:'delay'}),'outline')]:[]));
   }else if(action==='cancel'){
     $('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday')),...(t?.fixedStart!=null?[]:[button('Replanificar',()=>finish('cancelReplan'),'outline'),button('Pasar a mañana',()=>finish('cancelTomorrow'),'outline')]));
   }else if(action==='exclude'){

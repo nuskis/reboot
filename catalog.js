@@ -31,7 +31,7 @@ const hobbies=[
  ['museum','Visitar un museo o exposición',60,2,false,['valladolid','mataro']]
 ];
 export const CATALOG = [
-  ...general.map(([key,name,minutes,interval,requires])=>({key,name,minutes,interval,requires,...(['solo','leisure','culture'].includes(key)?{legacy:true,onDemand:true}:{}),...(key==='reading'?{hobby:true}:{})})),
+  ...general.map(([key,name,minutes,interval,requires])=>({key,name,minutes,interval,requires,...(['solo','leisure','culture'].includes(key)?{legacy:true,onDemand:true}:{}),...(key==='reading'?{hobby:true}:key==='pole'?{onDemand:true}:{})})),
   ...hobbies.map(([key,name,minutes,effort,nightAllowed,locations])=>({key,name,minutes,interval:1,hobby:true,effort,nightAllowed,locations,hours:key==='museum'?[600,1140]:key==='plant-hobby'?[480,1200]:nightAllowed?[420,1440]:[420,1320]})),
   ...HOMES.flatMap(location=>home.map(([key,name,minutes,interval])=>({key:key+':'+location,name,minutes,interval,location})))
 ];
@@ -44,19 +44,35 @@ export const MEALS=[
   {key:'snack',name:'Merendar',minutes:15,interval:1,window:[990,1110],after:'lunch',gap:90},
   {key:'dinner',name:'Cenar',minutes:30,interval:1,window:[1170,1320],main:true,after:'lunch',gap:120}
 ];
-CATALOG.push(...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},{key:'nightcare',name:'Cuidado personal nocturno',minutes:15,interval:1},
+// Independent routine steps are generated only for a compatible day.
+export const GYM_KEYS=['gym-prepare','prebreakfast','gym-out','training','gym-back','shower','care','breakfast','gym-late-shower','gym-late-care'];
+export const POLE_KEYS=['pole-prepare','pole-out','pole-back','pole-shower'];
+CATALOG.push(
+ {key:'morning-wash',name:'Aseo básico al despertar',minutes:5,interval:1},
+ {key:'gym-prepare',name:'Prepararme para el gimnasio',minutes:10,interval:1,requires:'train'},
+ {key:'prebreakfast',name:'Desayuno ligero antes de entrenar',minutes:10,interval:1,requires:'train',window:[360,660]},
+ {key:'gym-out',name:'Ir al gimnasio',minutes:15,interval:1,requires:'train'},
+ {key:'gym-back',name:'Volver del gimnasio',minutes:15,interval:1,requires:'train'},
+ {key:'gym-late-shower',name:'Ducha después de entrenar',minutes:15,interval:1,requires:'train'},
+ {key:'gym-late-care',name:'Arreglarme después de entrenar',minutes:20,interval:1,requires:'train'},
+ {key:'pole-prepare',name:'Prepararme para pole (sin cremas corporales)',minutes:10,interval:1,onDemand:true},
+ {key:'pole-out',name:'Ir a pole dance',minutes:30,interval:1,onDemand:true},
+ {key:'pole-back',name:'Volver de pole dance',minutes:30,interval:1,onDemand:true},
+ {key:'pole-shower',name:'Ducha y cambio después de pole',minutes:15,interval:1,onDemand:true},
+ {key:'prep-breakfast',name:'Preparar el desayuno',minutes:5,interval:1,onDemand:true},
+ ...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},{key:'nightcare',name:'Cuidado personal nocturno',minutes:15,interval:1},
   ...HOMES.map(location=>({key:'hang:'+location,name:'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
   ...HOMES.map(location=>({key:'collect-laundry:'+location,name:'Comprobar, recoger y guardar la colada',minutes:15,interval:1,location,after:'hang:'+location,gap:1440,dependent:true})),
   ...HOMES.flatMap(location=>['lunch','dinner'].map(meal=>({key:'prep-'+meal+':'+location,name:meal==='lunch'?'Preparar la comida':'Preparar la cena',minutes:25,interval:1,location,prepFor:meal}))));
 // Local-time proposal windows. Broad ranges, not fixed appointments. Meal and
 // bedtime-relative ranges are calculated in the planner instead.
 const WINDOWS={
- work:[480,1140],training:[420,840],walk:[420,1260],care:[390,780],
+ work:[480,1140],training:[420,1140],'morning-wash':[360,780],'gym-prepare':[360,1140],'gym-out':[360,1140],'gym-back':[420,1260],'gym-late-shower':[420,1320],'gym-late-care':[420,1320],'pole-prepare':[360,1320],'pole-out':[360,1320],'pole-back':[360,1440],'pole-shower':[360,1440],'prep-breakfast':[360,660],walk:[420,1260],care:[390,780],
  reading:[360,1440],english:[480,1260],catalan:[480,1260],meal:[480,1260],
  finance:[480,1200],ai:[480,1260],coding:[480,1260],history:[480,1260],
  pole:[420,1200],friends:[540,1320],solo:[360,1440],rest:[360,1440],
  leisure:[360,1440],culture:[540,1200],
- bed:[420,780],air:[420,780],tidy:[480,1260],kitchen:[480,1320],
+ bed:[360,780],air:[360,780],tidy:[480,1260],kitchen:[480,1320],
  dishes:[420,1380],laundry:[540,1200],clothes:[480,1260],trash:[1020,1380],
  bath:[540,1200],floor:[540,1200],dust:[540,1200],linen:[480,1200],
  plants:[480,1260],shopping:[540,1260],cook:[480,1260],shower:[390,1380],
@@ -67,7 +83,7 @@ const WINDOWS={
 // Household maintenance is a maximum, never a quota.
 const POLICY={
  work:['required',2,true],training:['goal',3,false],walk:['goal',1,false],
- care:['basic',1,false],shower:['basic',1,false],nightcare:['basic',1,false],
+ 'morning-wash':['basic',0,false],'gym-prepare':['basic',1,false],prebreakfast:['basic',0,false],'gym-out':['basic',1,false],'gym-back':['basic',1,false],'gym-late-shower':['basic',1,false],'gym-late-care':['basic',1,false],'pole-prepare':['basic',1,false],'pole-out':['basic',1,false],'pole-back':['basic',1,false,true],'pole-shower':['basic',1,false,true],'prep-breakfast':['basic',1,false],care:['basic',1,false],shower:['basic',1,false],nightcare:['basic',1,false],
  sleep:['basic',0,false,true],rest:['basic',0,false,true],
  breakfast:['basic',0,false,true],midmorning:['basic',0,false,true],lunch:['basic',0,false,true],
  snack:['basic',0,false,true],dinner:['basic',0,false,true],
@@ -90,7 +106,7 @@ for(const entry of CATALOG){
   if(WINDOWS[key])entry.hours=WINDOWS[key];
   else if(['nightcare','sleep'].includes(key))entry.beforeBed=key==='nightcare'?120:30;
   // Meals and meal preparation already have their own bounded flexible windows.
-  if(['care','nightcare','shower','rest'].includes(key))entry.dailyOnly=true;
+  if(['care','nightcare','shower','rest','morning-wash',...GYM_KEYS.filter(k=>k!=='training'&&k!=='breakfast'),...POLE_KEYS,'prep-breakfast'].includes(key))entry.dailyOnly=true;
 }
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
 export const definition=key=>CATALOG.find(x=>x.key===key);

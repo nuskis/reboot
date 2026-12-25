@@ -17,3 +17,5 @@
 - Planificar solo hoy y mañana. La vista previa nunca escribe sobre el estado real; conservar decisiones anticipadas y recalcular desde la hora actual. No inventar hora de despertar ni preparativos; respetar compromisos y descanso.
 
 - No convertir propuestas automáticas intactas en deuda: aplicar la misma regla en cierre, cambio de fecha y simulación. Conservar compromisos, dependencias, avances y elecciones expresas; objetivos sin cuota obligatoria y mantenimiento según estancias declaradas por vivienda.
+
+- Las rutinas se reservan como secuencias viables, no como actividades aisladas. Proteger comida, higiene, compromisos, trabajo y tiempo personal; no inventar trayectos ni recortar fuerza. Pole solo por indicación expresa. No copiar menús ni datos de otra app.

@@ -1,4 +1,4 @@
-import {MEALS,definition,area,intentional,kind,realPending} from './catalog.js?v=0.3.6';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.3.7';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -74,9 +74,20 @@ function goalAllowance(s,now,end){
   const ceiling=energy==='low'?20:energy==='high'?90:60;
   return Math.max(0,Math.min(ceiling,Math.floor((remaining-fixed-required-120)*.25)));
 }
+export function travelMinutes(s,key,now){
+  const loc=s.contexts?.[day(now)]?.location, pole=key.startsWith('pole-');
+  const defaults=pole?{valladolid:30,mataro:15}:{valladolid:15,mataro:20};
+  const v=s.preferences?.travel?.[loc]?.[key];
+  if(Number.isInteger(v))return v;
+  const samples=s.history.filter(h=>h.catalogKey===key&&h.status==='done'&&h.seconds>0&&h.seconds<=120*60&&s.contexts?.[day(h.at)]?.location===loc).slice(-7).map(h=>Math.ceil(h.seconds/60)).sort((a,b)=>a-b);
+  return samples.length>=3?samples[Math.floor(samples.length/2)]:defaults[loc]??null;
+}
+const isTravel=k=>['gym-out','gym-back','pole-out','pole-back'].includes(k);
 export function estimate(s,t,now){
   if(t.fixedStart!=null||t.customDuration||t.partial||!t.catalogKey||t.catalogKey==='work')return t.seconds;
+  if(isTravel(t.catalogKey))return (travelMinutes(s,t.catalogKey,now)??t.seconds/60)*60;
   const corrected=s.preferences?.durations?.[t.catalogKey];if(Number.isFinite(corrected)&&corrected>0)return corrected;
+  if(t.catalogKey==='training'&&s.contexts?.[day(now)]?.location==='mataro'&&!s.history.some(h=>match(h,t)&&h.status==='done'&&s.contexts?.[day(h.at)]?.location==='mataro'))return 120*60;
   if(t.catalogKey==='care'){
     const c=s.contexts?.[day(now)], outing=c?.train||events(s,now).some(p=>p.fixedEnd>now&&p.fixedStart<stamp(now,780));
     return (outing?25:c?.work?15:20)*60;
@@ -113,6 +124,7 @@ export function activityWindow(s,t,now){
   else if(d?.prepFor){start=stamp(now,definition(d.prepFor).window[0]-45);end=Math.min(end,mealDeadline(s,t,now));}
   else if(d?.beforeBed){start=Math.max(stamp(now,0),t.catalogKey==='sleep'?Math.min(bedtime-45*MIN,sleepRecommendation(s,now)):Math.min(bedtime-d.beforeBed*MIN,sleepRecommendation(s,now)-30*MIN));}
   else if(d?.hours){start=stamp(now,d.hours[0]);end=Math.min(end,stamp(now,d.hours[1]));}
+  if(t.catalogKey==='care'&&completed(s,'training',now))end=Math.min(bedtime,Math.max(end,completed(s,'training',now).at+180*MIN));
   if(t.catalogKey==='shower'){
     const trained=Math.max(completed(s,'training',now)?.at??0,completed(s,'pole',now)?.at??0);
     if(trained){start=Math.max(start,trained);end=Math.min(end,trained+120*MIN);}
@@ -125,6 +137,7 @@ export function activityWindow(s,t,now){
 export function activityFits(s,t,now,at=now,allowFuture=true){
   if(!t.catalogKey)return true;
   if(!mealFits(s,t,now,at))return false;
+  if(isTravel(t.catalogKey)&&travelMinutes(s,t.catalogKey,now)==null)return false;
   const {start,end}=activityWindow(s,t,now);
   const duration=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
   const seconds=divisible(t)?Math.min(duration,10*60):duration;
@@ -179,6 +192,7 @@ function rating(s,t,at,now){
     if(s.preferences?.energy?.[today]==='low')score+=def.effort===0?10:-12*def.effort;
     if(since>=1200&&t.catalogKey==='reading')score+=5;
   }
+  if(['bed','air','dishes'].includes(t.catalogKey?.split(':')[0])&&since<600)score+=35;
   if(t.catalogKey==='care')score+=60;
   if(t.catalogKey==='shower')score+=75;
   if(def?.priority==='dependency')score+=55;
@@ -199,6 +213,80 @@ function rating(s,t,at,now){
   if(last&&area(last)===a&&!important(t))score-=4;
   return score;
 }
+// Reserve complete sequences before filling optional activities. The reservation
+// is a forecast only; on every real completion it is recalculated from the clock.
+function routineReservations(s,now,candidates,cursor,end,fixed){
+  const slots=new Map(), reserved=[];
+  const today=day(now), c=s.contexts?.[today], byKey=k=>candidates.find(t=>t.catalogKey===k&&t.id!==s.active?.id);
+  const done=k=>completed(s,k,now), activeKey=s.tasks.find(t=>t.id===s.active?.id)?.catalogKey;
+  const timeFor=t=>estimate(s,t,now)*1000;
+  const overlap=(a,b)=>[...fixed.map(t=>[t.fixedStart,t.fixedEnd]),...reserved].find(([x,y])=>a<y&&b>x);
+  const place=(tasks,start)=>{let at=start;for(const t of tasks){const finish=at+timeFor(t);slots.set(t.id,{earliest:at,latest:finish});reserved.push([at,finish]);at=finish;}return at;};
+  const matchSequence=(tasks,start,limit)=>{
+    if(!tasks.length)return null;
+    const total=tasks.reduce((n,t)=>n+timeFor(t),0);let at=start;
+    for(let i=0;i<30&&at+total<=limit;i++){
+      let offset=0,shift=at;
+      for(const t of tasks){shift=Math.max(shift,(t.ready??at)-offset);offset+=timeFor(t);}
+      if(shift>at){at=shift;continue;}
+      const blocked=overlap(at,at+total);if(blocked){at=blocked[1];continue;}
+      return at;
+    }return null;
+  };
+  // Explicit pole class: protect both sides of the fixed appointment.
+  const pole=s.tasks.find(t=>t.sport==='pole'&&t.date===today&&t.fixedEnd>now);
+  if(pole){
+    const pre=POLE_KEYS.slice(0,2).map(byKey).filter(Boolean),post=POLE_KEYS.slice(2).map(byKey).filter(Boolean);
+    const known=travelMinutes(s,'pole-out',now)!=null&&travelMinutes(s,'pole-back',now)!=null;
+    const preStart=pole.fixedStart-pre.reduce((n,t)=>n+timeFor(t),0);
+    if(known&&pre.length&&preStart>=cursor&&pre.every(t=>(t.ready??cursor)<=preStart)&&!overlap(preStart,pole.fixedStart))place(pre,preStart);
+    const after=matchSequence(post,pole.fixedEnd,end);if(known&&after!=null)place(post,after);
+  }else if(done('pole')||s.history.some(h=>h.sport==='pole'&&h.status==='done'&&day(h.at)===today)){
+    const post=POLE_KEYS.slice(2).map(byKey).filter(Boolean),after=matchSequence(post,cursor,end);
+    if(after!=null&&travelMinutes(s,'pole-back',now)!=null)place(post,after);
+  }
+  const gym=byKey('training'), outbound=done('gym-out')||activeKey==='gym-out';
+  const afterTraining=done('training')||activeKey==='training';
+  const wash=byKey('morning-wash'), breakfast=byKey('breakfast');
+  const known=travelMinutes(s,'gym-out',now)!=null&&travelMinutes(s,'gym-back',now)!=null;
+  let gymReserved=false, split=false;
+  if(afterTraining||outbound&&!gym){
+    const late=done('shower')&&(done('training')?.at??(activeKey==='training'?cursor:0))>done('shower').at;
+    const keys=[...(outbound?['gym-back']:[]),late?'gym-late-shower':'shower',late?'gym-late-care':'care',...(done('prebreakfast')?['breakfast']:[])];
+    const tasks=keys.map(byKey).filter(Boolean),start=matchSequence(tasks,cursor,Math.min(end,cursor+180*MIN));
+    if(start!=null)place(tasks,start);
+  }else if(gym&&c?.train&&known){
+    const pre=['prep-breakfast','prebreakfast','gym-prepare','gym-out'].map(byKey).filter(Boolean);
+    const post=['gym-back','shower','care','breakfast'].map(byKey).filter(Boolean);
+    const useSplit=!done('breakfast')&&!!breakfast&&(!!byKey('prebreakfast')||!!done('prebreakfast'));
+    const morning=[...pre.filter(t=>useSplit||!['prebreakfast','prep-breakfast'].includes(t.catalogKey)),gym,...post.filter(t=>useSplit||t.catalogKey!=='breakfast')];
+    const before=morning.slice(0,morning.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
+    const learned=s.history.filter(h=>h.catalogKey==='training'&&h.status==='done'&&h.seconds>0&&s.contexts?.[day(h.at)]?.location===c.location).slice(-7).map(h=>minute(h.at)-Math.round(h.seconds/60)).filter(m=>m>=420&&m<=660).sort((a,b)=>a-b);
+    const preferred=learned.length>=3?learned[Math.floor(learned.length/2)]:420;
+    const earliest=Math.max(cursor+(wash?timeFor(wash):0),stamp(now,preferred)-before);
+    const morningEnd=useSplit?stamp(now,660):stamp(now,840);
+    const fitsWork=(tasks,start)=>{
+      if(!c.work)return true;
+      const w=candidates.find(t=>t.catalogKey==='work');if(!w)return true;
+      const a=Math.max(cursor,stamp(now,480)),b=Math.min(end,stamp(now,1140));
+      const overlapWork=(x,y)=>Math.max(0,Math.min(b,y)-Math.max(a,x));
+      const busy=fixed.reduce((n,t)=>n+overlapWork(t.fixedStart,t.fixedEnd),0)+overlapWork(start,start+tasks.reduce((n,t)=>n+timeFor(t),0));
+      return b-a-busy>=w.seconds*1000+Math.ceil(w.seconds/3000)*5*MIN+60*MIN;
+    };
+    let start=matchSequence(morning,earliest,Math.min(end,morningEnd));
+    if(start!=null&&fitsWork(morning,start)){place(morning,start);gymReserved=true;split=useSplit;}
+    else if(!done('prebreakfast')||outbound){
+      // A late session must not postpone the ordinary breakfast.
+      const alternative=[...pre.filter(t=>!['prebreakfast','prep-breakfast'].includes(t.catalogKey)),gym,...['gym-back','gym-late-shower','gym-late-care'].map(byKey).filter(Boolean)];
+      const alt=matchSequence(alternative,Math.max(cursor,outbound?cursor:stamp(now,930)),Math.min(end,stamp(now,1200)));
+      if(alt!=null&&(outbound||fitsWork(alternative,alt))){place(alternative,alt);gymReserved=true;}
+    }
+  }
+  if(outbound&&!gymReserved&&!afterTraining&&!slots.has(byKey('gym-back')?.id)){
+    const back=byKey('gym-back'),start=back&&matchSequence([back],cursor,end);if(start!=null)place([back],start);
+  }
+  return {slots,reserved,gymReserved,split,gymPending:!!gym,afterTraining:!!afterTraining};
+}
 // Pure forecast; actual times are recomputed from wall clock and persisted decisions.
 export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   if(s.closed?.[day(now)])return [];
@@ -218,6 +306,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   let recoveryUntil=lastWork?lastWork.at+breakMinutes(s,lastWork.at)*MIN:0;
   const active=s.tasks.find(t=>t.id===s.active?.id);
   if(active){cursor=Math.max(now,s.active.started+(s.active.segmentSeconds||active.seconds)*1000);result.push({task:active,start:s.active.started,end:cursor,seconds:s.active.segmentSeconds||active.seconds});if(active.catalogKey&&!s.active.segmentSeconds)virtual.set(active.catalogKey,cursor);if(active.catalogKey==='work')recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(active.catalogKey==='work'&&s.active.segmentSeconds<active.seconds)remaining.push({...active,seconds:active.seconds-s.active.segmentSeconds,ready:cursor+breakMinutes(s,cursor,result)*MIN,partial:true});}
+  const routine=routineReservations(s,now,candidates,cursor,end,fixed);
   const finished=key=>virtual.get(key)??completed(s,key,now)?.at;
   // Check temporal viability at the forecast cursor, not just at app opening.
   const possible=(t,at=cursor)=>{
@@ -230,7 +319,23 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     return true;
   };
   const bounds=t=>{
-    const d=definition(t.catalogKey);let window=activityWindow(s,t,now);
+    const d=definition(t.catalogKey);
+    const slot=routine.slots.get(t.id);
+    if(slot)return cursor>slot.earliest?null:slot;
+    if(['gym-prepare','prebreakfast','gym-out','gym-back','training','gym-late-shower','gym-late-care',...POLE_KEYS].includes(t.catalogKey))return null;
+    if(t.catalogKey==='pole'&&!intentional(t))return null;
+    if(t.catalogKey==='prep-breakfast'&&(!remaining.some(x=>x.catalogKey==='breakfast'&&possible(x))||routine.split))return null;
+    if(t.catalogKey==='breakfast'&&remaining.some(x=>x.catalogKey==='prep-breakfast'&&possible(x)&&!finished('prep-breakfast')))return null;
+    if(t.catalogKey==='nightcare'&&s.tasks.some(x=>x.sport==='pole'&&x.fixedEnd>cursor))return null;
+    const morning=cursor<stamp(now,780);
+    const pending=k=>remaining.some(x=>x.catalogKey===k&&possible(x));
+    const morningBasic=['morning-wash','breakfast','shower','care'].some(k=>pending(k)&&!finished(k)&&!routine.slots.has(remaining.find(x=>x.catalogKey===k)?.id));
+    const brief=['bed','air','dishes'].includes(t.catalogKey?.split(':')[0]);
+    if(morning&&!intentional(t)&&(d?.hobby||kind(t)==='goal'||d?.priority==='maintenance'&&!brief||['walk','pole'].includes(t.catalogKey))&&(morningBasic||routine.gymReserved&&!finished('training')&&routine.split))return null;
+    if(morning&&t.catalogKey==='work'&&morningBasic&&pending('breakfast')&&cursor<stamp(now,480))return null;
+    if(morning&&brief&&pending('morning-wash')&&!finished('morning-wash'))return null;
+    if(t.catalogKey!=='morning-wash'&&morning&&pending('morning-wash')&&['breakfast','shower','care','work'].includes(t.catalogKey))return null;
+    let window=activityWindow(s,t,now);
     if(t.catalogKey==='shower')window={start:stamp(now,390),end:Math.min(end,stamp(now,1380))};
     let earliest=Math.max(t.ready||now,window.start),latest=window.end;
     const night=finished('nightcare')!=null;
@@ -308,7 +413,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       else{
         const train=remaining.find(x=>x.catalogKey==='training'&&possible(x));
         const trainWindow=train&&activityWindow(s,train,now);
-        if(train&&Math.max(cursor,train.ready,trainWindow.start)+estimate(s,train,now)*1000<=trainWindow.end)return null;
+        if(train&&routine.gymReserved&&routine.split)return null;
         latest=Math.min(latest,stamp(now,780));
       }
     }
@@ -328,13 +433,14 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     const f=fixed[0];
     if(f&&f.fixedStart<=cursor){fixed.shift();const start=Math.max(cursor,f.fixedStart);if(start<f.fixedEnd){result.push({task:f,start,end:f.fixedEnd,seconds:Math.ceil((f.fixedEnd-start)/1000)});cursor=f.fixedEnd;}continue;}
     if(cursor>=end){if(f){cursor=f.fixedStart;continue;}break;}
-    const stops=[end,f?.fixedStart??Infinity];
+    const stops=[end,f?.fixedStart??Infinity,...routine.reserved.map(([a])=>a).filter(a=>a>cursor)];
+    if(cursor<stamp(now,480)&&remaining.some(t=>t.catalogKey==='work'))stops.push(stamp(now,480));
     if(cursor<recoveryUntil)stops.push(recoveryUntil);
     const options=remaining.map(t=>({t,b:bounds(t)})).filter(x=>x.b);
     for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||t.catalogKey==='nightcare')&&b.earliest>cursor)stops.push(b.earliest);}
     const stop=Math.min(...stops);
     const gap=Math.max(0,Math.floor((stop-cursor)/1000));
-    const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t,b})=>{const planned=t.catalogKey==='rest'&&!t.customDuration&&!t.partial&&!s.preferences?.durations?.rest?Math.max(10,breakMinutes(s,cursor,result))*60:estimate(s,t,now),secs=t.catalogKey==='work'?Math.min(planned,50*60):planned,slot=Math.min(gap,Math.max(0,Math.floor((b.latest-cursor)/1000)));return {t,secs:secs<=slot?secs:divisible(t)&&slot>=10*60?slot:0,planned,score:rating(s,t,cursor,now)-(definition(t.catalogKey)?.hobby&&secs>slot?8:0)+(t.catalogKey==='shower'&&(finished('training')||finished('pole'))?40:0)}}).filter(x=>x.secs>0).sort((a,b)=>b.score-a.score||a.t.id-b.t.id);
+    const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t,b})=>{const planned=t.catalogKey==='rest'&&!t.customDuration&&!t.partial&&!s.preferences?.durations?.rest?Math.max(10,breakMinutes(s,cursor,result))*60:estimate(s,t,now),secs=t.catalogKey==='work'?Math.min(planned,50*60):planned,slot=Math.min(routine.slots.has(t.id)?Infinity:gap,Math.max(0,Math.floor((b.latest-cursor)/1000)));return {t,secs:secs<=slot?secs:divisible(t)&&slot>=10*60?slot:0,planned,score:(routine.slots.has(t.id)?1000:t.catalogKey==='morning-wash'?200:rating(s,t,cursor,now))-(definition(t.catalogKey)?.hobby&&secs>slot?8:0)+(t.catalogKey==='shower'&&(finished('training')||finished('pole'))?40:0)}}).filter(x=>x.secs>0).sort((a,b)=>b.score-a.score||a.t.id-b.t.id);
     const readyForSleep=finished('nightcare')!=null&&!fixed.length&&!allowEveningLeisure&&cursor>=sleepRecommendation(s,now,cursor,result);
     const essential=feasible.find(x=>['basic','dependency'].includes(definition(x.t.catalogKey)?.priority)&&x.t.catalogKey!=='rest');
     if(readyForSleep&&!essential){

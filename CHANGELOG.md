@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.7 — mañana y entrenamiento coherentes
+- Aseo básico, tareas breves oportunas, desayuno ligero, preparación, desplazamientos independientes, fuerza, vuelta, ducha, arreglo y desayuno completo como secuencia viable. Alternativa tardía sin duplicar desayuno; si no cabe, aviso y rutina normal.
+- Pole explícito mediante + Plan, trayectos por ubicación y dirección, aprendizaje y ajustes de preparación de comidas. Cinco comidas conservadas, sin menús ni datos importados.
+- 93 pruebas, incluida ejecución paso a paso, sábado 26/12 a las 06:00, alternativa tardía, pole, aprendizaje, interfaz y regresiones.
 ## 0.3.6 — planificación sin deuda artificial
 - Clasificar propuestas por ciclo de vida; reevaluar las intactas al cerrar, cambiar de fecha y simular mañana. Migración de traslados automáticos previos sin eliminar datos.
 - Objetivos por prioridad, frecuencia real, energía y disponibilidad; mantenimiento por estancias, ubicación y necesidad, escalonado al regresar.

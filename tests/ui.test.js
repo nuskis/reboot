@@ -74,5 +74,13 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     current=new originalDate(2026,11,26,9,30).getTime();tick();
     assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Mataró/);assert.match(get('context-summary').textContent,/Entreno/);
     assert.ok(data().tasks.some(t=>t.name==='Plan de mañana'&&t.date==='2026-12-26'));
+    get('add').click();const [poleName,poleStart,poleEnd,poleDate,poleType]=fields();
+    poleName.value='Clase de pole';poleStart.value='18:00';poleEnd.value='19:00';poleDate.value='today';poleType.value='pole';submit();
+    assert.ok(data().tasks.some(t=>t.name==='Clase de pole'&&t.sport==='pole'));
+    get('settings').click();get('fields').children.find(e=>e.textContent==='Entrenamiento y comidas').click();
+    const [gymOut,gymBack,poleOut,poleBack,prepBreakfast,prepLunch,prepDinner]=fields();
+    gymOut.value='12';gymBack.value='14';poleOut.value='15';poleBack.value='15';prepBreakfast.value='yes';prepLunch.value='no';prepDinner.value='auto';submit();
+    assert.equal(data().preferences.travel.mataro['gym-out'],12);
+    assert.equal(data().preferences.mealPrep['2026-12-26'].lunch,'no');
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

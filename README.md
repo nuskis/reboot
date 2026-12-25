@@ -1,4 +1,4 @@
-# Reboot 0.3.1
+# Reboot 0.3.2
 Asistente personal de vida. Aplicación estática propia, sin dependencias, servicios de pago ni datos de otra aplicación.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1; no se envían a ningún servidor. Si borras datos del navegador, se pierden; sin sincronización todavía.
@@ -17,3 +17,6 @@ La app lee el reloj local y calcula el día desde la hora actual, reservando com
 
 ### Franjas de comidas
 Los horarios son ventanas de propuesta, no indicaciones alimentarias. El fin de la franja admite una extensión máxima orientativa de 60 minutos para comidas principales y 30 para intermedias; la actividad debe caber antes del límite y del descanso. Una ingesta pasada no se propone ni bloquea la siguiente; si estaba pendiente se conserva sin marcarla hecha, y puede registrarse mediante «Ya he hecho…». Los conflictos solo se consultan cuando ambas ingestas son todavía viables. Una preparación caducada nunca desplaza la siguiente comida.
+
+### Franjas del catálogo
+Todas las actividades automáticas tienen una ventana amplia de propuesta, limitada además por la duración, compromisos y descanso. Las compras usan una referencia comercial genérica (09:00–21:00), no horarios reales de tiendas, domingos o festivos. Lavadora y limpieza ruidosa 09:00–20:00; arreglarse, cama y ventilación son principalmente de mañana (hasta 13:00); trabajo 08:00–19:00, entrenamiento 07:00–20:00, basura 17:00–23:00. El cuidado personal nocturno se propone dentro de las dos horas anteriores a acostarse. Actividades tranquilas como lectura, ocio y descanso conservan un rango amplio. Las franjas restringen la previsión, no el registro «Ya he hecho…» ni una actividad iniciada. Las tareas domésticas fuera de franja se conservan; el autocuidado diario se recalcula sin deuda. Las actividades manuales antiguas sin identificador de catálogo conservan su comportamiento.

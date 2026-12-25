@@ -1,5 +1,5 @@
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal} from './core.js?v=0.3.1';
-import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.1';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits} from './core.js?v=0.3.2';
+import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.2';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -62,7 +62,7 @@ function render(){
   const pending=state.tasks.filter(x=>x.id!==t?.id&&(compatible(state,x,now)||x.fixedStart!=null));
   const pendingTitle=document.createElement('h2');pendingTitle.textContent='Pendientes y compromisos';$('pending').replaceChildren(pendingTitle);
   for(const x of pending){
-    const row=item(x.name,x.fixedStart!=null?(day(x.fixedStart)===day(now)?'':day(x.fixedStart)+' · ')+time(x.fixedStart)+'–'+time(x.fixedEnd):x.date>day(now)?x.date:x.deferred?'Aplazada · '+(x.ready>now?time(x.ready):'buscando hueco'):scheduledIds.has(x.id)?'Prevista':'Pendiente de hueco');
+    const row=item(x.name,x.fixedStart!=null?(day(x.fixedStart)===day(now)?'':day(x.fixedStart)+' · ')+time(x.fixedStart)+'–'+time(x.fixedEnd):x.date>day(now)?x.date:!activityFits(state,x,now)?(x.deferred?'Aplazada · fuera de franja':'Fuera de franja · pendiente'):x.deferred?'Aplazada · '+(x.ready>now?time(x.ready):'buscando hueco'):scheduledIds.has(x.id)?'Prevista':'Pendiente de hueco');
     if(x.fixedStart!=null){const actions=document.createElement('div');actions.className='mini-actions';if(day(x.fixedStart)===day(now))actions.append(button('Editar',()=>open('plan',x),'outline small'));actions.append(button('Quitar',()=>open('removePlan',x),'outline small'));if(x.fixedStart<=now&&!active)actions.append(button('Hecho',()=>run('done',{id:x.id}),'outline small'));row.append(actions);row.classList.add('plan-row')}
     $('pending').append(row);
   }

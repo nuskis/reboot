@@ -1,4 +1,4 @@
-import {MEALS,definition,area} from './catalog.js?v=0.3.1';
+import {MEALS,definition,area} from './catalog.js?v=0.3.2';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -40,6 +40,27 @@ export function mealFits(s,t,now,at=now){
   const seconds=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
   return Math.max(at,t.ready??at)+seconds*1000<=deadline;
 }
+// An activity's temporal constraint is independent of recurrence and location.
+export function activityWindow(s,t,now){
+  const d=definition(t.catalogKey), bedtime=sleepEnd(s,now);
+  let start=stamp(now,0),end=bedtime;
+  if(d?.window){start=stamp(now,d.window[0]);end=Math.min(end,mealDeadline(s,t,now));}
+  else if(d?.prepFor){start=stamp(now,definition(d.prepFor).window[0]-45);end=Math.min(end,mealDeadline(s,t,now));}
+  else if(d?.beforeBed){start=Math.max(stamp(now,0),bedtime-d.beforeBed*MIN);}
+  else if(d?.hours){start=stamp(now,d.hours[0]);end=Math.min(end,stamp(now,d.hours[1]));}
+  // An explicit commitment retains its exact start and end, even after bedtime.
+  if(t.fixedStart!=null)return {start:t.fixedStart,end:t.fixedEnd};
+  return {start,end};
+}
+export function activityFits(s,t,now,at=now,allowFuture=true){
+  if(!t.catalogKey)return true;
+  if(!mealFits(s,t,now,at))return false;
+  const {start,end}=activityWindow(s,t,now);
+  const duration=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
+  const seconds=divisible(t)?Math.min(duration,10*60):duration;
+  const ready=Math.max(at,t.ready??at,start);
+  return (allowFuture||ready<=at)&&ready+seconds*1000<=end;
+}
 export function mealConflict(s,now){
   if(!s.contexts?.[day(now)]||s.closed?.[day(now)])return null;
   for(const [mid,main] of [['midmorning','lunch'],['snack','dinner']]){
@@ -64,13 +85,14 @@ export function important(t){return !t.catalogKey&&t.fixedStart==null||['work','
 const divisible=t=>['work','learning','home','management','leisure'].includes(area(t))&&!definition(t.catalogKey)?.window&&!['laundry','hang','cook','prep-lunch','prep-dinner','shopping'].includes(t.catalogKey?.split(':')[0]);
 function rating(s,t,at,now){
   const def=definition(t.catalogKey),a=area(t), today=day(now), work=s.contexts?.[today]?.work;
-  const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
+  const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor||def?.dailyOnly?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
   const recent=s.history.filter(h=>h.status==='done'&&h.at>=now-7*86400000);
   const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
   let score=important(t)?45:25;
   if(a==='work')score+=since<840?35:10;
   if(a==='sport'&&since<780)score+=18;
   if(a==='care')score+=12;
+  if(t.catalogKey==='nightcare')score+=25;
   if(def?.window){score+=48+Math.max(0,(at-stamp(now,def.window[0]))/MIN)/8;if(def.main)score+=12}
   if(def?.prepFor)score+=60;
   if(!important(t)){const declined=s.history.filter(h=>h.status==='cancelled'&&match(h,t)&&h.at>=now-7*86400000).length;score-=Math.min(10,declined*3);}
@@ -95,13 +117,13 @@ export function planDay(s,now,candidates){
   const finished=key=>virtual.get(key)??completed(s,key,now)?.at;
   // Check temporal viability at the forecast cursor, not just at app opening.
   const possible=(t,at=cursor)=>{
-    if(!mealFits(s,t,now,at))return false;
+    if(!activityFits(s,t,now,at))return false;
     const d=definition(t.catalogKey);
     if(d?.window&&d.after){const done=finished(d.after);if(done!=null&&!mealFits(s,t,now,Math.max(at,done+d.gap*MIN)))return false;}
     return true;
   };
   const bounds=t=>{
-    const d=definition(t.catalogKey);let earliest=Math.max(t.ready||now,stamp(now,0)),latest=Math.min(end,mealDeadline(s,t,now));
+    const d=definition(t.catalogKey), window=activityWindow(s,t,now);let earliest=Math.max(t.ready||now,window.start),latest=window.end;
     if(!possible(t))return null;
     if(d?.window){
       earliest=Math.max(earliest,stamp(now,d.window[0]));
@@ -120,7 +142,7 @@ export function planDay(s,now,candidates){
       if(prep&&!finished(prep.catalogKey))return null;
     }
     if(d?.dependent){const done=finished(d.after)??s.history.findLast(h=>h.catalogKey===d.after&&h.status==='done')?.at;if(done==null)return null;earliest=Math.max(earliest,done+d.gap*MIN);}
-    if(t.catalogKey==='shower'){const train=remaining.find(x=>['training','pole'].includes(x.catalogKey));if(train&&cursor<stamp(now,1080))return null;const done=Math.max(finished('training')||0,finished('pole')||0);if(done)earliest=Math.max(earliest,done);}
+    if(t.catalogKey==='shower'){const train=remaining.find(x=>['training','pole'].includes(x.catalogKey));if(train&&possible(train)&&cursor<stamp(now,1080))return null;const done=Math.max(finished('training')||0,finished('pole')||0);if(done)earliest=Math.max(earliest,done);}
     if(conflict&&[conflict.mid,conflict.main].includes(t.catalogKey))return null;
     if(Number.isFinite(mealDeadline(s,t,now))&&Math.max(cursor,earliest)+estimate(s,t,now)*1000>latest)return null;
     return {earliest,latest};
@@ -132,7 +154,7 @@ export function planDay(s,now,candidates){
     if(cursor>=end){if(f){cursor=f.fixedStart;continue;}break;}
     const stops=[end,f?.fixedStart??Infinity];
     const options=remaining.map(t=>({t,b:bounds(t)})).filter(x=>x.b);
-    for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor)&&b.earliest>cursor)stops.push(b.earliest);}
+    for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||t.catalogKey==='nightcare')&&b.earliest>cursor)stops.push(b.earliest);}
     const stop=Math.min(...stops);
     const gap=Math.max(0,Math.floor((stop-cursor)/1000));
     const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t,b})=>{const planned=estimate(s,t,now),secs=t.catalogKey==='work'?Math.min(planned,50*60):planned,slot=Math.min(gap,Math.max(0,Math.floor((b.latest-cursor)/1000)));return {t,secs:secs<=slot?secs:divisible(t)&&slot>=10*60?slot:0,planned,score:rating(s,t,cursor,now)}}).filter(x=>x.secs>0).sort((a,b)=>b.score-a.score||a.t.id-b.t.id);

@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.2 — franjas del catálogo completo
+- Franjas flexibles para las 62 actividades, acotadas por hora local, duración y sueño; compromisos conservan su horario fijo.
+- Arreglarse durante la mañana y autocuidado nocturno relativo a la hora de dormir. Compras y tareas ruidosas restringidas a horario diurno.
+- Pendientes conservados fuera de franja, sin acumular autocuidado diario. Pruebas a las 21:18 y distintas horas/viviendas.
 ## 0.3.1 — caducidad de franjas de comida
 - Límites de previsión para comidas y preparación, sin propuestas ni conflictos caducados.
 - Dependencias vencidas no bloquean la siguiente comida; registros y temporizadores conservados.

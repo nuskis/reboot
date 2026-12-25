@@ -53,3 +53,8 @@
 
 ## 0.3.1 — corrección aprobada de comidas
 - Recalcular desde reloj local real; no sugerir ni consultar conflictos de franjas vencidas. La flexibilidad tiene un límite de previsión (extensión inicial de 60 min para principales y 30 min para intermedias), sin implicar que la usuaria deba omitir alimentos. Conservar registros y actividades iniciadas; la caducidad afecta solo a las propuestas automáticas. Las comidas no arrastran deuda al día siguiente.
+
+## 0.3.2 — franjas del catálogo completo (aprobado)
+- Cada actividad automática tiene una franja flexible según su naturaleza; no iniciar propuestas fuera de la franja, ni ocupar tiempo después del descanso o compromisos fijos.
+- Separar arreglarse de mañana (06:30–13:00) y autocuidado nocturno (últimas dos horas antes de acostarse). Compras con referencia comercial 09:00–21:00, lavadoras y limpieza ruidosa 09:00–20:00. Las demás franjas están centralizadas en catalog.js; comidas conservan límites de 0.3.1.
+- Mantener tareas domésticas pendientes para la próxima franja, sin penalizar aplazamientos. Autocuidado diario no arrastra deuda. El registro manual, exclusiones, datos anteriores y temporizadores activos se respetan. Los horarios comerciales son orientativos, sin consulta de comercios reales.

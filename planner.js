@@ -1,4 +1,4 @@
-import {MEALS,definition,area,intentional} from './catalog.js?v=0.3.5';
+import {MEALS,definition,area,intentional,kind,realPending} from './catalog.js?v=0.3.6';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -48,6 +48,31 @@ function homeLimit(s,now){
   const busy=Number(c.work)+Number(c.train);
   const base=c.location==='mataro'?30:90;
   return Math.max(0,base-busy*(c.location==='mataro'?10:20)+(energy==='low'?-25:energy==='high'?15:0));
+}
+// Only recorded stays count (including today's declared context), not calendar absence.
+export function houseNeed(s,t,now){
+  const d=definition(t.catalogKey),today=day(now);
+  if(d?.priority!=='maintenance')return {due:true,score:0};
+  const last=s.history.findLast(h=>h.catalogKey===t.catalogKey&&h.status==='done');
+  const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!last||date>day(last.at))&&c.location===t.location).length;
+  const interval=t.catalogKey.startsWith('laundry:')?2:d.interval;
+  const phase=1+[...t.catalogKey].reduce((n,c)=>n+c.charCodeAt(0),0)%Math.min(interval,4);
+  return {due:intentional(t)||(last?visits>=interval:visits>=phase),score:Math.min(12,visits*2),visits};
+}
+function returnDay(s,now){
+  const today=day(now),loc=s.contexts?.[today]?.location;
+  const prior=Object.entries(s.contexts??{}).filter(([date])=>date<today).sort(([a],[b])=>b.localeCompare(a))[0];
+  return !!prior&&prior[1].location!==loc&&Object.entries(s.contexts??{}).some(([date,c])=>date<today&&c.location===loc);
+}
+function goalAllowance(s,now,end){
+  const today=day(now),c=s.contexts?.[today],energy=s.preferences?.energy?.[today];
+  const remaining=Math.max(0,(end-now)/MIN);
+  const fixed=events(s,now).reduce((n,t)=>n+Math.max(0,Math.min(end,t.fixedEnd)-Math.max(now,t.fixedStart))/MIN,0);
+  const required=s.tasks.filter(t=>t.date<=today&&(t.catalogKey==='work'&&c?.work||t.catalogKey==='training'&&c?.train)).reduce((n,t)=>n+t.seconds/60,0);
+  // Ceiling for automatic proposals, not a daily goal. Leave room for meals,
+  // personal time and unavoidable tasks before filling discretionary learning.
+  const ceiling=energy==='low'?20:energy==='high'?90:60;
+  return Math.max(0,Math.min(ceiling,Math.floor((remaining-fixed-required-120)*.25)));
 }
 export function estimate(s,t,now){
   if(t.fixedStart!=null||t.customDuration||t.partial||!t.catalogKey||t.catalogKey==='work')return t.seconds;
@@ -135,7 +160,15 @@ function rating(s,t,at,now){
   const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
   let score=important(t)?45:25;
   if(t.prepareFor)score=t.prepKind==='essential'?85:38;
-  if(def?.priority==='maintenance')score+=t.deferred?12:0;
+  if(def?.priority==='maintenance')score+=houseNeed(s,t,now).score+(intentional(t)?20:0);
+  if(kind(t)==='goal'){
+    const lastGoal=s.history.findLast(h=>match(h,t)&&['done','partial'].includes(h.status));
+    const days=lastGoal?Math.max(0,(stamp(now,0)-stamp(lastGoal.at,0))/86400000):7;
+    // Bounded opportunity, not debt. Existing interval expresses relative preference.
+    score+=Math.min(12,days*2)+Math.max(0,8-(def.interval??1));
+    if(s.preferences?.goals?.[t.catalogKey]==='priority')score+=20;
+    if(lastGoal&&day(lastGoal.at)===today)score-=12;
+  }
   if(def?.priority==='personal')score+=since>=1020?22:8;
   if(def?.hobby){
     const sameContext=h=>s.contexts?.[day(h.at)]?.location===s.contexts?.[today]?.location&&Math.abs(minute(h.at)-minute(at))<=180;
@@ -155,8 +188,8 @@ function rating(s,t,at,now){
   if(t.catalogKey==='nightcare')score+=25;
   if(def?.window){score+=48+Math.max(0,(at-stamp(now,def.window[0]))/MIN)/8;if(def.main)score+=12}
   if(def?.prepFor)score+=60;
-  if(!important(t)&&!def?.hobby){const declined=s.history.filter(h=>h.status==='cancelled'&&match(h,t)&&h.at>=now-7*86400000).length;score-=Math.min(10,declined*3);}
-  score+=Math.min(25,(t.location||def?.hobby||def?.legacy?0:overdue)*(important(t)?7:2))-Math.min(20,todayCount*5+weekCount*.6);
+  if(!important(t)&&!def?.hobby){const declined=s.history.filter(h=>h.status==='cancelled'&&h.reason!=='replan'&&h.reason!=='tomorrow'&&match(h,t)&&h.at>=now-7*86400000).length;score-=Math.min(10,declined*3);}
+  score+=Math.min(25,(!realPending(t)||t.location||def?.hobby||def?.legacy?0:overdue)*(important(t)?7:2))-Math.min(20,todayCount*5+weekCount*.6);
   const matching=recent.filter(h=>match(h,t)&&!!s.contexts?.[day(h.at)]?.work===!!work&&s.contexts?.[day(h.at)]?.location===s.contexts?.[today]?.location);
   if(matching.length>=3){const mean=matching.reduce((n,h)=>n+minute(h.at),0)/matching.length;score+=Math.max(0,10-Math.abs(minute(at)-mean)/30)}
   const last=recent.at(-1), effort=recent.filter(h=>h.at>=now-120*MIN&&['work','sport','home','learning'].includes(area(h))).reduce((n,h)=>n+(h.seconds??(definition(h.catalogKey)?.minutes||15)*60),0);
@@ -174,7 +207,11 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   const virtual=new Map(), conflict=mealConflict(s,now);
   const location=s.contexts?.[day(now)]?.location;
   let homeUsed=s.history.filter(h=>day(h.at)===day(now)&&h.location===location&&['done','partial'].includes(h.status)&&definition(h.catalogKey)?.priority==='maintenance').reduce((n,h)=>n+durationOf(h)/60,0);
-  const budget=homeLimit(s,now);
+  const returning=returnDay(s,now);
+  const budget=Math.min(homeLimit(s,now),returning?(location==='valladolid'?45:20):Infinity);
+  let periodicUsed=s.history.filter(h=>day(h.at)===day(now)&&h.location===location&&['done','partial'].includes(h.status)&&definition(h.catalogKey)?.priority==='maintenance'&&definition(h.catalogKey)?.interval>1).length;
+  const goalCap=goalAllowance(s,now,end);
+  let goalUsed=s.history.filter(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&kind(h)==='goal').reduce((n,h)=>n+durationOf(h)/60,0);
   const energy=s.preferences?.energy?.[day(now)];
   const nightCutoff=end-30*MIN;
   const lastWork=s.history.findLast(h=>h.catalogKey==='work'&&['done','partial'].includes(h.status)&&day(h.at)===day(now));
@@ -217,10 +254,12 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       latest=Math.min(latest,sleepRecommendation(s,now,cursor,result));
     }else if(night&&!d)return null;
     if(d?.priority==='maintenance'){
+      if(!houseNeed(s,t,now).due)return null;
+      if(returning&&d.interval>1&&periodicUsed>=1&&!intentional(t))return null;
       if(d.key.startsWith('cook:')&&!t.deferred&&!t.explicitTomorrow)return null;
       if(d.key.startsWith('clothes:')&&laundryOpen(s,t.location))return null;
       if(location==='mataro'&&['linen','floor','dust','bath','plants','laundry'].includes(d.key.split(':')[0])&&!t.deferred&&!t.explicitTomorrow)return null;
-      if(homeUsed+estimate(s,t,now)/60>budget)return null;
+      if(!intentional(t)&&homeUsed+estimate(s,t,now)/60>budget)return null;
       latest=Math.min(latest,nightCutoff);
       if(d.key.startsWith('laundry:')){
         if(laundryOpen(s,t.location))return null;
@@ -233,6 +272,12 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       }
     }
     if(d?.priority==='goal')latest=Math.min(latest,nightCutoff);
+    if(kind(t)==='goal'&&!intentional(t)){
+      const left=goalCap-goalUsed;
+      if(left<Math.min(10,estimate(s,t,now)/60))return null;
+      if(energy==='low'&&d.effort>=2&&s.preferences?.goals?.[t.catalogKey]!=='priority')return null;
+      latest=Math.min(latest,Math.max(cursor,earliest)+left*MIN);
+    }
     if(t.catalogKey==='rest'&&recentEffort(s,cursor,result)<50*60&&!(energy==='low'&&!finished('rest')))return null;
     if(t.catalogKey==='care'&&finished('shower')==null&&cursor<stamp(now,780)){
       const shower=remaining.find(x=>x.catalogKey==='shower'&&possible(x));
@@ -296,7 +341,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       result.push({task:{id:'sleep-now',catalogKey:'sleep',name:'Acostarse',seconds:0},start:cursor,end:cursor,seconds:0});break;
     }
     const choice=readyForSleep?essential:feasible[0];
-    if(choice){const {t,secs,planned}=choice;const display=finished('nightcare')!=null&&t.catalogKey==='leisure'&&!t.customDuration?{...t,name:'Dedicar tiempo a una afición tranquila'}:t;result.push({task:display,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned});cursor+=secs*1000;if(definition(t.catalogKey)?.priority==='maintenance')homeUsed+=secs/60;remaining=remaining.filter(x=>x.id!==t.id);if(t.catalogKey==='work'){recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(secs<planned)remaining.push({...t,seconds:planned-secs,ready:recoveryUntil,partial:true});}if(t.catalogKey&&secs===planned)virtual.set(t.catalogKey,cursor);continue;}
+    if(choice){const {t,secs,planned}=choice;const display=finished('nightcare')!=null&&t.catalogKey==='leisure'&&!t.customDuration?{...t,name:'Dedicar tiempo a una afición tranquila'}:t;result.push({task:display,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned});cursor+=secs*1000;if(definition(t.catalogKey)?.priority==='maintenance'){homeUsed+=secs/60;if(definition(t.catalogKey)?.interval>1)periodicUsed++;}if(kind(t)==='goal')goalUsed+=secs/60;remaining=remaining.filter(x=>x.id!==t.id);if(t.catalogKey==='work'){recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(secs<planned)remaining.push({...t,seconds:planned-secs,ready:recoveryUntil,partial:true});}if(t.catalogKey&&secs===planned)virtual.set(t.catalogKey,cursor);continue;}
     const later=options.map(x=>x.b.earliest).filter(x=>x>cursor);
     const sleepAt=finished('nightcare')!=null&&!fixed.length&&!allowEveningLeisure&&sleepRecommendation(s,now,cursor,result)>cursor?sleepRecommendation(s,now,cursor,result):Infinity;
     const jump=Math.min(stop,sleepAt,...later);if(!Number.isFinite(jump)||jump<=cursor)break;cursor=jump;

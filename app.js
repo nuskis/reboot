@@ -1,5 +1,5 @@
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.5';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional} from './catalog.js?v=0.3.5';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.6';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.6';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -57,6 +57,7 @@ function render(){
     $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>run('done',{id:t.id,segmentSeconds:shown.seconds}),'outline'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
     else $('menu').append(button('Aplazar',()=>run('defer',{id:t.id})),...(t.prepareFor?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));
+    if(kind(t)==='goal'){const priority=state.preferences?.goals?.[t.catalogKey]==='priority';$('menu').append(button(priority?'Quitar prioridad al objetivo':'Priorizar objetivo',()=>run('goalPreference',{key:t.catalogKey,value:priority?'normal':'priority'})));}
     if(definition(t.catalogKey)?.hobby){const favorite=state.preferences?.hobbies?.[t.catalogKey]==='favorite';$('menu').append(button(favorite?'Quitar de favoritas':'Marcar como favorita',()=>run('hobbyPreference',{key:t.catalogKey,value:favorite?'normal':'favorite'})));}
   }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
   else if(!c)$('actions').append(button('Configurar día',()=>open('context')));
@@ -69,7 +70,7 @@ function render(){
   if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
   $('warnings').textContent=notices(state,now).join(' ');
   const scheduledIds=new Set(forecast.map(x=>x.task.id));
-  const pending=state.tasks.filter(x=>x.id!==t?.id&&x.date<=day(now)&&(compatible(state,x,now)||x.fixedStart!=null)&&(!definition(x.catalogKey)?.hobby||scheduledIds.has(x.id)||intentional(x)));
+  const pending=state.tasks.filter(x=>x.id!==t?.id&&x.date<=day(now)&&(compatible(state,x,now)||x.fixedStart!=null)&&(realPending(x)||kind(x)==='workday'&&c?.work||scheduledIds.has(x.id)));
   const pendingTitle=document.createElement('h2');pendingTitle.textContent='Pendientes y compromisos';$('pending').replaceChildren(pendingTitle);
   for(const x of pending){
     const row=item(x.name,x.fixedStart!=null?(day(x.fixedStart)===day(now)?'':day(x.fixedStart)+' · ')+time(x.fixedStart)+'–'+time(x.fixedEnd):x.date>day(now)?x.date:!activityFits(state,x,now)?(x.deferred?'Aplazada · fuera de franja':'Fuera de franja · pendiente'):x.deferred?'Aplazada · '+(x.ready>now?time(x.ready):'buscando hueco'):scheduledIds.has(x.id)?'Prevista':'Pendiente de hueco');
@@ -79,7 +80,7 @@ function render(){
   if(!pending.length)$('pending').append(item('Sin pendientes',''));
   const histTitle=document.createElement('h2');histTitle.textContent='Historial reciente';$('history').replaceChildren(histTitle);
   for(const [location,label] of [['','General / sin ubicación'],...HOMES.map(l=>[l,LOCATIONS[l]])]){
-    const records=state.history.filter(x=>(x.location||'')===location).slice(-10).reverse();
+    const records=state.history.filter(x=>(x.location||'')===location&&x.reason!=='reassess').slice(-10).reverse();
     if(!records.length)continue;
     const h=document.createElement('h2');h.textContent=label;$('history').append(h,...records.map(x=>item(x.name,({done:'Hecha',partial:'Parcial',cancelled:'Cancelada',missed:'Sin confirmar',dayEnded:'Fin de día'})[x.status]||x.status)));
   }
@@ -125,33 +126,34 @@ function open(action,target){
       textField(new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(p.date+'T12:00:00')));
       textField(LOCATIONS[p.context.location]+' · '+(p.context.work?'Trabajo':'Sin trabajo')+' · '+(p.context.train?'Entreno':'Sin entreno'));
       textField(p.wake==null?'Sin hora de inicio indicada; orden orientativo, sin horas estimadas para actividades flexibles.':'Inicio previsto: '+hhmm(p.wake)+' · se recalcula al abrir mañana.');
-      const main=[...new Set(p.rows.filter(x=>['work','training','care','breakfast','lunch','dinner','nightcare'].includes(x.task.catalogKey)).map(x=>x.task.name))];
-      if(main.length)textField('Actividades principales: '+main.join(', ')+'.');
+      const priorities=[...(p.context.work?['Trabajo']:[]),...(p.context.train?['Entrenamiento']:[]),'Rutinas básicas',...(p.plans.length?['Compromisos']:[])];
+      textField('Prioridades: '+priorities.join(' · '));
       if(p.workExpected)textField('Trabajo previsto: '+Math.round(p.workPlanned/60)+' min de '+duration(p.workExpected)+'.');
-      const section=(title,rows,kind)=>{
-        const h=document.createElement('h2');h.textContent=title;$('fields').append(h);
-        if(!rows.length){textField('Ninguno.');return;}
-        for(const x of rows){
-          const meta=kind==='plan'?time(x.fixedStart)+'–'+time(x.fixedEnd)+(p.start!=null&&x.fixedStart<p.start?' · antes de tu inicio previsto':''):duration(x.seconds)+(kind==='prep'?' · '+(x.prepKind==='essential'?'Necesario':'Opcional')+(x.fits?'':' · sin hueco hoy'):p.unplaced.some(t=>t.id===x.id)?' · sin hueco':'');
-          const row=item(x.name,meta),actions=document.createElement('div');actions.className='mini-actions';
-          actions.append(button('Editar',()=>navigate(kind==='plan'?'plan':kind==='prep'?'preparation':'tomorrowExtra',x),'outline small'),button('Quitar',()=>{if(run(kind==='plan'?'removePlan':'removeTomorrowItem',{id:x.id,date:p.date}))navigate('tomorrowSummary')},'outline small'));
-          row.append(actions);row.classList.add('plan-row');$('fields').append(row);
+      if(p.plans.length)textField(p.plans.length+' compromiso'+(p.plans.length===1?'':'s')+' · desde '+time(p.plans[0].fixedStart)+'.');
+      const pendingCount=p.carried.length+p.extras.length;
+      if(pendingCount)textField(pendingCount+' pendiente'+(pendingCount===1?' real':'s reales')+(p.unplaced.length?' · '+p.unplaced.length+' sin hueco':'')+'.');
+      const rowFor=(x,meta)=>{
+        const row=item(x.name,meta),kind=x.fixedStart!=null?'plan':x.prepareFor?'preparation':x.tomorrowExtra&&x.date===p.date?'tomorrowExtra':null;
+        if(kind){
+          const actions=document.createElement('div');actions.className='mini-actions';
+          actions.append(button('Editar',()=>navigate(kind,x),'outline small'),button('Quitar',()=>{if(run(kind==='plan'?'removePlan':'removeTomorrowItem',{id:x.id,date:p.date}))navigate('tomorrowSummary')},'outline small'));
+          row.append(actions);row.classList.add('plan-row');
         }
+        return row;
       };
-      section('Compromisos',p.plans,'plan');
-      $('fields').append(button('+ Compromiso de mañana',()=>navigate('plan',{date:p.date}),'outline small'));
-      section('Actividades adicionales',p.extras,'extra');
-      if(p.carried.length){
-        const h=document.createElement('h2');h.textContent='Actividades trasladadas';$('fields').append(h);
-        for(const x of p.carried)$('fields').append(item(x.name,duration(x.seconds)+(p.unplaced.some(t=>t.id===x.id)?' · sin hueco':' · pendiente')));
-      }
-      $('fields').append(button('+ Actividad adicional',()=>navigate('tomorrowExtra'),'outline small'));
-      section('Preparativos de hoy',p.preparations,'prep');
+      const fold=(title,rows)=>{if(!rows.length)return;const d=document.createElement('details'),h=document.createElement('summary');h.textContent=title;d.append(h,...rows);$('fields').append(d);};
+      const prepRows=p.preparations.map(x=>rowFor(x,duration(x.seconds)+' · '+(x.prepKind==='essential'?'Necesario':'Opcional')+(x.fits?'':' · sin hueco hoy')));
+      if(prepRows.length===1){const h=document.createElement('h2');h.textContent='Preparativo de hoy';$('fields').append(h,prepRows[0]);}
+      else fold('Preparativos de hoy ('+prepRows.length+')',prepRows);
+      const shownIds=new Set(p.rows.map(r=>r.task.id));
+      const pending=[...p.plans.filter(t=>!shownIds.has(t.id)),...p.unplaced];
+      fold('Pendientes reales sin encajar ('+pending.length+')',pending.map(t=>rowFor(t,t.fixedStart!=null?time(t.fixedStart)+'–'+time(t.fixedEnd)+(p.start!=null&&t.fixedStart<p.start?' · antes de tu inicio previsto':' · sin hueco'):duration(t.seconds)+' · sin hueco')));
+      fold('Ver planificación completa',p.rows.map(r=>{
+        const t=r.task,meta=t.fixedStart!=null?time(t.fixedStart)+'–'+time(t.fixedEnd)+(p.start!=null&&t.fixedStart<p.start?' · antes de tu inicio previsto':''):(p.wake!=null?time(r.start)+' · ':'')+(t.catalogKey==='sleep'?'Opcional':duration(r.seconds))+(realPending(t)&&t.fixedStart==null?' · pendiente real':'');
+        return rowFor(t,meta);
+      }));
+      $('fields').append(button('+ Compromiso de mañana',()=>navigate('plan',{date:p.date}),'outline small'),button('+ Actividad adicional',()=>navigate('tomorrowExtra'),'outline small'));
       if(!state.closed?.[day()])$('fields').append(button('+ Preparativo',()=>navigate('preparation'),'outline small'));
-      const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Ver planificación completa';details.append(summary);
-      for(const row of p.rows)details.append(item(row.task.name,(row.task.fixedStart!=null||p.wake!=null?time(row.start)+' · ':'')+(row.task.catalogKey==='sleep'?'Opcional':duration(row.seconds))));
-      if(!p.rows.length)details.append(item('Sin propuestas',''));
-      $('fields').append(details);
       $('dialog-actions').append(button('Editar contexto',()=>navigate('tomorrow'),'outline'));
       if(nightMode(state,Date.now())&&!state.closed?.[day()])$('dialog-actions').append(button('Acostarme',()=>finish('bedtime')));
     }

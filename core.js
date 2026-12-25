@@ -1,8 +1,8 @@
-import {CATALOG,HOMES,definition,intentional} from './catalog.js?v=0.3.5';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,MIN,stamp,minute} from './planner.js?v=0.3.5';
+import {CATALOG,HOMES,definition,intentional,kind,realPending} from './catalog.js?v=0.3.6';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,MIN,stamp,minute} from './planner.js?v=0.3.6';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.5';
+export const VERSION = '0.3.6';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -16,6 +16,19 @@ export const tomorrowContext=(s,now=Date.now())=>s.contexts?.[day(now,1)]??null;
 const validContext=d=>[...HOMES,'other'].includes(d.location)&&typeof d.work==='boolean'&&typeof d.train==='boolean';
 const validMinute=v=>Number.isInteger(v)&&v>=0&&v<1440;
 const isPrep=t=>!!t.prepareFor;
+const dateLimited=t=>!!(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor);
+const expiresAtBoundary=t=>!realPending(t)||dateLimited(t);
+function boundaryRetire(s,t,now){
+  if(t.id===s.active?.id||t.fixedStart!=null)return false;
+  const oldDate=t.closedShift?.date??t.date;
+  const stale=t.date<day(now)||oldDate<day(now)||s.closed?.[day(now)]&&t.closedShift?.day===day(now);
+  if(dateLimited(t)&&t.date<day(now))return true;
+  if(dateLimited(t)&&t.explicitTomorrow&&t.date>=day(now))return false;
+  return definition(t.catalogKey)?.legacy&&!intentional(t)||stale&&(isPrep(t)||expiresAtBoundary(t));
+}
+function archiveBoundary(s,t,now){
+  s.history.push({name:t.name,id:t.id,status:'dayEnded',reason:'reassess',seconds:null,remaining:t.seconds,at:now,...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{}),...(t.prepareFor?{prepareFor:t.prepareFor,prepSource:t.prepSource,prepKind:t.prepKind}:{})});
+}
 // Preview uses a private copy and never advances the persisted ID counter or history.
 export function previewTomorrow(state,now=Date.now()){
   const date=day(now,1),c=tomorrowContext(state,now);
@@ -25,7 +38,7 @@ export function previewTomorrow(state,now=Date.now()){
   // ordinary window, or an earlier actual commitment; do not present this as waking time.
   const start=wake==null?Math.min(stamp(now,1800),...plans.map(t=>t.fixedStart)):stamp(now,1440+wake);
   const extras=state.tasks.filter(t=>t.tomorrowExtra&&t.date===date);
-  const carried=state.tasks.filter(t=>t.date===date&&!t.tomorrowExtra&&t.fixedStart==null);
+  const carried=state.tasks.filter(t=>t.date<=date&&!t.tomorrowExtra&&t.fixedStart==null&&realPending(t)&&(!dateLimited(t)||t.date===date));
   const preparations=state.tasks.filter(t=>t.prepareFor===date);
   const todayRows=schedule(state,now),prepIds=new Set(todayRows.map(x=>x.task.id));
   const base={date,context:structuredClone(c),wake,start:wake==null?null:start,plans:structuredClone(plans),extras:structuredClone(extras),carried:structuredClone(carried),preparations:preparations.map(t=>({...t,fits:prepIds.has(t.id)})),rows:[],unplaced:[],workExpected:0,workPlanned:0};
@@ -34,7 +47,8 @@ export function previewTomorrow(state,now=Date.now()){
   // Actual unfinished activity is not assumed complete. Expired preparations are today's only.
   copy=refresh(copy,start);
   const rows=schedule(copy,start),ids=new Set(rows.map(x=>x.task.id));
-  return {...base,rows,workExpected:c.work?workGoal(copy,start):0,workPlanned:rows.filter(x=>x.task.catalogKey==='work').reduce((n,x)=>n+x.seconds,0),unplaced:copy.tasks.filter(t=>(t.tomorrowExtra||t.date===date&&t.explicitTomorrow)&&t.date===date&&!ids.has(t.id))};
+  const pending=copy.tasks.filter(t=>t.date<=date&&t.fixedStart==null&&realPending(t));
+  return {...base,carried:pending.filter(t=>!extras.some(e=>e.id===t.id)),rows,workExpected:c.work?workGoal(copy,start):0,workPlanned:rows.filter(x=>x.task.catalogKey==='work').reduce((n,x)=>n+x.seconds,0),unplaced:pending.filter(t=>!ids.has(t.id))};
 }
 function syncGymPreparation(state,now){
   const c=context(state,now),next=tomorrowContext(state,now),date=day(now,1);
@@ -75,22 +89,16 @@ export function notices(s,now=Date.now()){
 export function refresh(state,now=Date.now()) {
   const c=context(state,now);
   let s=state;
-  if(s.tasks.some(t=>isPrep(t)&&t.date<day(now)&&t.id!==s.active?.id)){
-    s=structuredClone(s);s.tasks=s.tasks.filter(t=>{if(!isPrep(t)||t.date>=day(now)||t.id===s.active?.id)return true;s.history.push({name:t.name,id:t.id,status:'dayEnded',seconds:null,remaining:t.seconds,at:now,prepareFor:t.prepareFor,prepSource:t.prepSource,prepKind:t.prepKind,...(t.location?{location:t.location}:{})});return false;});
-  }
-  // Rollover: recurring instances remain unique, with original due date for priority;
-  // yesterday's timed meals are released, while active/explicitly postponed records remain.
-  if(s.tasks.some(t=>t.id!==s.active?.id&&((t.date<day(now)&&(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dailyOnly))||(t.catalogKey==='work'&&!(t.explicitTomorrow&&t.date>=day(now))&&(t.workDay||t.closedShift?.day||t.date)<day(now))))){
-    if(s===state)s=structuredClone(state);
-    s.tasks=s.tasks.filter(t=>{if(t.id!==s.active?.id&&((t.date<day(now)&&(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dailyOnly))||(t.catalogKey==='work'&&!(t.explicitTomorrow&&t.date>=day(now))&&(t.workDay||t.closedShift?.day||t.date)<day(now)))){s.history.push({name:t.name,id:t.id,status:'dayEnded',seconds:null,remaining:t.seconds,at:now,catalogKey:t.catalogKey,...(t.location?{location:t.location}:{})});return false;}return true;});
+  // The same retirement policy is used on midnight and in the forecast copy.
+  // Also recognize untouched tasks shifted by the previous version at closure.
+  if(s.tasks.some(t=>boundaryRetire(s,t,now))){
+    s=structuredClone(s);
+    s.tasks=s.tasks.filter(t=>{if(!boundaryRetire(s,t,now))return true;archiveBoundary(s,t,now);return false;});
   }
   if(s.tasks.some(t=>t.id!==s.active?.id&&t.catalogKey==='care'&&t.name==='Arreglarse y cuidado personal')){
     if(s===state)s=structuredClone(state);
     for(const t of s.tasks)if(t.id!==s.active?.id&&t.catalogKey==='care'&&t.name==='Arreglarse y cuidado personal')t.name='Arreglarse';
   }
-  // Retire untouched generic suggestions and stale automatic hobby candidates, never edits/progress.
-  const retire=t=>t.id!==s.active?.id&&!intentional(t)&&(definition(t.catalogKey)?.legacy||definition(t.catalogKey)?.hobby&&t.date<day(now));
-  if(s.tasks.some(retire)){if(s===state)s=structuredClone(state);s.tasks=s.tasks.filter(t=>{if(!retire(t))return true;s.history.push({name:t.name,id:t.id,status:'dayEnded',seconds:null,remaining:t.seconds,at:now,catalogKey:t.catalogKey});return false;});}
   if(!c||s.closed?.[day(now)]) return s;
   for(const entry of CATALOG) {
     const {key,name,minutes,interval,requires,location}=entry;
@@ -106,7 +114,12 @@ export function refresh(state,now=Date.now()) {
     const dueShower=key==='shower'&&recentTrain&&day(recentTrain.at)===day(now)&&(!last||last.at<recentTrain.at);
     const effort=key==='rest'?recentEffort(s,now):0;
     const dueRest=key==='rest'&&last?.status==='done'&&now-last.at>=30*MIN&&effort>=50*60;
-    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&day(last.at)===day(now))continue;}else if(last && day(last.at, last.status==='cancelled'?1:interval)>day(now)&&!dueShower&&!dueRest) continue;
+    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&day(last.at)===day(now))continue;}else if(last&&!dueShower&&!dueRest){
+      if(last.status==='cancelled'){if(day(last.at)===day(now))continue;}
+      else if(entry.priority==='maintenance'){
+        if(day(last.at)===day(now)||Object.entries(s.contexts).filter(([date,c])=>date>day(last.at)&&date<=day(now)&&c.location===location).length<(key.startsWith('laundry:')?2:interval))continue;
+      }else if(day(last.at,interval)>day(now))continue;
+    }
     if(s===state) s=structuredClone(state);
     s.tasks.push({name,seconds:key==='work'?Math.max(60,workGoal(s,now)-worked(s,now)):minutes*60,...(key==='work'?{workDay:day(now)}:{}),id:s.nextId++,date:day(now),ready:now,catalogKey:key,...(location?{location}:{}),...(requires?{requires}:{})});
   }
@@ -170,6 +183,10 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(!t||t.id===a?.id)throw Error('No puedes quitar este compromiso.');
     log(t,'cancelled',null);remove(t.id);return s;
   }
+  if(action==='goalPreference'){
+    if(kind({catalogKey:data.key})!=='goal'||!['normal','priority'].includes(data.value))throw Error('Prioridad no válida.');
+    s.preferences??={};s.preferences.goals??={};s.preferences.goals[data.key]=data.value;return s;
+  }
   if(action==='hobbyPreference'){
     if(!definition(data.key)?.hobby||!['normal','favorite'].includes(data.value))throw Error('Preferencia no válida.');
     s.preferences??={};s.preferences.hobbies??={};s.preferences.hobbies[data.key]=data.value;return s;
@@ -219,7 +236,7 @@ export function change(state, action, data = {}, now = Date.now()) {
       if(t.date>day(now))return true;
       if(t.fixedStart!=null){log(t,'missed',null);return false;}
       if(isPrep(t)){log(t,'dayEnded',null);s.history.at(-1).closedPrep=structuredClone(t);return false;}
-      if(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dailyOnly||definition(t.catalogKey)?.hobby&&!intentional(t)){log(t,'dayEnded',null);return false;}
+      if(expiresAtBoundary(t)){archiveBoundary(s,t,now);return false;}
       return true;
     }).map(t=>t.date<=day(now)?{...t,closedShift:{day:day(now),date:t.date,ready:t.ready},dueSince:t.dueSince||t.date,date:day(now,1),ready:Math.max(t.ready,stamp(now,1440))}:t);
     return s;
@@ -274,8 +291,8 @@ export function change(state, action, data = {}, now = Date.now()) {
     case 'exclude': {const key=exclusionKey(target);s.excluded.push(key);if(target.catalogKey)s.excluded.push('catalog:'+target.catalogKey);s.tasks=s.tasks.filter(t=>exclusionKey(t)!==key);break;}
     case 'edit': {Object.assign(target,validate(),{customDuration:true});if(target.catalogKey){s.preferences??={};s.preferences.durations??={};s.preferences.durations[target.catalogKey]=target.seconds;}break;}
     case 'cancelToday': log(target,'cancelled',null,'omit');remove(target.id);s.active=null;break;
-    case 'cancelReplan': if(target.fixedStart!=null)throw Error('Cancela y añade un nuevo horario si es necesario.');log(target,'cancelled',null);move(target,day(now),now+15*60000);s.active=null;break;
-    case 'cancelTomorrow': if(target.fixedStart!=null||isPrep(target))throw Error('Este elemento corresponde a su fecha.');log(target,'cancelled',null);move(target,day(now,1),now);s.active=null;break;
+    case 'cancelReplan': if(target.fixedStart!=null)throw Error('Cancela y añade un nuevo horario si es necesario.');log(target,'cancelled',null,'replan');move({...target,deferred:true},day(now),now+15*60000);s.active=null;break;
+    case 'cancelTomorrow': if(target.fixedStart!=null||isPrep(target))throw Error('Este elemento corresponde a su fecha.');log(target,'cancelled',null,'tomorrow');move({...target,explicitTomorrow:true},day(now,1),now);s.active=null;break;
     default: throw Error('Acción desconocida.');
   }
   if(['done','finish'].includes(action)&&!s.tasks.some(t=>t.id===target.id))s.tasks=s.tasks.filter(t=>t.id===s.active?.id||definition(t.catalogKey)?.prepFor!==target.catalogKey||!target.catalogKey);

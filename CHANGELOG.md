@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.6 — planificación sin deuda artificial
+- Clasificar propuestas por ciclo de vida; reevaluar las intactas al cerrar, cambiar de fecha y simular mañana. Migración de traslados automáticos previos sin eliminar datos.
+- Objetivos por prioridad, frecuencia real, energía y disponibilidad; mantenimiento por estancias, ubicación y necesidad, escalonado al regresar.
+- Preparar mañana compacto, sin duplicados ni secciones vacías. 84 pruebas, incluido sábado 26/12 y conservación de decisiones explícitas. Rutinas de entrenamiento sin cambios.
 ## 0.3.5 — preparar mañana
 - Contexto anticipado, hora de despertar opcional, compromisos hoy/mañana y actividades adicionales; resumen y previsión completa desplegable, sin mutar el estado de hoy.
 - Invitación opcional al acostarse y acceso permanente; al despertar recalcula desde hora real sin repetir preguntas.

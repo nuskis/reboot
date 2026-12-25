@@ -15,3 +15,5 @@
 - El ocio no genera deuda. Mantener distintas las acciones aplazar, omitir y excluir. No inferir hora de despertar o duración de sueño; aprender de registros explícitos y preservar las decisiones y compromisos al acostarse.
 
 - Planificar solo hoy y mañana. La vista previa nunca escribe sobre el estado real; conservar decisiones anticipadas y recalcular desde la hora actual. No inventar hora de despertar ni preparativos; respetar compromisos y descanso.
+
+- No convertir propuestas automáticas intactas en deuda: aplicar la misma regla en cierre, cambio de fecha y simulación. Conservar compromisos, dependencias, avances y elecciones expresas; objetivos sin cuota obligatoria y mantenimiento según estancias declaradas por vivienda.

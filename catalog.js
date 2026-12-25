@@ -94,6 +94,28 @@ for(const entry of CATALOG){
 }
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
 export const definition=key=>CATALOG.find(x=>x.key===key);
+// Lifecycle is separate from the scheduling priority: a useful habit is not a debt.
+const flexibleGoals=new Set(['english','catalan','ai','coding','history','meal','finance','friends']);
+export function kind(t){
+  const d=definition(t.catalogKey??t.key);
+  if(t.fixedStart!=null)return 'commitment';
+  if(t.prepareFor)return 'preparation';
+  if(!d)return 'obligation';
+  if(d.priority==='dependency')return 'dependency';
+  if(d.key==='work')return 'workday';
+  if(d.priority==='maintenance')return 'maintenance';
+  if(d.hobby||d.legacy)return 'hobby';
+  if(flexibleGoals.has(d.key))return 'goal';
+  return 'habit';
+}
+export function realPending(t){
+  const k=kind(t);
+  if(k==='preparation')return false;
+  if(['commitment','obligation','dependency'].includes(k))return true;
+  if(k==='workday')return !!t.explicitTomorrow;
+  return intentional(t);
+}
+
 export function area(t){
   const k=t.catalogKey?.split(':')[0];
   if(t.fixedStart!=null)return 'plan';

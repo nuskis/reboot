@@ -63,7 +63,13 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     get('fields').children.find(b=>b.textContent==='+ Actividad adicional').click();
     const [extraName,extraMinutes]=fields();extraName.value='Recoger pedido';extraMinutes.value='20';submit();
     assert.ok(data().tasks.some(t=>t.name==='Recoger pedido'&&t.tomorrowExtra));
-    assert.ok(get('fields').children.some(e=>e.tagName==='details'));
+    const all=e=>[e,...e.children.flatMap(all)];
+    const summary=all(get('fields'));
+    assert.equal(summary.filter(e=>e.textContent==='Plan de mañana').length,1);
+    assert.equal(summary.filter(e=>e.textContent==='Recoger pedido').length,1);
+    assert.ok(summary.some(e=>e.textContent==='Ver planificación completa'));
+    assert.ok(summary.filter(e=>e.tagName==='details').every(e=>e.children.length>1));
+    assert.ok(!summary.some(e=>e.textContent==='Ninguno.'));
     get('close').click();
     current=new originalDate(2026,11,26,9,30).getTime();tick();
     assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Mataró/);assert.match(get('context-summary').textContent,/Entreno/);

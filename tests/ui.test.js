@@ -6,7 +6,7 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
   const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
   class Element{
     constructor(tag='div'){this.tagName=tag;this.children=[];this.value='';this.textContent='';this.hidden=false;this.open=false;this.classList={toggle(){},add(){}}}
-    append(...items){this.children.push(...items)}
+    append(...items){for(const item of items){if(item.parentElement)item.parentElement.children=item.parentElement.children.filter(x=>x!==item);item.parentElement=this;this.children.push(item)}}
     replaceChildren(...items){this.children=items}
     setAttribute(){}
     addEventListener(event,fn){this['on'+event]=fn}
@@ -82,5 +82,13 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     gymOut.value='12';gymBack.value='14';poleOut.value='15';poleBack.value='15';prepBreakfast.value='yes';prepLunch.value='no';prepDinner.value='auto';submit();
     assert.equal(data().preferences.travel.mataro['gym-out'],12);
     assert.equal(data().preferences.mealPrep['2026-12-26'].lunch,'no');
+    get('settings').click();get('fields').children.find(e=>e.textContent==='Disponibilidad de actividades').click();
+    fields()[0].value='yes';submit();assert.equal(data().preferences.resources.mataro.pets,true);
+    get('add').click();const [travelName,travelStart,travelEnd,travelDate,travelType]=fields();
+    travelName.value='Viaje';travelStart.value='20:00';travelEnd.value='21:00';travelDate.value='today';travelType.value='travel';travelType.onchange();
+    const travelControls=get('fields').children.find(e=>e.tagName==='div').children.map(e=>e.children[0]);
+    const [origin,destination,transport,bag]=travelControls;origin.value='Origen';destination.value='Destino';transport.value='train';bag.value='yes';submit();
+    assert.ok(data().tasks.some(t=>t.trip?.transport==='train'));
+    assert.ok(data().tasks.some(t=>t.catalogKey==='trip-bag'&&t.tripId));
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

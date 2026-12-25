@@ -4,7 +4,7 @@ const general = [
   ['walk','Caminar',25,1], ['care','Arreglarse',20,1],
   ['reading','Leer',25,1], ['english','Practicar inglés',30,1],
   ['catalan','Practicar catalán',20,2], ['meal','Planificar comidas',15,3],
-  ['finance','Revisar finanzas',20,7], ['ai','Aprender IA aplicada',30,4],
+  ['finance','Revisar gastos y presupuesto semanal',20,7], ['ai','Aprender IA aplicada',30,4],
   ['coding','Desarrollar aplicaciones',30,7], ['history','Aprender historia y cultura',30,7],
   ['pole','Practicar pole dance',60,3,'train'], ['friends','Contactar con amistades',15,7],
   ['solo','Tiempo a solas',30,2], ['rest','Descansar',15,1],
@@ -23,7 +23,7 @@ export const HOMES=['valladolid','mataro'];
 export const LOCATIONS={valladolid:'Valladolid',mataro:'Mataró',other:'Otra ubicación'};
 // Recreational options are portable unless their materials/space are tied to a home.
 const hobbies=[
- ['music','Escuchar música',15,0,true],['series','Ver una serie o película',35,0,false],
+ ['music','Escuchar música',15,0,true],['series','Ver una serie',35,0,false],
  ['games','Jugar a videojuegos',30,1,false],['puzzle','Hacer un puzle',30,1,false,['valladolid']],
  ['miniatures','Montar o pintar miniaturas',35,2,false,['valladolid']],
  ['decor','Explorar ideas de decoración',20,1,false,['valladolid']],
@@ -46,7 +46,7 @@ export const MEALS=[
 ];
 // Independent routine steps are generated only for a compatible day.
 export const GYM_KEYS=['gym-prepare','prebreakfast','gym-out','training','gym-back','shower','care','breakfast','gym-late-shower','gym-late-care'];
-export const POLE_KEYS=['pole-prepare','pole-out','pole-back','pole-shower'];
+export const POLE_KEYS=['pole-before-shower','pole-prepare','pole-out','pole-back','pole-after-care','pole-shower'];
 CATALOG.push(
  {key:'morning-wash',name:'Aseo básico al despertar',minutes:5,interval:1},
  {key:'gym-prepare',name:'Prepararme para el gimnasio',minutes:10,interval:1,requires:'train'},
@@ -61,7 +61,7 @@ CATALOG.push(
  {key:'pole-shower',name:'Ducha y cambio después de pole',minutes:15,interval:1,onDemand:true},
  {key:'prep-breakfast',name:'Preparar el desayuno',minutes:5,interval:1,onDemand:true},
  ...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},{key:'nightcare',name:'Cuidado personal nocturno',minutes:15,interval:1},
-  ...HOMES.map(location=>({key:'hang:'+location,name:'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
+  ...HOMES.map(location=>({key:'hang:'+location,name:location==='mataro'?'Tender la ropa':'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
   ...HOMES.map(location=>({key:'collect-laundry:'+location,name:'Comprobar, recoger y guardar la colada',minutes:15,interval:1,location,after:'hang:'+location,gap:1440,dependent:true})),
   ...HOMES.flatMap(location=>['lunch','dinner'].map(meal=>({key:'prep-'+meal+':'+location,name:meal==='lunch'?'Preparar la comida':'Preparar la cena',minutes:25,interval:1,location,prepFor:meal}))));
 // Local-time proposal windows. Broad ranges, not fixed appointments. Meal and
@@ -108,20 +108,119 @@ for(const entry of CATALOG){
   // Meals and meal preparation already have their own bounded flexible windows.
   if(['care','nightcare','shower','rest','morning-wash',...GYM_KEYS.filter(k=>k!=='training'&&k!=='breakfast'),...POLE_KEYS,'prep-breakfast'].includes(key))entry.dailyOnly=true;
 }
+// 0.3.8: selective, independent catalogue. Each row declares its own
+// lifecycle, usable window, effort and optional prerequisite/resource.
+const add=(key,name,minutes,interval,priority,hours,effort=1,extra={})=>
+  CATALOG.push({key,name,minutes,interval,priority,hours,effort,divisible:false,nightAllowed:false,...extra});
+const homeRows=[
+ // room, key, label, duration, visits, effort, predecessor/group
+ ['kitchen','counter','Recoger y limpiar encimera y fregadero',10,1,1,'kitchen'],
+ ['kitchen','hob','Limpiar placa y salpicaduras',10,3,1,'kitchen'],
+ ['kitchen','fridge','Revisar y limpiar frigorífico',20,21,2,'kitchen'],
+ ['lounge','lounge-tidy','Ordenar el salón',10,2,1,'tidy'],
+ ['lounge','lounge-dust','Quitar polvo del salón',15,7,1,'dust'],
+ ['bedroom','bedroom-tidy','Recoger dormitorio',10,2,1,'tidy'],
+ ['bedroom','bedroom-dust','Quitar polvo del dormitorio',10,7,1,'dust'],
+ ['wardrobe','wardrobe-tidy','Ordenar ropa y vestidor',15,5,1,'tidy'],
+ ['wardrobe','wardrobe-sort','Revisar una zona del armario',25,21,2,'tidy'],
+ ['bathroom','sink','Limpiar lavabo y espejo',10,3,1,'bath'],
+ ['bathroom','toilet','Limpiar inodoro',10,3,1,'bath'],
+ ['bathroom','shower-clean','Limpiar ducha o bañera',20,7,2,'bath'],
+ ['entrance','entrance-tidy','Recoger entrada y calzado',10,4,1,'tidy'],
+ ['office','desk','Ordenar y limpiar escritorio',15,5,1,'tidy'],
+ ['office','office-dust','Quitar polvo del despacho',10,7,1,'dust'],
+ ['litter-room','litter-floor','Limpiar suelo alrededor de areneros',10,3,1,'floor'],
+ ['whole','vacuum','Barrer o aspirar zonas necesarias',20,4,2,'floor'],
+ ['whole','mop','Fregar suelos ya barridos o aspirados',15,7,2,'floor']
+];
+for(const [room,key,name,minutes,interval,effort,parent] of homeRows){
+  add(key+':valladolid',name,minutes,interval,'maintenance',[540,1200],effort,
+    {location:'valladolid',room,supersedes:parent+':valladolid',...(room==='litter-room'?{resource:'pets'}:{}),...(key==='mop'?{requiresRecent:'vacuum:valladolid',recentDays:1}:{})});
+}
+// Keep older broad identifiers and pending explicit choices; don't suggest them
+// alongside the detailed Valladolid replacements.
+for(const d of CATALOG)if(['tidy','kitchen','bath','floor','dust'].some(k=>d.key===k+':valladolid'))d.superseded=true;
+for(const d of CATALOG)if(d.location==='mataro'&&['bed','linen','floor','dust','bath','plants','laundry'].includes(d.key.split(':')[0]))d.collaborationOnly=true;
+for(const [key,name,minutes,interval,resource] of [
+ ['hair-wash','Lavar el pelo durante la ducha',10,3,'shower'],['hair-mask','Aplicar mascarilla capilar',10,7,'shower'],
+ ['body-care','Hidratar la piel',5,1,'shower'],['face-care','Cuidado facial específico (si hace falta)',5,1,'home'],
+ ['exfoliate','Exfoliación corporal',10,14,'shower'],['feet','Cuidar los pies',15,14,'home'],
+ ['manicure','Manicura',25,14,'home'],['pedicure','Pedicura',30,21,'home'],
+ ['hair-removal','Depilación',20,14,'home'],['brows','Arreglar las cejas',10,14,'home'],
+ ['hair-trim','Repasar flequillo o color (si hace falta)',30,30,'home'],['brushes','Limpiar brochas o cepillos',15,14,'home'],
+ ['piercing-care','Revisar cuidado de piercings o tatuajes (si hace falta)',5,7,'home']
+]){
+  // Basic hygiene remains bundled into morning-wash, shower, care and nightcare.
+  add(key,name,minutes,interval,'personal',[480,1200],1,{category:'selfcare',locations:['valladolid'],onDemand:resource==='shower'||['face-care','hair-trim','piercing-care'].includes(key),careType:'periodic'});
+}
+for(const [key,name,minutes,interval,hours] of [
+ ['pet-dry','Poner comida seca a los animales',5,1,[510,600]],['pet-wet-mid','Dar comida húmeda a los animales',5,1,[810,900]],
+ ['pet-wet-night','Dar comida húmeda a los animales (noche)',5,1,[1230,1320]],
+ ['pet-water','Renovar agua de los animales',5,1,[420,1200]],['pet-litter','Revisar y limpiar areneros',10,1,[480,1200]],
+ ['pet-textiles','Revisar camas y mantas para la próxima colada',15,14,[540,1140]],['pet-stock','Revisar existencias de alimento y arena',10,7,[540,1200]]
+])for(const location of HOMES)add(key+':'+location,name,minutes,interval,'basic',hours,1,{location,category:'pets',resource:'pets',dailyOnly:interval===1,nightAllowed:key==='pet-wet-night'});
+for(const [key,name,minutes,interval,effort,locations,resource,explore] of [
+ ['film','Ver una película',110,3,0,null,'screen',false],
+ ['photo','Hacer fotografía',25,4,1,null,null,false],
+ ['style','Explorar estilo y combinaciones de ropa',25,5,1,['valladolid'],null,false],
+ ['nature','Pasear por la naturaleza',60,5,1,null,null,false],
+ ['creative-cooking','Cocinar por placer',50,7,2,HOMES,'ingredients',false],
+ ['draw','Dibujar o pintar',35,7,1,HOMES,'crafts',true],
+ ['writing','Escribir por placer',25,7,1,null,null,true],
+ ['craft','Realizar una manualidad',45,7,2,['valladolid'],'crafts',true],
+ ['photo-edit','Editar fotografías',30,7,1,null,'screen',true],
+ ['sing','Cantar o explorar música',20,7,1,HOMES,null,true],
+ ['science','Explorar una curiosidad científica',25,7,1,null,null,true],
+ ['urban','Explorar un lugar cercano',45,7,1,null,null,true],
+ ['secondhand','Visitar tiendas de segunda mano',45,14,1,HOMES,null,true],
+ ['gastronomy','Explorar gastronomía local',60,14,1,null,null,true]
+])add(key,name,minutes,interval,'personal',key==='secondhand'?[600,1200]:['nature','urban','photo'].includes(key)?[540,1140]:[600,1260],effort,{hobby:true,locations,resource,explore});
+Object.assign(CATALOG.find(d=>d.key==='series'),{divisible:false,resource:'screen'});
+Object.assign(CATALOG.find(d=>d.key==='games'),{minutes:45,divisible:false,resource:'screen'});
+for(const key of ['puzzle','miniatures'])Object.assign(CATALOG.find(d=>d.key===key),{minutes:45,divisible:false});
+for(const key of ['music','reading','series'])CATALOG.find(d=>d.key===key).portable=true;
+for(const [key,name,minutes,interval] of [
+ ['finance-movements','Revisar saldos y movimientos',5,1],['finance-month','Revisar ahorro, deuda y suscripciones',25,30],
+ ['goals-review','Revisar objetivos personales',15,7],['documents','Organizar documentación personal',20,14],
+ ['digital','Ordenar archivos o fotos',20,14],['gifts','Preparar regalos o detalles (si hay alguno)',20,14],
+ ['personal-project','Avanzar en un proyecto personal',30,7],
+ ['food-stock','Revisar alimentos y básicos disponibles',10,4],['shopping-list','Preparar lista de compra según necesidades',10,4],
+ ['batch-cook','Adelantar preparación de comidas (si hace falta)',40,4]
+])add(key,name,minutes,interval,'goal',[540,1200],1,{category:'management',...(['gifts','shopping-list','batch-cook'].includes(key)?{onDemand:true}:{}),...(['food-stock','shopping-list','batch-cook'].includes(key)?{locations:HOMES}:{}),...(key==='batch-cook'?{resource:'ingredients'}:{})});
+add('professional-learning','Formación profesional (contenido libre)',30,7,'goal',[540,1080],2,{category:'professional',requires:'work',resource:'professional',onDemand:true});
+for(const key of ['english','catalan','ai','coding','history'])CATALOG.find(d=>d.key===key).category='learning';
+for(const [key,name,minutes] of [['trip-bag','Preparar equipaje',25],['trip-docs','Revisar documentación y billetes',10],['trip-food','Preparar comida o agua para el viaje',15],['trip-home','Dejar la vivienda preparada',15],['trip-pets','Organizar cuidado de animales durante el viaje',15],['trip-unpack','Deshacer equipaje',20]])
+ add(key,name,minutes,1,'personal',[420,1260],1,{onDemand:true,category:'travel'});
+// Explicit prerequisites for the pole reservation; legacy post-class key retained.
+add('pole-before-shower','Ducharse antes de pole',15,1,'basic',[390,1320],1,{onDemand:true,dailyOnly:true});
+add('pole-after-care','Cambiarme e hidratarme después de pole',10,1,'basic',[420,1440],1,{onDemand:true,dailyOnly:true,nightAllowed:true});
+CATALOG.find(d=>d.key==='pole-shower').superseded=true;
+export const petResponsible=(s,location)=>s.preferences?.resources?.[location]?.pets===true;
+export function resourceAvailable(s,d,location){
+  if(!d)return true;
+  if(d.resource==='pets')return petResponsible(s,location);
+  if(d.resource==='professional')return s.preferences?.resources?.[location]?.professional===true;
+  if(d.resource&&s.preferences?.resources?.[location]?.[d.resource]===false)return false;
+  if(d.resource&&location==='other')return s.preferences?.resources?.[location]?.[d.resource]===true;
+  if(d.resource&&['crafts','ingredients'].includes(d.resource))return s.preferences?.resources?.[location]?.[d.resource]===true;
+  return true;
+}
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
-export const definition=key=>CATALOG.find(x=>x.key===key);
+const definitions=new Map(CATALOG.map(d=>[d.key,d]));
+export const definition=key=>definitions.get(key);
 // Lifecycle is separate from the scheduling priority: a useful habit is not a debt.
 const flexibleGoals=new Set(['english','catalan','ai','coding','history','meal','finance','friends']);
 export function kind(t){
   const d=definition(t.catalogKey??t.key);
   if(t.fixedStart!=null)return 'commitment';
+  if(t.tripId)return 'obligation';
   if(t.prepareFor)return 'preparation';
   if(!d)return 'obligation';
   if(d.priority==='dependency')return 'dependency';
   if(d.key==='work')return 'workday';
   if(d.priority==='maintenance')return 'maintenance';
   if(d.hobby||d.legacy)return 'hobby';
-  if(flexibleGoals.has(d.key))return 'goal';
+  if(flexibleGoals.has(d.key)||d.priority==='goal'&&!['training','walk','pole'].includes(d.key))return 'goal';
   return 'habit';
 }
 export function realPending(t){
@@ -135,6 +234,11 @@ export function realPending(t){
 export function area(t){
   const k=t.catalogKey?.split(':')[0];
   if(t.fixedStart!=null)return 'plan';
+  const d=definition(t.catalogKey);
+  if(d?.category==='pets')return 'pets';
+  if(d?.category==='professional')return 'professional';
+  if(d?.category==='management')return 'management';
+  if(d?.category==='selfcare')return 'care';
   if(t.location)return 'home';
   if(MEALS.some(x=>x.key===k)||['care','nightcare','shower','sleep','rest'].includes(k))return 'care';
   if(k==='work')return 'work';

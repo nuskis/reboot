@@ -19,3 +19,5 @@
 - No convertir propuestas automáticas intactas en deuda: aplicar la misma regla en cierre, cambio de fecha y simulación. Conservar compromisos, dependencias, avances y elecciones expresas; objetivos sin cuota obligatoria y mantenimiento según estancias declaradas por vivienda.
 
 - Las rutinas se reservan como secuencias viables, no como actividades aisladas. Proteger comida, higiene, compromisos, trabajo y tiempo personal; no inventar trayectos ni recortar fuerza. Pole solo por indicación expresa. No copiar menús ni datos de otra app.
+
+- Catálogo selectivo: mantener claves antiguas para historial y elecciones expresas; separar automáticas, condicionales y registros manuales. Usar ventanas y dependencias explícitas, confirmar recursos/responsabilidad por ubicación, no inferir datos ni inventar necesidades de viaje. Aprendizaje genérico de contenido libre. No contar formación profesional como trabajo sin registro explícito ni forzar ocio o autocuidado. La revisión global del planificador es un bloque distinto.

@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.8 — catálogo selectivo y condiciones de uso
+- 162 entradas (23 aficiones), detalle doméstico por zonas, autocuidado, animales con responsabilidad explícita, objetivos y gestión; aprendizaje genérico y formación profesional separada.
+- Actividades de ocio largas completas, recursos por ubicación, viajes explícitos con preparativos seleccionados, pole con ducha previa y margen de llegada. Claves e historial conservados; sin deuda artificial ni recetas/despensa.
+- 102 pruebas automatizadas, incluidas las regresiones de horarios, vivienda, dependencias, viaje, recursos e interfaz.
 ## 0.3.7 — mañana y entrenamiento coherentes
 - Aseo básico, tareas breves oportunas, desayuno ligero, preparación, desplazamientos independientes, fuerza, vuelta, ducha, arreglo y desayuno completo como secuencia viable. Alternativa tardía sin duplicar desayuno; si no cabe, aviso y rutina normal.
 - Pole explícito mediante + Plan, trayectos por ubicación y dirección, aprendizaje y ajustes de preparación de comidas. Cinco comidas conservadas, sin menús ni datos importados.

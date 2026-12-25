@@ -43,7 +43,7 @@ test('sin hueco suficiente, desayuno y aseo normales; no se inventa trayecto fue
  s=ctx('other');r=schedule(s,at(6));assert.ok(!row(r,'training'));assert.ok(row(r,'breakfast'));assert.ok(row(r,'shower'));
 });
 test('pole solo por compromiso de tipo explícito, con preparación, ida, vuelta y ducha',()=>{
- let s=ctx('valladolid',false,false);s=change(s,'plan',{name:'Clase',sport:'pole',start:at(18),end:at(19)},at(6));const r=schedule(s,at(6)),p=r.find(x=>x.task.sport==='pole');assert.ok(p);assert.equal(p.start,at(18));assert.equal(row(r,'pole-out').end,p.start);assert.equal(row(r,'pole-back').start,p.end);assert.ok(row(r,'pole-shower').start>=row(r,'pole-back').end);assert.match(row(r,'pole-prepare').task.name,/sin cremas/);
+ let s=ctx('valladolid',false,false);s=change(s,'plan',{name:'Clase',sport:'pole',start:at(18),end:at(19)},at(6));const r=schedule(s,at(6)),p=r.find(x=>x.task.sport==='pole');assert.ok(p);assert.equal(p.start,at(18));assert.equal(row(r,'pole-out').end,p.start-5*min);assert.equal(row(r,'pole-back').start,p.end);assert.ok(row(r,'pole-after-care').start>=row(r,'pole-back').end);assert.ok(row(r,'shower').end<=row(r,'pole-out').start);assert.ok(!row(r,'pole-shower'));assert.match(row(r,'pole-prepare').task.name,/sin cremas/);
  s=change(s,'removePlan',{id:p.task.id},at(6));assert.ok(!schedule(s,at(6)).some(x=>x.task.catalogKey?.startsWith('pole')));
 });
 test('comidas preparadas o fuera: no generar cocina; preparar desayuno solo si se indica',()=>{

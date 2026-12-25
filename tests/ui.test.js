@@ -39,5 +39,9 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     get('meal-choice').click();submit();
     assert.ok(!data().tasks.some(t=>t.catalogKey==='midmorning'));assert.ok(data().tasks.some(t=>t.catalogKey==='lunch'));
     assert.equal(get('dialog').open,false);assert.equal(get('meal-conflict').hidden,true);
+    current=new originalDate(2026,11,25,21,30).getTime();
+    get('record').click();fields()[0].value='nightcare';submit();
+    assert.equal(get('status').textContent,'MODO NOCHE');
+    assert.doesNotMatch(get('activity-title').textContent,/Ducharse|Sacar la basura|Arreglarse/);
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

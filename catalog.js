@@ -36,11 +36,12 @@ export const MEALS=[
 ];
 CATALOG.push(...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},{key:'nightcare',name:'Cuidado personal nocturno',minutes:15,interval:1},
   ...HOMES.map(location=>({key:'hang:'+location,name:'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
+  ...HOMES.map(location=>({key:'collect-laundry:'+location,name:'Comprobar, recoger y guardar la colada',minutes:15,interval:1,location,after:'hang:'+location,gap:1440,dependent:true})),
   ...HOMES.flatMap(location=>['lunch','dinner'].map(meal=>({key:'prep-'+meal+':'+location,name:meal==='lunch'?'Preparar la comida':'Preparar la cena',minutes:25,interval:1,location,prepFor:meal}))));
 // Local-time proposal windows. Broad ranges, not fixed appointments. Meal and
 // bedtime-relative ranges are calculated in the planner instead.
 const WINDOWS={
- work:[480,1140],training:[420,1200],walk:[420,1260],care:[390,780],
+ work:[480,1140],training:[420,840],walk:[420,1260],care:[390,780],
  reading:[360,1440],english:[480,1260],catalan:[480,1260],meal:[480,1260],
  finance:[480,1200],ai:[480,1260],coding:[480,1260],history:[480,1260],
  pole:[420,1200],friends:[540,1320],solo:[360,1440],rest:[360,1440],
@@ -49,10 +50,33 @@ const WINDOWS={
  dishes:[420,1380],laundry:[540,1200],clothes:[480,1260],trash:[1020,1380],
  bath:[540,1200],floor:[540,1200],dust:[540,1200],linen:[480,1200],
  plants:[480,1260],shopping:[540,1260],cook:[480,1260],shower:[390,1380],
- hang:[480,1260]
+ hang:[480,1260],
+ "collect-laundry":[480,1260]
+};
+// Policy for every catalog item: priority, effort, splitting and quiet-night eligibility.
+// Household maintenance is a maximum, never a quota.
+const POLICY={
+ work:['required',2,true],training:['goal',3,false],walk:['goal',1,false],
+ care:['basic',1,false],shower:['basic',1,false],nightcare:['basic',1,false],
+ sleep:['basic',0,false,true],rest:['basic',0,false,true],
+ breakfast:['basic',0,false,true],midmorning:['basic',0,false,true],lunch:['basic',0,false,true],
+ snack:['basic',0,false,true],dinner:['basic',0,false,true],
+ reading:['personal',0,true,true],english:['goal',2,true],catalan:['goal',2,true],
+ meal:['goal',1,true],finance:['goal',1,true],ai:['goal',2,true],coding:['goal',2,true],
+ history:['goal',1,true],pole:['goal',3,false],friends:['personal',1,false],
+ solo:['personal',0,true,true],leisure:['personal',0,true,true],culture:['personal',1,false],
+ bed:['maintenance',1,false],air:['maintenance',1,false],tidy:['maintenance',1,true],
+ kitchen:['maintenance',1,false],dishes:['maintenance',1,false],laundry:['maintenance',1,false],
+ clothes:['maintenance',1,false],trash:['maintenance',1,false],bath:['maintenance',2,false],
+ floor:['maintenance',2,false],dust:['maintenance',1,false],linen:['maintenance',2,false],
+ plants:['maintenance',1,false],shopping:['maintenance',2,false],cook:['maintenance',2,false],
+ hang:['dependency',1,false,true],'collect-laundry':['dependency',1,false],
+ 'prep-lunch':['basic',1,false,true],'prep-dinner':['basic',1,false,true]
 };
 for(const entry of CATALOG){
   const key=entry.key.split(':')[0];
+  const [priority,effort,divisible,nightAllowed=false]=POLICY[key];
+  Object.assign(entry,{priority,effort,divisible,nightAllowed});
   if(WINDOWS[key])entry.hours=WINDOWS[key];
   else if(['nightcare','sleep'].includes(key))entry.beforeBed=key==='nightcare'?120:30;
   // Meals and meal preparation already have their own bounded flexible windows.

@@ -1,5 +1,5 @@
 # Reboot — instrucciones permanentes
-- Proyecto nuevo e independiente: no consultar, copiar, importar ni reutilizar código, arquitectura, algoritmos, dependencias, credenciales o datos de la web anterior. No modificarla ni eliminarla sin autorización expresa.
+- Proyecto nuevo e independiente. Desde 0.3.3 se permite consultar selectivamente requisitos y reglas de negocio documentados de Mi aventura diaria como referencia crítica; no copiar código, arquitectura, algoritmos, dependencias, credenciales ni datos de esa aplicación; no modificarla ni eliminarla sin autorización expresa.
 - Aplicar únicamente decisiones aprobadas en DECISIONES.md. Una funcionalidad o bloque coherente cada vez. Preguntar solo por decisiones importantes, bloqueos o acciones irreversibles.
 - Minimizar créditos: consultar solo archivos necesarios, agrupar cambios, no repetir análisis ni pruebas, evitar dependencias y servicios de pago. Preferir reglas deterministas. Avisar antes de tareas especialmente costosas.
 - Diseño móvil, intuitivo, minimalista, azul; no saturar la pantalla.
@@ -9,3 +9,5 @@
 - Al recuperar decisiones numeradas, documentar por separado las confirmadas y las que no puedan recuperarse; no interpretar letras de opciones sin su enunciado.
 - Mantener la clave local existente y migraciones no destructivas; comprobar independencia por vivienda, fechas, exclusiones y actividades iniciadas.
 - Mantener separada la previsión pura del estado persistente; no eliminar propuestas al recalcular. Las comidas solapadas requieren decisión expresa. Los compromisos tienen inicio y fin fijos. Probar cambios de hora, conflicto, aplazamiento y cierre antes de publicar.
+
+- Auditar coherencia del día completo, no solo franjas aisladas; probar dependencias, modo noche, esfuerzo, carga doméstica por vivienda y tiempo personal. Las reglas son heurísticas transparentes, nunca obligaciones artificiales.

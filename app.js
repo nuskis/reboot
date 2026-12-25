@@ -1,5 +1,5 @@
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits} from './core.js?v=0.3.2';
-import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.2';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits} from './core.js?v=0.3.3';
+import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.3';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -31,12 +31,12 @@ function render(){
   const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)],conflict=mealConflict(state,now);
   forecast=schedule(state,now);
   shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
-  const t=shown?.task;
+  const t=shown?.task,night=state.history.some(h=>h.catalogKey==='nightcare'&&h.status==='done'&&day(h.at)===day(now));
   const date=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(now));
   $('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);$('now').textContent=time(now);
   $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+(c.train?'Entreno':'Sin entreno'):'Responde tres preguntas para organizar tu día.';
   $('context-edit').textContent=c?'Editar día':'Configurar día';$('context-edit').disabled=blocked;
-  $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':'AHORA';
+  $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':night?'MODO NOCHE':'AHORA';
   $('activity-title').textContent=t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
   $('duration').textContent=t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(shown.seconds)+' · Hasta las '+time(shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
   $('timer').hidden=!active;$('more').hidden=!t;$('more').setAttribute('aria-expanded',String(menuOpen));

@@ -1,4 +1,9 @@
 # Cambios
+## 0.3.3 — coherencia del día y catálogo
+- Ducha de mañana o después de entrenar; arreglo matinal adaptativo y modo noche después del cuidado personal.
+- Descansos por esfuerzo/energía, pausas laborales protegidas y tiempo personal; mantenimiento reducido según vivienda y tipo de jornada.
+- Colada por vivienda con recogida y guardado, sin nueva carga mientras quede una abierta; clasificación de prioridad/esfuerzo/divisibilidad y auditoría de las 64 actividades.
+- 56 pruebas, incluida interfaz; sin cambio de clave de almacenamiento ni pérdida de pendientes/avances.
 ## 0.3.2 — franjas del catálogo completo
 - Franjas flexibles para las 62 actividades, acotadas por hora local, duración y sueño; compromisos conservan su horario fijo.
 - Arreglarse durante la mañana y autocuidado nocturno relativo a la hora de dormir. Compras y tareas ruidosas restringidas a horario diurno.

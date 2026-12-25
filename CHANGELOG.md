@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.9 — planificación inteligente
+- Propuestas concretas durante la jornada, sin límites arbitrarios de ocio/aprendizaje; variedad, duración útil, carga, preferencias y energía. Descanso voluntario bajo elección, pausas laborales y sueño protegidos.
+- Colada con reserva provisional, recálculo y confirmación real; fases y compromisos conservados. Propuestas nocturnas y repetición flexible de lectura/música sin deuda.
+- 111 pruebas automatizadas (102 regresiones adaptadas a las reglas aprobadas y 9 nuevas); sábado libre, laboral, baja energía, viaje, colada, noche y previsión pura.
 ## 0.3.8 — catálogo selectivo y condiciones de uso
 - 162 entradas (23 aficiones), detalle doméstico por zonas, autocuidado, animales con responsabilidad explícita, objetivos y gestión; aprendizaje genérico y formación profesional separada.
 - Actividades de ocio largas completas, recursos por ubicación, viajes explícitos con preparativos seleccionados, pole con ducha previa y margen de llegada. Claves e historial conservados; sin deuda artificial ni recetas/despensa.

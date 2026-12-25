@@ -18,7 +18,7 @@ test('viernes 25 a sábado 26 a las 6: previsión sin 6h30 de deuda automática,
  const now=at(21),morning=at(6,0,26);let s=prepare(ctx(at(9)),now);
  const old=s.tasks.filter(t=>!t.prepareFor).map(t=>t.id),snapshot=structuredClone(s);
  let p=previewTomorrow(s,now);assert.equal(p.carried.length,0);assert.equal(p.unplaced.length,0);assert.ok(p.rows.length);assert.deepEqual(s,snapshot);
- assert.ok(p.rows.filter(r=>kind(r.task)==='goal').reduce((n,r)=>n+r.seconds,0)<=60*60);
+ assert.ok(p.rows.filter(r=>kind(r.task)==='goal').every(r=>!realPending(r.task)));
  s=change(s,'bedtime',{},now);assert.ok(s.tasks.every(t=>!old.includes(t.id)));p=previewTomorrow(s,now);assert.equal(p.carried.length,0);
  s=refresh(s,morning);assert.ok(s.tasks.every(t=>!old.includes(t.id)&&t.date===day(morning)));
  assert.ok(schedule(s,morning).every(r=>r.start>=morning));assert.ok(s.history.some(h=>h.reason==='reassess'));
@@ -50,9 +50,9 @@ test('no acumula trabajo diario ni comidas pasadas aunque una ingesta se traslad
 });
 test('objetivos personales: prioridad explícita, energía y tiempo reducen carga sin deuda ni cuota mínima',()=>{
  const now=at(9,0,26);let s=ctx(now);const base=goalRows(s,now);
- assert.ok(base.reduce((n,x)=>n+x.seconds,0)<=60*60);
+ assert.ok(base.reduce((n,x)=>n+x.seconds,0)>60*60);
  s=change(s,'goalPreference',{key:'history',value:'priority'},now);assert.ok(goalRows(s,now).some(r=>r.task.catalogKey==='history'));
- s=change(s,'preferences',{energy:'low'},now);assert.ok(goalRows(s,now).reduce((n,x)=>n+x.seconds,0)<=20*60);
+ s=change(s,'preferences',{energy:'low'},now);assert.ok(goalRows(s,now).filter(r=>definition(r.task.catalogKey).effort>=2).every(r=>r.task.catalogKey==='history'));
  s=change(s,'plan',{name:'Ocupado',start:at(9,0,26),end:at(22,0,26)},now);assert.equal(goalRows(s,now).length,0);
 });
 test('necesidad doméstica se mide por estancias, no por días de ausencia; retorno escalonado',()=>{

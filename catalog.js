@@ -111,7 +111,7 @@ for(const entry of CATALOG){
 // 0.3.8: selective, independent catalogue. Each row declares its own
 // lifecycle, usable window, effort and optional prerequisite/resource.
 const add=(key,name,minutes,interval,priority,hours,effort=1,extra={})=>
-  CATALOG.push({key,name,minutes,interval,priority,hours,effort,divisible:false,nightAllowed:false,...extra});
+  CATALOG.push({key,name,minutes,interval,priority,hours,effort,divisible:false,nightAllowed:false,introduced:true,...extra});
 const homeRows=[
  // room, key, label, duration, visits, effort, predecessor/group
  ['kitchen','counter','Recoger y limpiar encimera y fregadero',10,1,1,'kitchen'],
@@ -206,6 +206,7 @@ export function resourceAvailable(s,d,location){
   return true;
 }
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
+for(const key of ['reading','music'])CATALOG.find(d=>d.key===key).repeatGap=90;
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));
 export const definition=key=>definitions.get(key);
 // Lifecycle is separate from the scheduling priority: a useful habit is not a debt.

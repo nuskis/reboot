@@ -43,5 +43,13 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     get('record').click();fields()[0].value='nightcare';submit();
     assert.equal(get('status').textContent,'MODO NOCHE');
     assert.doesNotMatch(get('activity-title').textContent,/Ducharse|Sacar la basura|Arreglarse/);
+    assert.ok(get('actions').children.some(b=>b.textContent==='Acostarme'));
+    current=new originalDate(2026,11,25,22,16).getTime();
+    get('record').click();fields()[0].value='dinner';submit();
+    assert.equal(get('activity-title').textContent,'Acostarse');
+    assert.ok(get('actions').children.some(b=>/Leer|Escuchar música/.test(b.textContent)));
+    get('actions').children.find(b=>b.textContent==='Acostarme').click();
+    assert.ok(data().history.some(h=>h.catalogKey==='sleep'&&h.status==='done'&&h.at===current));
+    assert.equal(get('activity-title').textContent,'Día cerrado');
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

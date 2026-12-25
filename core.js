@@ -1,8 +1,8 @@
-import {CATALOG,HOMES,definition} from './catalog.js?v=0.3.3';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,MIN,stamp,minute} from './planner.js?v=0.3.3';
-export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow};
+import {CATALOG,HOMES,definition,intentional} from './catalog.js?v=0.3.4';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,MIN,stamp,minute} from './planner.js?v=0.3.4';
+export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.3';
+export const VERSION = '0.3.4';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -16,13 +16,14 @@ const exclusionKey = t => t.location ? normalized(t.name)+':'+t.location : norma
 const excluded = (s,t) => (t.catalogKey==='care'&&s.excluded.includes('arreglarse y cuidado personal')) || s.excluded.includes(normalized(t.name)) || s.excluded.includes(exclusionKey(t)) || !!(t.catalogKey && s.excluded.includes('catalog:'+t.catalogKey));
 export function compatible(s,t,now=Date.now()) {
   const c=context(s,now);
-  return (!t.location || t.location===c?.location) &&
+  const d=definition(t.catalogKey);
+  return (!t.location || t.location===c?.location) && (!d?.locations||d.locations.includes(c?.location)) &&
     (!t.catalogKey || !!c) && (!t.requires || c?.[t.requires]===true) &&
     (t.date>day(now)||mealFits(s,t,now)) &&
     (t.date>day(now)||!definition(t.catalogKey)?.dailyOnly||activityFits(s,t,now)||t.catalogKey==='shower'&&c?.train===true&&now<sleepEnd(s,now));
 }
 export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= day(now) && t.ready <= now && !excluded(s,t) && compatible(s,t,now) && activityFits(s,t,now,now,false));
-export const schedule=(s,now=Date.now())=>planDay(s,now,s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)));
+export const schedule=(s,now=Date.now(),options)=>planDay(s,now,s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)&&(!options?.onlyHobby||definition(t.catalogKey)?.hobby)),options);
 export function nextStep(s,now=Date.now()){return schedule(s,now).find(x=>x.start<=now&&x.end>=now)||null}
 export function notices(s,now=Date.now()){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
@@ -47,6 +48,9 @@ export function refresh(state,now=Date.now()) {
     if(s===state)s=structuredClone(state);
     for(const t of s.tasks)if(t.id!==s.active?.id&&t.catalogKey==='care'&&t.name==='Arreglarse y cuidado personal')t.name='Arreglarse';
   }
+  // Retire untouched generic suggestions and stale automatic hobby candidates, never edits/progress.
+  const retire=t=>t.id!==s.active?.id&&!intentional(t)&&(definition(t.catalogKey)?.legacy||definition(t.catalogKey)?.hobby&&t.date<day(now));
+  if(s.tasks.some(retire)){if(s===state)s=structuredClone(state);s.tasks=s.tasks.filter(t=>{if(!retire(t))return true;s.history.push({name:t.name,id:t.id,status:'dayEnded',seconds:null,remaining:t.seconds,at:now,catalogKey:t.catalogKey});return false;});}
   if(!c||s.closed?.[day(now)]) return s;
   for(const entry of CATALOG) {
     const {key,name,minutes,interval,requires,location}=entry;
@@ -81,7 +85,7 @@ export function change(state, action, data = {}, now = Date.now()) {
   const target = a ? s.tasks.find(t=>t.id===a.id) : data.id!=null?s.tasks.find(t=>t.id===data.id):available(s, now)[0];
   const remove = id => {s.tasks = s.tasks.filter(t=>t.id!==id)};
   const move = (t, date = day(now), ready = now) => { remove(t.id); s.tasks.push({...t,dueSince:t.dueSince||t.date,date,ready}); };
-  const log = (t, status, seconds) => s.history.push({name:t.name,id:t.id,status,seconds,at:now,...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{})});
+  const log = (t, status, seconds,reason) => s.history.push({name:t.name,id:t.id,status,seconds,at:now,...(reason?{reason}:{}),...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{})});
   const validate = () => {
     const name=String(data.name??'').trim();
     const minutes=Number(data.minutes);
@@ -103,6 +107,10 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(!t||t.id===a?.id)throw Error('No puedes quitar este compromiso.');
     log(t,'cancelled',null);remove(t.id);return s;
   }
+  if(action==='hobbyPreference'){
+    if(!definition(data.key)?.hobby||!['normal','favorite'].includes(data.value))throw Error('Preferencia no válida.');
+    s.preferences??={};s.preferences.hobbies??={};s.preferences.hobbies[data.key]=data.value;return s;
+  }
   if(action==='preferences'){
     const valid=v=>Number.isInteger(v)&&v>=0&&v<1440;
     for(const k of ['work','free','today'])if(data[k]!=null&&!valid(data[k]))throw Error('Hora de descanso no válida.');
@@ -111,6 +119,14 @@ export function change(state, action, data = {}, now = Date.now()) {
     s.preferences??={};s.preferences.sleep??={};s.preferences.energy??={};
     for(const k of ['work','free','today']){const key=k==='today'?day(now):k;if(data[k]!=null)s.preferences.sleep[key]=data[k];else delete s.preferences.sleep[key];}
     s.preferences.energy[day(now)]=data.energy;
+    if(Object.hasOwn(data,'wake')||Object.hasOwn(data,'wakeTomorrow')){
+      s.preferences.wake??={};
+      for(const [input,key] of [['wake','default'],['wakeTomorrow',day(now,1)]])if(Object.hasOwn(data,input)){if(data[input]!=null&&!valid(data[input]))throw Error('Hora de despertar no válida.');if(data[input]==null)delete s.preferences.wake[key];else s.preferences.wake[key]=data[input];}
+    }
+    if(Object.hasOwn(data,'sleepMinutes')){
+      if(data.sleepMinutes!=null&&(!Number.isInteger(data.sleepMinutes)||data.sleepMinutes<60||data.sleepMinutes>900))throw Error('Indica una duración entre 1 y 15 horas.');
+      if(data.sleepMinutes==null)delete s.preferences.sleepMinutes;else s.preferences.sleepMinutes=data.sleepMinutes;
+    }
     if(Object.hasOwn(data,'workMinutes')){
       s.preferences.workMinutes??={};if(data.workMinutes==null)delete s.preferences.workMinutes[day(now)];else s.preferences.workMinutes[day(now)]=data.workMinutes;
       const task=s.tasks.find(t=>t.catalogKey==='work'&&t.id!==a?.id&&t.date<=day(now));
@@ -123,16 +139,18 @@ export function change(state, action, data = {}, now = Date.now()) {
     s.tasks=s.tasks.map(t=>{if(t.closedShift?.day!==day(now))return t;const {closedShift,...rest}=t;return {...rest,date:closedShift.date,ready:closedShift.ready};});
     return refresh(s,now);
   }
-  if(action==='closeDay'){
+  if(action==='closeDay'||action==='bedtime'){
     if(a)throw Error('Resuelve primero la actividad en curso.');
     if(s.tasks.some(t=>t.fixedStart!=null&&t.fixedEnd>now&&day(t.fixedStart)===day(now)))throw Error('Todavía tienes un compromiso de hoy. Confírmalo o quítalo antes de cerrar el día.');
-    s.closed??={};s.closed[day(now)]=true;
+    s.closed??={};
+    if(action==='bedtime'&&!s.closed[day(now)]&&!s.history.some(h=>h.catalogKey==='sleep'&&h.status==='done'&&day(h.at)===day(now)))log({name:'Acostarse',id:s.nextId++,catalogKey:'sleep'},'done',null);
+    s.closed[day(now)]=true;
     // Keep every obligation, manual task, and explicit tomorrow choice. Recurrent
     // pending tasks are recalculated tomorrow without manufacturing overdue meals.
     s.tasks=s.tasks.filter(t=>{
       if(t.date>day(now))return true;
       if(t.fixedStart!=null){log(t,'missed',null);return false;}
-      if(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dailyOnly){log(t,'dayEnded',null);return false;}
+      if(definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dailyOnly||definition(t.catalogKey)?.hobby&&!intentional(t)){log(t,'dayEnded',null);return false;}
       return true;
     }).map(t=>t.date<=day(now)?{...t,closedShift:{day:day(now),date:t.date,ready:t.ready},dueSince:t.dueSince||t.date,date:day(now,1),ready:Math.max(t.ready,stamp(now,1440))}:t);
     return s;
@@ -183,10 +201,10 @@ export function change(state, action, data = {}, now = Date.now()) {
       move({...target,deferred:true},day(now),ready);break;
     }
     case 'tomorrow': if(target.fixedStart!=null)throw Error('Edita el horario del compromiso.');move({...target,explicitTomorrow:true},day(now,1),now); break;
-    case 'omit': log(target,'cancelled',null);remove(target.id);break;
+    case 'omit': log(target,'cancelled',null,'omit');remove(target.id);break;
     case 'exclude': {const key=exclusionKey(target);s.excluded.push(key);if(target.catalogKey)s.excluded.push('catalog:'+target.catalogKey);s.tasks=s.tasks.filter(t=>exclusionKey(t)!==key);break;}
     case 'edit': {Object.assign(target,validate(),{customDuration:true});if(target.catalogKey){s.preferences??={};s.preferences.durations??={};s.preferences.durations[target.catalogKey]=target.seconds;}break;}
-    case 'cancelToday': log(target,'cancelled',null);remove(target.id);s.active=null;break;
+    case 'cancelToday': log(target,'cancelled',null,'omit');remove(target.id);s.active=null;break;
     case 'cancelReplan': if(target.fixedStart!=null)throw Error('Cancela y añade un nuevo horario si es necesario.');log(target,'cancelled',null);move(target,day(now),now+15*60000);s.active=null;break;
     case 'cancelTomorrow': if(target.fixedStart!=null)throw Error('Un compromiso tiene horario fijo.');log(target,'cancelled',null);move(target,day(now,1),now);s.active=null;break;
     default: throw Error('Acción desconocida.');

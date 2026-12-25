@@ -11,3 +11,5 @@
 - Mantener separada la previsión pura del estado persistente; no eliminar propuestas al recalcular. Las comidas solapadas requieren decisión expresa. Los compromisos tienen inicio y fin fijos. Probar cambios de hora, conflicto, aplazamiento y cierre antes de publicar.
 
 - Auditar coherencia del día completo, no solo franjas aisladas; probar dependencias, modo noche, esfuerzo, carga doméstica por vivienda y tiempo personal. Las reglas son heurísticas transparentes, nunca obligaciones artificiales.
+
+- El ocio no genera deuda. Mantener distintas las acciones aplazar, omitir y excluir. No inferir hora de despertar o duración de sueño; aprender de registros explícitos y preservar las decisiones y compromisos al acostarse.

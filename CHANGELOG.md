@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.4 — acostarse antes y ocio concreto
+- Acostarme siempre en modo noche, priorizado según hábitos, energía y hora de despertar/duración deseada opcionales; cierre y registro explícitos, sin llenar la noche.
+- Nueve aficiones concretas según contexto, preferencias y variedad; sin deuda ni penalización por aplazar. Alternativa tranquila incluso cuando se recomienda dormir.
+- Retirar propuestas genéricas intactas, conservar claves, registros, decisiones y avances. 65 pruebas, incluidos escenario 22:16 e interfaz.
 ## 0.3.3 — coherencia del día y catálogo
 - Ducha de mañana o después de entrenar; arreglo matinal adaptativo y modo noche después del cuidado personal.
 - Descansos por esfuerzo/energía, pausas laborales protegidas y tiempo personal; mantenimiento reducido según vivienda y tipo de jornada.

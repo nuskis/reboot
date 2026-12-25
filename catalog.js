@@ -21,8 +21,18 @@ const home = [
 ];
 export const HOMES=['valladolid','mataro'];
 export const LOCATIONS={valladolid:'Valladolid',mataro:'Mataró',other:'Otra ubicación'};
+// Recreational options are portable unless their materials/space are tied to a home.
+const hobbies=[
+ ['music','Escuchar música',15,0,true],['series','Ver una serie o película',35,0,false],
+ ['games','Jugar a videojuegos',30,1,false],['puzzle','Hacer un puzle',30,1,false,['valladolid']],
+ ['miniatures','Montar o pintar miniaturas',35,2,false,['valladolid']],
+ ['decor','Explorar ideas de decoración',20,1,false,['valladolid']],
+ ['plant-hobby','Disfrutar de las plantas',20,1,false,['valladolid','mataro']],
+ ['museum','Visitar un museo o exposición',60,2,false,['valladolid','mataro']]
+];
 export const CATALOG = [
-  ...general.map(([key,name,minutes,interval,requires])=>({key,name,minutes,interval,requires})),
+  ...general.map(([key,name,minutes,interval,requires])=>({key,name,minutes,interval,requires,...(['solo','leisure','culture'].includes(key)?{legacy:true,onDemand:true}:{}),...(key==='reading'?{hobby:true}:{})})),
+  ...hobbies.map(([key,name,minutes,effort,nightAllowed,locations])=>({key,name,minutes,interval:1,hobby:true,effort,nightAllowed,locations,hours:key==='museum'?[600,1140]:key==='plant-hobby'?[480,1200]:nightAllowed?[420,1440]:[420,1320]})),
   ...HOMES.flatMap(location=>home.map(([key,name,minutes,interval])=>({key:key+':'+location,name,minutes,interval,location})))
 ];
 
@@ -75,13 +85,14 @@ const POLICY={
 };
 for(const entry of CATALOG){
   const key=entry.key.split(':')[0];
-  const [priority,effort,divisible,nightAllowed=false]=POLICY[key];
+  const [priority,effort,divisible,nightAllowed=false]=POLICY[key]??['personal',entry.effort,!['museum','miniatures'].includes(key),entry.nightAllowed];
   Object.assign(entry,{priority,effort,divisible,nightAllowed});
   if(WINDOWS[key])entry.hours=WINDOWS[key];
   else if(['nightcare','sleep'].includes(key))entry.beforeBed=key==='nightcare'?120:30;
   // Meals and meal preparation already have their own bounded flexible windows.
   if(['care','nightcare','shower','rest'].includes(key))entry.dailyOnly=true;
 }
+export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
 export const definition=key=>CATALOG.find(x=>x.key===key);
 export function area(t){
   const k=t.catalogKey?.split(':')[0];

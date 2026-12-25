@@ -1,5 +1,5 @@
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits} from './core.js?v=0.3.3';
-import {LOCATIONS,HOMES,CATALOG} from './catalog.js?v=0.3.3';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation} from './core.js?v=0.3.4';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional} from './catalog.js?v=0.3.4';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -16,7 +16,7 @@ function run(action,data={}){
     const latest=read(localStorage),targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     const next=change(latest,action,data);write(localStorage,next);state=next;menuOpen=false;
-    $('notice').textContent=({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.'})[action]||'';
+    $('notice').textContent=({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
     render();return true;
   }catch(e){$('notice').textContent=e.message;return false;}
 }
@@ -31,17 +31,21 @@ function render(){
   const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)],conflict=mealConflict(state,now);
   forecast=schedule(state,now);
   shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
-  const t=shown?.task,night=state.history.some(h=>h.catalogKey==='nightcare'&&h.status==='done'&&day(h.at)===day(now));
+  const t=shown?.task,night=nightMode(state,now),sleep=t?.catalogKey==='sleep'||night&&!t&&!closed&&now>=sleepRecommendation(state,now)&&!state.tasks.some(x=>x.fixedStart!=null&&x.fixedEnd>now&&day(x.fixedStart)===day(now));
   const date=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(now));
   $('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);$('now').textContent=time(now);
   $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+(c.train?'Entreno':'Sin entreno'):'Responde tres preguntas para organizar tu día.';
   $('context-edit').textContent=c?'Editar día':'Configurar día';$('context-edit').disabled=blocked;
   $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':night?'MODO NOCHE':'AHORA';
-  $('activity-title').textContent=t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
-  $('duration').textContent=t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(shown.seconds)+' · Hasta las '+time(shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
-  $('timer').hidden=!active;$('more').hidden=!t;$('more').setAttribute('aria-expanded',String(menuOpen));
-  $('actions').replaceChildren();$('menu').replaceChildren();$('menu').hidden=!menuOpen||!t;
-  if(t&&active){
+  $('activity-title').textContent=sleep?'Acostarse':t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
+  $('duration').textContent=sleep?'Puedes terminar el día cuando quieras.':t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(shown.seconds)+' · Hasta las '+time(shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
+  $('timer').hidden=!active;$('more').hidden=!t||sleep;$('more').setAttribute('aria-expanded',String(menuOpen));
+  $('actions').replaceChildren();$('menu').replaceChildren();$('menu').hidden=!menuOpen||!t||sleep;
+  if(sleep&&!active){
+    $('actions').append(button('Acostarme',()=>run('bedtime')));
+    const alt=schedule(state,now,{allowEveningLeisure:true,onlyHobby:true}).find(x=>x.start<=now&&x.end>now&&definition(x.task.catalogKey)?.hobby);
+    if(alt)$('actions').append(button(alt.task.name+' · '+duration(alt.seconds),()=>run('start',{id:alt.task.id,plannedSeconds:alt.planned||alt.seconds,...(alt.partial?{segmentSeconds:alt.seconds}:{})}),'outline'));
+  }else if(t&&active){
     $('actions').append(button('Terminar',()=>run('finish')));
     if(t.fixedStart==null)$('menu').append(button('Guardar avance parcial',()=>run('partial')));$('menu').append(button('Cancelar',()=>open('cancel',t)));
     timer();
@@ -49,17 +53,19 @@ function render(){
     $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>run('done',{id:t.id,segmentSeconds:shown.seconds}),'outline'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
     else $('menu').append(button('Aplazar',()=>run('defer',{id:t.id})),button('Pasar a mañana',()=>run('tomorrow',{id:t.id})),button('Omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));
+    if(definition(t.catalogKey)?.hobby){const favorite=state.preferences?.hobbies?.[t.catalogKey]==='favorite';$('menu').append(button(favorite?'Quitar de favoritas':'Marcar como favorita',()=>run('hobbyPreference',{key:t.catalogKey,value:favorite?'normal':'favorite'})));}
   }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
   else if(!c)$('actions').append(button('Configurar día',()=>open('context')));
   else if(now>=sleepEnd(state,now))$('actions').append(button('Cerrar día',()=>open('closeDay')));
+  if(night&&!closed&&!sleep){const bed=button('Acostarme',()=>run('bedtime'),'outline');bed.disabled=blocked||active;$('actions').append(bed);}
   const next=forecast.filter(x=>x!==shown).slice(0,3);
-  $('next').replaceChildren(...next.map(x=>item(x.task.name,time(x.start)+' · '+duration(x.seconds),'li')));
+  $('next').replaceChildren(...next.map(x=>item(x.task.name,time(x.start)+(x.task.catalogKey==='sleep'?' · opcional':' · '+duration(x.seconds)),'li')));
   if(!next.length)$('next').append(item('Sin próximas actividades','','li'));
   $('meal-conflict').hidden=!conflict;
   if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
   $('warnings').textContent=notices(state,now).join(' ');
   const scheduledIds=new Set(forecast.map(x=>x.task.id));
-  const pending=state.tasks.filter(x=>x.id!==t?.id&&(compatible(state,x,now)||x.fixedStart!=null));
+  const pending=state.tasks.filter(x=>x.id!==t?.id&&(compatible(state,x,now)||x.fixedStart!=null)&&(!definition(x.catalogKey)?.hobby||scheduledIds.has(x.id)||intentional(x)));
   const pendingTitle=document.createElement('h2');pendingTitle.textContent='Pendientes y compromisos';$('pending').replaceChildren(pendingTitle);
   for(const x of pending){
     const row=item(x.name,x.fixedStart!=null?(day(x.fixedStart)===day(now)?'':day(x.fixedStart)+' · ')+time(x.fixedStart)+'–'+time(x.fixedEnd):x.date>day(now)?x.date:!activityFits(state,x,now)?(x.deferred?'Aplazada · fuera de franja':'Fuera de franja · pendiente'):x.deferred?'Aplazada · '+(x.ready>now?time(x.ready):'buscando hueco'):scheduledIds.has(x.id)?'Prevista':'Pendiente de hueco');
@@ -118,8 +124,11 @@ function open(action,target){
     for(const input of [work,free,today])input.required=false;
     const energy=selectField('Energía hoy',[['auto','Automática'],['low','Baja'],['normal','Normal'],['high','Alta']],state.preferences?.energy?.[day()]||'auto');
     const workMinutes=field('Trabajo previsto hoy (minutos, opcional)','number',state.preferences?.workMinutes?.[day()]??'',720);workMinutes.min='0';workMinutes.required=false;workMinutes.placeholder=String(workGoal(state)/60);
+    const wake=field('Hora habitual de levantarme (opcional)','time',hhmm(state.preferences?.wake?.default)),wakeTomorrow=field('Mañana me levanto a (opcional)','time',hhmm(state.preferences?.wake?.[day(Date.now(),1)]));
+    wake.required=false;wakeTomorrow.required=false;
+    const sleepMinutes=field('Tiempo en cama deseado (minutos, opcional)','number',state.preferences?.sleepMinutes??'',900);sleepMinutes.min='60';sleepMinutes.required=false;
     textField('Si no indicas las horas, Reboot aprende de los registros de «Acostarse»; referencia inicial: 22:30 laborables y 23:00 libres.');
-    save('Guardar',()=>finish('preferences',{work:parseTime(work.value),free:parseTime(free.value),today:parseTime(today.value),energy:energy.value,workMinutes:workMinutes.value===''?null:Number(workMinutes.value)}));
+    save('Guardar',()=>finish('preferences',{work:parseTime(work.value),free:parseTime(free.value),today:parseTime(today.value),energy:energy.value,workMinutes:workMinutes.value===''?null:Number(workMinutes.value),wake:parseTime(wake.value),wakeTomorrow:parseTime(wakeTomorrow.value),sleepMinutes:sleepMinutes.value===''?null:Number(sleepMinutes.value)}));
   }else if(action==='mealChoice'){
     const mid=CATALOG.find(x=>x.key===t.mid).name.toLowerCase(),main=CATALOG.find(x=>x.key===t.main).name.toLowerCase();
     textField('Las dos ingestas quedarían demasiado juntas. Tú decides.');

@@ -1,4 +1,4 @@
-# Reboot 0.3.3
+# Reboot 0.3.4
 Asistente personal de vida. Aplicación estática propia, sin dependencias, servicios de pago ni datos de otra aplicación.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1; no se envían a ningún servidor. Si borras datos del navegador, se pierden; sin sincronización todavía.
@@ -23,3 +23,6 @@ Todas las actividades automáticas tienen una ventana amplia de propuesta, limit
 
 ### Coherencia durante el día
 Arreglarse se adapta a trabajo y planes del día; la ducha se propone de mañana o tras entrenar. Tras el cuidado nocturno se ofrecen actividades tranquilas, salvo necesidades básicas y compromisos. Se protege el descanso entre bloques de trabajo, y las tareas domésticas tienen un límite orientativo de carga por ubicación, obligaciones y energía, sin arrastrar deuda por ausencia. El ciclo de colada es independiente por vivienda: lavar, tender/secar, comprobar y recoger/guardar; las fases aparecen tras confirmación real, pueden aplazarse si la ropa sigue húmeda. No se conoce el estado físico de la ropa ni la presencia efectiva en casa. Las reglas deterministas mantienen las decisiones y las instancias existentes; los datos siguen en la misma clave local.
+
+### Sueño flexible y aficiones
+Después del cuidado nocturno aparece «Acostarme», sin temporizador. Si es momento de descansar se prioriza y puedes elegir una afición tranquila como alternativa. Acostarme registra la hora y cierra el día sin eliminar avances ni compromisos. En Preferencias, puedes indicar opcionalmente tu hora habitual de levantar, la de mañana y el tiempo en cama deseado; si no se indican, no se inventan. El límite habitual se aprende de los registros reales de acostarse, no de sueño medido. Las aficiones concretas se seleccionan por ubicación, energía, duración, variedad y preferencias: menú de la propuesta para marcar favorita, aplazar, omitir o excluir. El ocio automático no genera deuda ni obliga a ocupar todo el día. Las propuestas intactas vencidas se archivan como fin de día, no como omisión.

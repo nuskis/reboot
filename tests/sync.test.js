@@ -162,3 +162,23 @@ test('editar hora de despertar con energía automática intacta no colisiona con
  const merged=mergeConcurrent(base,local,remote);
  assert.ok(merged);assert.equal(merged.preferences.energy[day(at)],'low');assert.equal(merged.preferences.wake.default,420);
 });
+
+test('una elección pulsada durante una comprobación se aplica una sola vez si la versión sigue siendo la misma',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const x=change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at),y=change(read(b.local),'routineStep',{key:'am-blinds',operation:'omit'},at);
+ write(a.local,x);write(b.local,y);await a.engine.cycle();await b.engine.cycle();assert.ok(b.conflict());
+ const get=f.api.get;let release;f.api.get=async(...args)=>{await new Promise(r=>release=r);f.api.get=get;return get(...args)};
+ const check=b.engine.cycle();while(!release)await new Promise(r=>setTimeout(r,1));
+ await b.engine.cycle('cloud');release();await check;
+ for(let i=0;i<50&&!equal(read(b.local),x);i++)await new Promise(r=>setTimeout(r,5));
+ assert.deepEqual(read(b.local),x);assert.deepEqual(f.remote().state,x);
+});
+test('una elección en cola no autoriza una versión compartida que cambió durante la comprobación',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const x=change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at),y=change(read(b.local),'routineStep',{key:'am-blinds',operation:'omit'},at);
+ write(a.local,x);write(b.local,y);await a.engine.cycle();await b.engine.cycle();assert.ok(b.conflict());
+ const get=f.api.get;let release;f.api.get=async(...args)=>{f.api.get=get;await new Promise(r=>release=r);return get(...args)};
+ const check=b.engine.cycle();while(!release)await new Promise(r=>setTimeout(r,1));await b.engine.cycle('cloud');
+ const z=change(x,'preferences',{energy:'low'},at);write(a.local,z);await a.engine.cycle();release();await check;
+ await new Promise(r=>setTimeout(r,30));assert.deepEqual(read(b.local),y);assert.deepEqual(f.remote().state,z);assert.ok(b.conflict());
+});

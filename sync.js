@@ -74,7 +74,7 @@ export function createApi(url,key,fetcher=fetch){
   };
 }
 export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
-  let busy=false, conflict=null, pending=false;
+  let busy=false, conflict=null, pending=false, pendingChoice=null;
   const session=()=>parse(storage,SESSION),meta=()=>parse(storage,META);
   function setSession(s){
     if(!s?.user?.id||!s.access_token||!s.refresh_token)throw Error('Sesión no válida.');
@@ -99,8 +99,10 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
   function checkOwner(s,m){
     if(m?.owner&&m.owner!==s.user.id)throw Error('Este navegador está vinculado a otra cuenta de Reboot. Usa esa cuenta para proteger sus datos.');
   }
-  async function cycle(choice=null){
-    if(busy){pending=true;return false}busy=true;
+  async function cycle(choice=null,expected=choice?conflict:null){
+    // A user click during a poll must not disappear. Capture the precise
+    // displayed versions now; a later revision still requires fresh consent.
+    if(busy){if(choice&&expected)pendingChoice={choice,expected};else pending=true;return false}busy=true;
     try{return await lock(async()=>{
       let s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
       let m=meta();checkOwner(s,m);
@@ -130,7 +132,7 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
       }
       if(choice){
         // A choice applies only to the exact versions shown; a newer edit requires new review.
-        if(!conflict||!equal(conflict.local,local)||!equal(conflict.remote,remote)){choice=null}
+        if(!expected||!equal(expected.local,local)||!equal(expected.remote,remote)){choice=null}
         else {backup(storage,'resolución de conflicto',local,remote?.state??null);d=choice==='cloud'&&remote?'pull':choice==='local'?(remote?'push':'create'):d}
       }
       if(d==='conflict'){backup(storage,'conflicto detectado',local,remote?.state??null);conflict={local,remote,reason,base:m.base??null};onStatus('Hay dos versiones distintas. Revisa los cambios antes de elegir.',conflict);return false}
@@ -150,7 +152,7 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
         // Changes made during the request remain local and will be sent in the next cycle.
       }
       onStatus(equal(read(storage),meta()?.base)?'Sincronizado':'Cambios pendientes de sincronizar');return true;
-    })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false;if(pending){pending=false;queueMicrotask(()=>cycle())}}
+    })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false;const queued=pendingChoice;pendingChoice=null;if(queued){pending=false;queueMicrotask(()=>cycle(queued.choice,queued.expected))}else if(pending){pending=false;queueMicrotask(()=>cycle())}}
   }
   return {cycle,session,conflict:()=>conflict,isBusy:()=>busy,
     async login(email,password,signup=false){
@@ -165,7 +167,7 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
       if(busy)throw Error('Espera a que termine la sincronización.');
       busy=true;
       try{await lock(async()=>{const s=await currentSession();if(s)await api.logout(s.access_token);
-        storage.removeItem(SESSION);conflict=null;pending=false;onStatus('Sin cuenta · datos locales conservados');
+        storage.removeItem(SESSION);conflict=null;pending=false;pendingChoice=null;onStatus('Sin cuenta · datos locales conservados');
       })}finally{busy=false}
     }
   };

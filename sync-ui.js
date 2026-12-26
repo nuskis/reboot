@@ -9,6 +9,7 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
   let timer=null,authBusy=false,initializing=false;
   const report=(message,conflict)=>{
     $('cloud-status').textContent=message;
+    if($('cloud-message').textContent==='Comprobando la versión seleccionada…'&&message==='Sincronizado')$('cloud-message').textContent='';
     $('cloud-top').textContent=message==='Sincronizado'?'Sincronizado':message.startsWith('Hay dos')?'Revisar sincronización':message.startsWith('Sin sincronizar')?'Sin sincronizar':message.startsWith('Sin cuenta')?'Conectar dispositivos':'Sincronización pendiente';
     $('cloud-conflict').hidden=!conflict;
     if(conflict){
@@ -41,7 +42,7 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
   }
   async function cycle(choice){
     if(blocked()||authBusy)return false;
-    if(engine.isBusy()&&choice){$('cloud-message').textContent='Espera a que termine la comprobación y confirma de nuevo.';return false}
+    if(choice&&engine.isBusy())$('cloud-message').textContent='Comprobando la versión seleccionada…';
     const result=await engine.cycle(choice);
     return result;
   }

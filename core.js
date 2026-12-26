@@ -399,6 +399,13 @@ export function change(state, action, data = {}, now = Date.now()) {
     else{t.seconds=minutes*60;t.ready=now;}
     s.active={id:t.id,started:now,...(data.executionId?{executionId:data.executionId}:{})};return s;
   }
+  if(action==='undoShower'){
+    if(a||s.closed?.[day(now)])throw Error('Termina la actividad actual o reabre el día antes de corregir el registro.');
+    const i=s.history.findIndex(h=>h.id===data.id&&h.at===data.at&&h.status==='done'&&h.seconds==null&&['shower','gym-late-shower','pole-before-shower','pole-shower'].includes(h.catalogKey)&&day(h.at)===day(now));
+    if(i<0)throw Error('El registro ya se ha corregido o no está disponible.');
+    s.history.splice(i,1);
+    return refresh(s,now);
+  }
   if(action==='record'){
     const entry=definition(data.key);if(!entry||entry.location&&context(s,now)?.location!==entry.location)throw Error('Actividad no disponible en esta ubicación.');
     const existing=s.tasks.find(t=>t.catalogKey===entry.key&&t.date<=day(now));

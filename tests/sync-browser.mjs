@@ -64,11 +64,11 @@ try {
  // Independent offline preference edits. The other browser stays connected.
  await mobile.setOffline(true);
  await a.locator('#settings').click();await a.locator('#fields select').first().selectOption('low');
- await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();
+ await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
  await b.locator('#settings').click();await b.locator('#fields').getByLabel('Hora habitual de levantarme (opcional)').fill('07:00');
- await b.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await signed(b);
+ await b.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await b.locator('#dialog').waitFor({state:'hidden'});await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.wake?.default===420);await signed(b);
  await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
- await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
+ for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s?.preferences?.energy?.['2026-12-26']==='low'&&s?.preferences?.wake?.default===420});
  for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
  assert.deepEqual(errors,[]);

@@ -18,7 +18,7 @@ test('día libre, laboral, baja energía y ubicación externa: bloques útiles y
  s=ctx(at(6),'other');assert.ok(!routineGroups(s,at(6)).flatMap(g=>g.steps).some(d=>d.home&&d.applicable));assert.ok(row(s,'coffee',at(6)));
 });
 test('gimnasio: café y desayuno ligero antes, ducha y desayuno completo antes de cuidado',()=>{
- const n=at(6),s=ctx(n,'valladolid',false,true),r=schedule(s,n).map(x=>x.task.catalogKey);
+ const n=at(6),s=ctx(n,'valladolid',false,true),r=schedule(s,n).filter(x=>x.task.routinePhase!=='outfit').map(x=>x.task.catalogKey);
  const chain=['morning-wash','coffee','prebreakfast','gym-out','training','gym-back','shower','breakfast','care'];let i=-1;for(const k of chain){assert.ok(r.indexOf(k)>i,k);i=r.indexOf(k)}
 });
 test('pole: crema corporal no sugerida antes de clase y cuidado posterior protegido',()=>{

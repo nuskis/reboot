@@ -22,7 +22,7 @@ export const ROUTINE_STEPS=[
  step('am-sunscreen','Aplicar protector solar','dress','care',2,{product:true,frequency:0}),
  step('am-lip','Aplicar bálsamo labial','dress','care',1,{product:true,frequency:0}),
  step('am-hair','Peinarse','dress','care',3,{essential:true}),
- step('am-outfit','Elegir conjunto de ropa','dress','care',3),
+ step('am-outfit','Elegir ropa y llevarla al baño','dress','care',3,{essential:true}),
  step('am-dress','Vestirse','dress','care',4,{essential:true,after:'am-outfit'}),
  step('am-makeup','Maquillarse','dress','care',8,{product:true,frequency:0}),
  step('am-perfume','Ponerse perfume','dress','care',1,{product:true,frequency:0}),
@@ -61,7 +61,7 @@ export const ROUTINE_STEPS=[
 ];
 // The derived close-window action is not counted among the 55 selected steps.
 export const WINDOW_CLOSE=step('am-close-window','Cerrar ventanas','wake',null,1,{link:'close-window',home:true,derived:true});
-const order=['am-blinds','am-air','am-bathroom','am-water','am-face','am-brush','am-coffee-prepare','am-pets','am-close-window','am-bed','am-coffee-enjoy','am-agenda','am-messages','am-teeth','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-outfit','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-makeup','pm-shower','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
+const order=['am-blinds','am-air','am-bathroom','am-water','am-face','am-brush','am-coffee-prepare','am-pets','am-close-window','am-bed','am-coffee-enjoy','am-agenda','am-messages','am-teeth','am-outfit','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-makeup','pm-shower','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
 export const ALL_ROUTINE_STEPS=[...ROUTINE_STEPS,WINDOW_CLOSE].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 export const stepDefinition=id=>ALL_ROUTINE_STEPS.find(x=>x.id===id);
 export const anchorKey=k=>k==='gym-late-care'?'care':k;
@@ -150,6 +150,17 @@ export function learnedOrder(s,steps,now){
  return [...steps].sort((a,b)=>{if(!flexible.has(a.id)||!flexible.has(b.id)||phaseOf(a.id)!==phaseOf(b.id))return 0;const x=med(a.id),y=med(b.id);return x!=null&&y!=null?x-y:0});
 }
 export function morningPhases(s,t,now,omitStep=null){
+ // Before showering, choose the clothes and carry them to the bathroom.
+ // Both rows are forecast slices of the original persisted care anchor.
+ if(['care','gym-late-care'].includes(t.catalogKey)&&!t.customDuration&&!t.partial&&!t.explicitTomorrow&&!s.preferences?.durations?.[t.catalogKey]){
+   const all=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
+   const outfit=all.find(d=>d.id==='am-outfit'&&d.status==='pending');
+   if(outfit){
+     const rest=all.filter(d=>d!==outfit),rows=[{...t,id:'routine:'+t.id+':outfit',routineAnchorId:t.id,routinePhase:'outfit',name:outfit.name,seconds:outfit.seconds,ready:Math.max(t.ready??now,now),routineSteps:[{id:outfit.id,name:outfit.name,seconds:outfit.seconds}]}];
+     if(rest.length)rows.push({...t,id:'routine:'+t.id+':dress-after',routineAnchorId:t.id,routinePhase:'dress-after',seconds:rest.reduce((n,d)=>n+d.seconds,0),routineSteps:rest.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});
+     return rows;
+   }
+ }
  if(!['morning-wash','coffee'].includes(t.catalogKey)||t.customDuration||t.partial||t.explicitTomorrow||s.preferences?.durations?.[t.catalogKey])return [t];
  const steps=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
  const rows=[];

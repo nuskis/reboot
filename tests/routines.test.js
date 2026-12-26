@@ -5,8 +5,8 @@ import {travelMinutes} from '../planner.js';
 import {MEALS} from '../catalog.js';
 const at=(h,m=0,d=26)=>new Date(2026,11,d,h,m).getTime(), min=60000;
 const ctx=(loc='valladolid',work=false,train=true,now=at(6),s=initial())=>change(s,'context',{location:loc,work,train},now);
-const keys=rows=>rows.map(r=>r.task.catalogKey);
-const row=(rows,k)=>rows.find(r=>r.task.catalogKey===k);
+const keys=rows=>rows.filter(r=>r.task.routinePhase!=='outfit').map(r=>r.task.catalogKey);
+const row=(rows,k)=>rows.find(r=>r.task.catalogKey===k&&r.task.routinePhase!=='outfit');
 const sequence=(rows,expected)=>{let i=-1;for(const k of expected){const n=keys(rows).indexOf(k);assert.ok(n>i,k+' is missing or out of order');i=n;}};
 const chain=['morning-wash','coffee','prebreakfast','gym-prepare','gym-out','training','gym-back','shower','breakfast','care'];
 test('sábado 26 a las 06:00: aseo, cama, desayuno ligero, entrenamiento completo y desayuno posterior; sin pole automático',()=>{
@@ -17,7 +17,7 @@ test('sábado 26 a las 06:00: aseo, cama, desayuno ligero, entrenamiento complet
 });
 test('el encadenamiento de fuerza se mantiene en cada finalización real, no solo en previsión',()=>{
  let s=ctx(),now=at(6),actual=[];
- for(let i=0;i<35;i++){let r=schedule(s,now)[0];assert.ok(r);if(r.start>now){now=r.start;continue;}actual.push(r);const seconds=r.task.routinePhase?r.routineSteps[0].seconds:r.seconds;s=change(s,'start',{id:r.task.id,plannedSeconds:seconds},now);now+=seconds*1000;s=change(s,'finish',{},now);if(r.task.catalogKey==='care')break;}
+ for(let i=0;i<35;i++){let r=schedule(s,now)[0];assert.ok(r);if(r.start>now){now=r.start;continue;}actual.push(r);const seconds=r.task.routinePhase?r.routineSteps[0].seconds:r.seconds;s=change(s,'start',{id:r.task.id,plannedSeconds:seconds},now);now+=seconds*1000;s=change(s,'finish',{},now);if(r.task.catalogKey==='care'&&r.task.routinePhase!=='outfit')break;}
  sequence(actual,chain);assert.ok(!s.active);assert.equal(s.history.filter(h=>h.catalogKey==='breakfast'&&h.status==='done').length,1);
 });
 test('Mataró: desplazamientos independientes, configuración particular y duración de fuerza de referencia',()=>{
@@ -34,6 +34,7 @@ test('compromiso incompatible: no pelar duración de entrenamiento, ni desayunar
  // Simula la higiene y la comida habituales y después ejecuta los pasos de la sesión alternativa.
  for(const k of ['morning-wash','breakfast','shower','care','lunch'])s=change(s,'record',{key:k},at(10,30));
  let now=at(15,30);for(const k of ['gym-prepare','gym-out','training','gym-back','gym-late-shower','gym-late-care']){
+  if(k==='gym-late-shower'){const outfit=schedule(s,now).find(r=>r.task.routinePhase==='outfit'&&r.start===now);if(outfit){s=change(s,'start',{id:outfit.task.id,plannedSeconds:outfit.seconds},now);now=outfit.end;s=change(s,'finish',{},now);}}
   const x=row(schedule(s,now),k);assert.ok(x,k);assert.equal(x.start,now,k);s=change(s,'start',{id:x.task.id,plannedSeconds:x.seconds},now);now=x.end;s=change(s,'finish',{},now);
  }
  assert.equal(s.history.filter(h=>h.catalogKey==='breakfast'&&h.status==='done').length,1);

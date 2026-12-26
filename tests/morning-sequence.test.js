@@ -4,7 +4,7 @@ import {initial,change,schedule,day,previewTomorrow} from '../core.js';
 import {routineGroups,stepDefinition,routineStepState,ROUTINE_STEPS} from '../routines.js';
 const at=(h,m=0,d=26)=>new Date(2026,11,d,h,m).getTime(), min=60000;
 const ctx=(now=at(6),location='valladolid',work=false,train=false,s=initial())=>change(s,'context',{location,work,train},now);
-const part=(rows,key)=>rows.find(r=>r.task.routinePhase===key||r.task.catalogKey===key);
+const part=(rows,key)=>rows.find(r=>r.task.routinePhase===key||r.task.catalogKey===key&&r.task.routinePhase!=='outfit');
 test('despertar: persianas, abrir ventana, baño; ventilación transcurre mientras se hacen otros pasos',()=>{
  const s=ctx(),r=schedule(s,at(6));
  assert.equal(r[0].routineSteps[0].id,'am-blinds');assert.equal(r[1].task.catalogKey,'air:valladolid');assert.equal(r[2].routineSteps[0].id,'am-bathroom');
@@ -88,4 +88,36 @@ test('previsión de mañana con entrenamiento mantiene baño antes de café y no
  let n=at(21),s=ctx(n);s=change(s,'prepareTomorrow',{date:day(n,1),location:'mataro',work:false,train:true,wake:501},n);
  const before=structuredClone(s),r=previewTomorrow(s,n).rows;
  assert.ok(part(r,'bathroom').end<=part(r,'coffee-prepare').start);assert.deepEqual(s,before);
+});
+
+test('ventilación: 179 segundos libres permiten beber agua y lavar la cara sin esperar al bloque completo',()=>{
+ let n=at(8,21)+500,s=ctx(n);
+ s=change(s,'routineStep',{key:'am-blinds',operation:'done'},n+=500);
+ s=change(s,'done',{id:schedule(s,n)[0].task.id},n+=500);
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'start'},n+=500);
+ s=change(s,'finish',{},n+=120500);
+ const r=schedule(s,n);
+ assert.equal(r[0].start,n);
+ assert.equal(r[0].routineSteps[0].id,'am-water');
+ assert.equal(r.flatMap(x=>x.routineSteps||[]).filter(x=>x.id==='am-water').length,1);
+ assert.ok(r.some(x=>x.routineSteps?.some(d=>d.id==='am-brush')));
+});
+
+test('elegir ropa y llevarla al baño precede la ducha, también después del gimnasio',()=>{
+ for(const train of [false,true]){
+  const n=at(6),s=ctx(n,'valladolid',false,train),r=schedule(s,n);
+  const clothes=r.find(x=>x.routineSteps?.some(d=>d.id==='am-outfit')),shower=r.find(x=>x.task.catalogKey==='shower');
+  assert.ok(clothes&&shower);assert.ok(clothes.end<=shower.start);
+  if(train)assert.ok(part(r,'gym-back').end<=clothes.start);
+  assert.equal(ROUTINE_STEPS.length,55);
+ }
+});
+test('deshacer una ducha marcada sin cronómetro conserva otros registros y la vuelve a proponer',()=>{
+ const n=at(9);let s=ctx(n);
+ s=change(s,'routineStep',{key:'am-blinds',operation:'done'},n);
+ s=change(s,'record',{key:'shower'},n);
+ const row=s.history.find(h=>h.catalogKey==='shower'&&h.status==='done');
+ s=change(s,'undoShower',{id:row.id,at:row.at},n+1000);
+ assert.ok(s.history.some(h=>h.routineKey==='am-blinds'));assert.ok(!s.history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
+ assert.ok(s.tasks.some(t=>t.catalogKey==='shower'));assert.throws(()=>change(s,'undoShower',{id:row.id,at:row.at},n+1000));
 });

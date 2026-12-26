@@ -36,6 +36,15 @@ try {
  assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
  await p.locator('#settings').click();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
  assert.equal((await state()).preferences.energy[date],'low');
+ // Correct an accidental shower completion through the real history control.
+ await p.locator('#record').click();await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
+ assert((await state()).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
+ await p.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await click('Deshacer registro',p.locator('#history'));
+ await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
+ assert((await state()).tasks.some(t=>t.catalogKey==='shower'));
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(b=>b.reason==='corrección de ducha marcada por error')));
+
  await p.locator('#prepare-tomorrow').click();const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
  await p.locator('#dialog-actions').getByRole('button').first().click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
  assert.equal((await state()).contexts['2026-12-27'].location,'mataro');
@@ -58,11 +67,16 @@ try {
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));
- // Same-origin tabs: the second completion may not duplicate the first.
- const tab=await c.newPage();tab.on('pageerror',e=>errors.push(e.message));await tab.clock.install({time:new Date('2026-12-27T09:30:18+01:00')});await tab.goto(url);
- await Promise.allSettled([p.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click(),tab.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click()]);
- const result=await state();const done=result.history.filter(h=>h.routineKey&&h.routineDate==='2026-12-27'&&h.status==='done');
- assert.equal(new Set(done.map(h=>h.routineKey)).size,done.length);
+ // Same-origin tabs: exercise two genuine clicks on the first step.
+ const shared=await browser.newContext({timezoneId:'Europe/Madrid'});
+ const [x,y]=await Promise.all([shared.newPage(),shared.newPage()]);
+ for(const tab of [x,y]){tab.on('pageerror',e=>errors.push(e.message));await tab.clock.install({time:new Date(date+'T08:21:00+01:00')});}
+ await x.goto(url);await x.locator('#fields select').nth(0).selectOption('valladolid');await x.locator('#fields select').nth(1).selectOption('no');await x.locator('#fields select').nth(2).selectOption('no');await x.getByRole('button',{name:'Guardar día'}).click();await x.locator('#dialog').waitFor({state:'hidden'});
+ await y.goto(url);for(const tab of [x,y])await tab.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Abrir persianas');
+ await Promise.all([x,y].map(tab=>tab.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click()));
+ await x.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
+ const result=await x.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));assert.equal(result.history.filter(h=>h.routineKey==='am-blinds'&&h.status==='done').length,1);
+ await shared.close();
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
 } catch(e){if(p)console.log('UI diagnóstico:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;} finally {await browser.close();}

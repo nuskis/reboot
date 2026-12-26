@@ -46,11 +46,10 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     assert.ok(data().history.some(h=>h.routineKey==='am-water'&&h.status==='cancelled'));
     assert.ok(data().tasks.some(t=>t.catalogKey==='morning-wash'));
     assert.equal(get('activity-title').textContent,'Lavarse la cara');
-    get('more').click();get('menu').children.find(e=>e.textContent==='Aplazar paso').click();
+    get('actions').children.find(e=>e.textContent==='Aplazar paso').click();
     assert.ok(data().history.some(h=>h.routineKey==='am-face'&&h.status==='deferred'));
     assert.ok(data().tasks.some(t=>t.catalogKey==='morning-wash'));
-    get('morning-routine').click();assert.equal(get('dialog-title').textContent,'Rutina de mañana');
-    get('dialog-actions').children.find(e=>e.textContent==='Configurar frecuencia').click();
+    get('nav-space').click();get('settings').click();get('fields').children.find(e=>e.textContent==='Frecuencia de rutinas').click();
     const [routineLocation,step,frequency]=fields();routineLocation.value='valladolid';step.value='am-serum';step.onchange();frequency.value='3';submit();assert.equal(data().preferences.personalRoutines.valladolid['am-serum'],3);get('close').click();
     get('add').click();const [name,start,end]=fields();name.value='Cita';start.value='11:00';end.value='11:30';submit();
     assert.ok(data().tasks.some(t=>t.name==='Cita'&&t.fixedStart));

@@ -222,3 +222,28 @@ test('cerrar sesión durante una consulta espera y conserva los datos locales',a
  assert.equal(a.local.getItem(SESSION),null);assert.deepEqual(read(a.local),context());
  assert.match(a.status(),/Sin cuenta/);
 });
+
+test('0.5: recuperar base confirmada del mismo dispositivo si se pierde META, sin perder corrección ni avance remoto',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const base=change(read(a.local),'record',{key:'shower'},at);write(a.local,base);await a.engine.cycle();await b.engine.cycle();
+ const record=read(b.local).history.find(h=>h.catalogKey==='shower'&&h.status==='done');
+ b.local.removeItem(META);write(b.local,change(read(b.local),'undoCompletion',{id:record.id,at:record.at,record},at+60000));
+ write(a.local,change(read(a.local),'record',{key:'reading'},at+60000));await a.engine.cycle();
+ await b.engine.cycle();await a.engine.cycle();
+ assert.equal(b.status(),'Sincronizado');assert.deepEqual(read(a.local),read(b.local));
+ assert(!read(b.local).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));assert(read(b.local).history.some(h=>h.catalogKey==='reading'));
+});
+test('0.5: 62 vs 64 sin ancestro no se infiere que falten dos registros ni se escribe remoto',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device(),base=context();
+ const rows=Array.from({length:64},(_,i)=>({id:1000+i,name:'Sintético '+i,status:'done',at:at+i,seconds:null}));
+ const remote={...base,nextId:2000,history:rows},local={...base,nextId:2000,history:rows.slice(0,62)};
+ write(a.local,remote);await a.engine.cycle();write(b.local,local);
+ await b.engine.cycle();assert.match(b.conflict().reason,/versión común/);assert.deepEqual(f.remote().state,remote);assert.deepEqual(read(b.local),local);
+ assert(JSON.parse(b.local.getItem(BACKUPS)).some(x=>equal(x.local,local)&&equal(x.remote,remote)));
+});
+test('0.5: un estado local vacío con base confirmada no borra el avance compartido',async()=>{
+ const f=fixtures(),a=f.device();write(a.local,context());await a.engine.cycle();
+ const progress=change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at);write(a.local,progress);await a.engine.cycle();
+ a.local.removeItem('reboot:state:v1');await a.engine.cycle();
+ assert.deepEqual(read(a.local),progress);assert.deepEqual(f.remote().state,progress);
+});

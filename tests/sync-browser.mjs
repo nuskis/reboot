@@ -28,18 +28,18 @@ try {
  const openCloud=async p=>{
   const dlg=p.locator('#dialog');
   if(await dlg.isVisible())await dlg.getByRole('button',{name:'Conectar dispositivos',exact:true}).click();
-  else await p.locator('#cloud-top').click();
+  else {await p.locator('#nav-space').click();await p.locator('#show-account').click();}
  };
  const login=async p=>{
   await openCloud(p);
   await p.locator('#cloud-email').fill(f.email);
   await p.locator('#cloud-password').fill(f.password);
   await p.getByRole('button',{name:'Entrar',exact:true}).click();
-  await signed(p);
+  await signed(p);await p.locator('#nav-today').click();
  };
  const refresh=async p=>{
-  if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();
-  await p.locator('#cloud-retry').click();
+  await p.locator('#nav-space').click();await p.locator('#show-account').click();
+  await p.locator('#cloud-retry').click();await p.locator('#nav-today').click();
  };
  for(const p of [a,b]){
   await p.clock.install({time:new Date('2026-12-26T08:21:00+01:00')});
@@ -47,6 +47,9 @@ try {
   await login(p);
   if(p===b&&await p.locator('#dialog').isVisible())await p.locator('#close').click();
  }
+ const plus=async(p,id)=>{await p.locator('#nav-today').click();await p.locator('#add-menu-toggle').click();await p.locator('#'+id).click()};
+ const settings=async p=>{await p.locator('#nav-space').click();await p.locator('#settings').click()};
+ const history=async p=>{await p.locator('#nav-space').click();await p.locator('#show-history').click()};
  const auth=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:session:v1')).access_token);
  assert.notEqual(await auth(a),await auth(b));
  if(!await a.locator('#dialog').isVisible())await a.locator('#context-edit').click();
@@ -65,24 +68,24 @@ try {
  assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-bathroom'&&h.status==='done').length,1);
  // A real accidental shower record travels to the second device. Correct
  // it there while a different timer is running; both states must converge.
- await a.locator('#record').click();await a.locator('#fields').getByLabel('Actividad').selectOption('shower');
+ await plus(a,'record');await a.locator('#fields').getByLabel('Actividad').selectOption('shower');
  await a.getByRole('button',{name:'Registrar como hecha',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).active);
  const running=(await state(a)).active;
- await b.getByText('Historial',{exact:true}).click();
+ await history(b);
  await b.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
  await signed(b);await refresh(a);
  for(const p of [a,b]){await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower'&&h.status==='done')&&s.tasks.some(t=>t.catalogKey==='shower')});assert.deepEqual((await state(p)).active,running);}
  await a.getByRole('button',{name:'Terminar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
  // Reproduce the 0.4.1 false conflict: offline correction vs independent realization.
- const register=async(p,key)=>{await p.locator('#record').click();await p.locator('#fields').getByLabel('Actividad').selectOption(key);await p.getByRole('button',{name:'Registrar como hecha',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
+ const register=async(p,key)=>{await plus(p,'record');await p.locator('#fields').getByLabel('Actividad').selectOption(key);await p.getByRole('button',{name:'Registrar como hecha',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
  await register(a,'shower');await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
  await mobile.setOffline(true);
- await a.locator('#history-section summary').click();
+ await history(a);
  await a.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
  await awaitState(a,()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
  await register(b,'reading');await signed(b);
@@ -90,26 +93,35 @@ try {
  for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower')&&s.history.some(h=>h.catalogKey==='reading')&&s.tasks.some(t=>t.catalogKey==='shower')});
   // Independent offline preference edits. The other browser stays connected.
  await mobile.setOffline(true);
- await a.locator('#settings').click();await a.locator('#fields select').first().selectOption('low');
+ await settings(a);await a.locator('#fields select').first().selectOption('low');
  await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
- await b.locator('#settings').click();await b.locator('#fields').getByLabel('Hora habitual de levantarme (opcional)').fill('07:00');
+ await settings(b);await b.locator('#fields').getByLabel('Hora habitual de levantarme (opcional)').fill('07:00');
  await b.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await b.locator('#dialog').waitFor({state:'hidden'});await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.wake?.default===420);await signed(b);
  await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
  for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s?.preferences?.energy?.['2026-12-26']==='low'&&s?.preferences?.wake?.default===420});
  for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
  // A genuine incompatible preference edit is NOT silently overwritten.
  await mobile.setOffline(true);
- const energy=async(p,value)=>{await p.locator('#settings').click();await p.locator('#fields').getByLabel('Energía hoy').selectOption(value);await p.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
+ const energy=async(p,value)=>{await settings(p);await p.locator('#fields').getByLabel('Energía hoy').selectOption(value);await p.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
  await energy(a,'normal');await energy(b,'high');await signed(b);
  await mobile.setOffline(false);await refresh(a);
  await a.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
- assert.match(await a.locator('#cloud-conflict-text').innerText(),/preferencias modificadas/);
+ await a.locator('#cloud-alert').click();assert.match(await a.locator('#cloud-conflict-text').innerText(),/preferencias modificadas/);
  assert.equal((await state(a)).preferences.energy['2026-12-26'],'normal');assert.equal((await state(b)).preferences.energy['2026-12-26'],'high');
  assert(await a.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.energy['2026-12-26']==='normal'&&x.remote.preferences.energy['2026-12-26']==='high')));
  await a.locator('#cloud-use-remote').click();await signed(a);
  assert.equal((await state(a)).preferences.energy['2026-12-26'],'high');
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
 
+ // Same confirmed ancestor is recovered after metadata disappears on one browser.
+ await mobile.setOffline(true);
+ await a.evaluate(()=>localStorage.removeItem('reboot:sync:v1'));
+ await history(a);
+ await a.locator('#history .row').filter({hasText:'Leer'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
+ await awaitState(a,()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='reading'));
+ await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
+ for(const p of [a,b])await awaitState(p,()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='reading'));
+ assert.equal(await a.locator('#cloud-alert').isVisible(),false);
  // New incident: a stale/background mobile page displaying an overdue rest,
  // while the PC starts a shower. Seed only this disposable account.
  const at=Date.parse('2026-12-26T08:21:00+01:00'),later=at+161*60000+34000;
@@ -145,10 +157,24 @@ try {
  await signed(b);
  assert.equal((await state(b)).history.filter(h=>h.catalogKey==='shower'&&h.status==='done').length,1);
  assert(equal(await state(a),await state(b)));assert(equal((await api.get(fixture)).state,await state(b)));
+ // Genuine no-ancestor scenario: never infer a deletion from a shorter history.
+ const beforeConflict=await api.get(fixture);
+ await desktop.setOffline(true);
+ await b.evaluate(()=>{localStorage.removeItem('reboot:sync:v1');localStorage.removeItem('reboot:confirmed:v1');const s=JSON.parse(localStorage.getItem('reboot:state:v1'));s.history=s.history.filter(h=>h.catalogKey!=='shower');localStorage.setItem('reboot:state:v1',JSON.stringify(s));});
+ await desktop.setOffline(false);await refresh(b);
+ await b.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
+ assert(await b.locator('#cloud-alert').isVisible());
+ await b.locator('#cloud-alert').click();
+ assert.match(await b.locator('#cloud-conflict-text').innerText(),/versión común/);
+ await b.locator('#cloud-differences summary').click();assert.match(await b.locator('#cloud-difference-list').innerText(),/Ducharse/);
+ assert(equal((await api.get(fixture)).state,beforeConflict.state));assert(!(await state(b)).history.some(h=>h.catalogKey==='shower'));
+ await b.locator('#cloud-use-remote').click();await signed(b);assert(equal(await state(b),beforeConflict.state));
+ assert.equal(await b.locator('#cloud-alert').isVisible(),false);
+ console.log('ACEPTACIÓN: recuperación de base confirmada y conflicto sin ancestro visible, sin sobrescritura; ambas copias preservadas.');
  await api.logout(fixture.access_token);
  console.log('ACEPTACIÓN: descanso vencido en móvil suspendido, ducha iniciada en PC, recuperación pageshow/focus/visibility, convergencia visual y persistente, fin remoto sin recarga.');
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, corrección de ducha durante otro cronómetro, offline, preferencias concurrentes y recarga.');
- for(const p of [a,b]){if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();await p.locator('#cloud-logout').click();await p.waitForFunction(()=>!localStorage.getItem('reboot:session:v1'));}
+ for(const p of [a,b]){await p.locator('#nav-space').click();await p.locator('#show-account').click();await p.locator('#cloud-logout').click();await p.waitForFunction(()=>!localStorage.getItem('reboot:session:v1'));}
  await Promise.all([mobile.close(),desktop.close()]);
 } finally {await browser.close();}

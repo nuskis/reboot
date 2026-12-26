@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {change,initial} from '../core.js';
-const browser=await chromium.launch();
+const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
 const url='http://127.0.0.1:8765/';
 const n=new Date('2026-12-26T15:00:00+01:00').getTime(), date='2026-12-26';
 let p;
@@ -23,7 +23,7 @@ try {
  await click('Empezar',actions);await p.locator('#timer').waitFor({state:'visible'});await p.clock.fastForward(120000);
  await more('Guardar avance parcial');await p.locator('#timer').waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.name==='Modificada'&&h.status==='partial'&&h.seconds>=120));
- await title('Aplazar');await more('Aplazar');await title('Mañana');
+ await title('Aplazar');await click('Aplazar',actions);await title('Mañana');
  assert((await state()).tasks.some(t=>t.name==='Aplazar'&&t.deferred));
  await more('Pasar a mañana');await title('Excluir');
  assert((await state()).tasks.some(t=>t.name==='Mañana'&&t.date==='2026-12-27'));
@@ -32,13 +32,13 @@ try {
  await click('Empezar',actions);await p.locator('#timer').waitFor({state:'visible'});await more('Cancelar');await click('Cancelar por hoy',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.name==='Final'&&h.status==='cancelled'));
  // Real fixed-plan editing and removal from the pending list.
- await p.locator('#add').click();await dlg.getByLabel('Nombre',{exact:true}).fill('Compromiso sintético');await dlg.getByLabel('Inicio',{exact:true}).fill('17:00');await dlg.getByLabel('Fin',{exact:true}).fill('17:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
- await p.getByText('Compromisos',{exact:true}).click();
+ await p.locator('#add-menu-toggle').click();await p.locator('#add').click();await dlg.getByLabel('Nombre',{exact:true}).fill('Compromiso sintético');await dlg.getByLabel('Inicio',{exact:true}).fill('17:00');await dlg.getByLabel('Fin',{exact:true}).fill('17:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
+ await p.locator('#show-plan').click();await p.getByText('Compromisos',{exact:true}).click();
  const fixed=p.locator('#commitments .plan-row').filter({hasText:'Compromiso sintético'});await click('Editar',fixed);await dlg.getByLabel('Fin',{exact:true}).fill('17:45');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  const t=(await state()).tasks.find(t=>t.name==='Compromiso sintético');assert.equal(t.fixedEnd-t.fixedStart,45*60000);
  await click('Quitar',fixed);await click('Quitar compromiso',dlg);await dlg.waitFor({state:'hidden'});assert(!(await state()).tasks.some(t=>t.name==='Compromiso sintético'));
- await p.locator('#context-edit').click();await dlg.locator('select').nth(0).selectOption('other');await dlg.locator('select').nth(1).selectOption('no');await dlg.locator('select').nth(2).selectOption('no');await click('Guardar día',dlg);await dlg.waitFor({state:'hidden'});
- await p.locator('#end-day').click();await click('Cerrar día',dlg);await dlg.waitFor({state:'hidden'});await title('Día cerrado');await click('Reabrir día',actions);await p.waitForFunction(date=>!JSON.parse(localStorage.getItem('reboot:state:v1')).closed?.[date],date);
+ await p.locator('#nav-today').click();await p.locator('#context-edit').click();await dlg.locator('select').nth(0).selectOption('other');await dlg.locator('select').nth(1).selectOption('no');await dlg.locator('select').nth(2).selectOption('no');await click('Guardar día',dlg);await dlg.waitFor({state:'hidden'});
+ await p.locator('#today-menu-toggle').click();await p.locator('#end-day').click();await click('Cerrar día',dlg);await dlg.waitFor({state:'hidden'});await title('Día cerrado');await click('Reabrir día',actions);await p.waitForFunction(date=>!JSON.parse(localStorage.getItem('reboot:state:v1')).closed?.[date],date);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN controles Chromium: editar, avance parcial, aplazar, mañana, excluir, cancelar, editar/quitar compromiso, cerrar y reabrir.');
 } catch(e){if(p)console.log('Diagnóstico controles:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;}finally{await browser.close();}

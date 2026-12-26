@@ -206,3 +206,32 @@ El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, m
 - Diagnóstico de 0.4.1: el aviso de revisión podía dispararse al combinar cualquier corrección y nuevo registro concurrente; admitir únicamente efectos independientes conocidos (higiene básica, familia ducha, aficiones sin dependencias y planes manuales identificados sin dependencias). Mantener conflictos genuinos y copias, mostrar motivo y diferencias. Sin inspeccionar datos personales ni modificar Supabase.
 
 - Recuperación de sincronización aprobada: comprobar la revisión sin descargar todo el historial cuando el estado local coincide con la base; descargar cambios y renderizar el estado confirmado, incluso si la persistencia ya coincide. Invalidar la comprobación al perder visibilidad/conexión y al regresar por foco o pageshow. Mantener CAS, copias, conflictos, cuenta y esquema independientes. No trasladar datos ni código de Mi aventura diaria. Una pestaña con la versión anterior debe recargarse una vez.
+
+## 0.5.0 — arquitectura funcional aprobada (24 decisiones)
+1. Reboot: asistente diario como núcleo de un sistema integral de organización y crecimiento personal. Complejidad interna, interfaz sencilla.
+2. Entrenamiento: reservar tiempo, desplazamientos, actividades relacionadas, asistencia/duración y constancia/frecuencia; sin ejercicios, series, pesos ni sección propia.
+3. Alimentación: horarios actuales; a largo plazo menús, despensa, compra, registro y seguimiento nutricional. No desarrollar el módulo ahora.
+4. Hogar: limpieza, orden, mantenimiento, rutinas por estancia, frecuencias adaptativas e historial separado por vivienda. Sin inventario, decoración ni reformas.
+5. Trabajo: horario, descansos y compatibilidad personal; sin módulo de cómputo, proyectos ni tareas profesionales. Mantener registros existentes y las duraciones internas necesarias para planificar la jornada.
+6. Economía: módulo propio futuro, panel, gráficas y gestión por definir; conectado al asistente.
+7. Bienestar: módulo propio futuro, higiene, hábitos, sueño, energía, ánimo y ciclo menstrual; adaptación diaria. No desarrollar registros nuevos ahora.
+8. Aprendizaje: reservar tiempo para estudiar, sin cursos, contenidos, progreso ni módulo propio.
+9. Ocio: propuestas según contexto, preferencias y tiempo; sin módulo propio.
+10. Objetivos: módulo propio futuro, metas anuales/mensuales/semanales, acciones, progreso y revisión; integración con prioridades.
+11. Agenda: solo Hoy y preparación de mañana; sin calendario independiente.
+12. Historial y estadísticas: módulo propio, historial corregible actual y, después, resúmenes y gráficas generales. Sin inventar indicadores ahora.
+13. Catálogo gestionado por Reboot; aceptar, aplazar, modificar o rechazar. Sin gestor de reglas/actividades avanzado; conservar preferencias existentes.
+14. Dos accesos persistentes: Hoy y Mi espacio. Incorporar módulos conforme estén disponibles.
+15. Hoy: actividad actual, dos siguientes y acceso a planificación completa.
+16. Durante actividad: conservar las dos siguientes visibles y cronómetro; sin modo concentración separado.
+17. Acciones prioritarias Empezar, Hecho y Aplazar; las restantes en tres puntos. No aplazar compromisos fijos; Terminar y opciones de avance/cancelación cuando corresponda.
+18. Botón + unifica compromiso, tarea pendiente, actividad realizada y desplazamiento; los futuros módulos tendrán sus registros propios.
+19. Rutinas automáticas paso a paso, sin botones independientes; registro anticipado mediante +. Mantener posibilidad de resolver pasos y frecuencias existentes desde su contexto/ajustes.
+20. Preparar mañana y cerrar día: propuesta nocturna opcional y acceso manual por menú Hoy. No cerrar ni inventar contexto automáticamente.
+21. Avisos en Hoy solo si requieren intervención o afectan al funcionamiento; estado rutinario de sincronización en Cuenta. Nunca ocultar conflicto real.
+22. Formulario inicial breve, editable durante el día. Si mañana ya estaba preparado se conserva el contexto aprobado sin repetirlo.
+23. Tres datos obligatorios (ubicación, trabajo, entrenamiento). Sueño, energía y ánimo opcionales en futuro Bienestar; mantener preferencias actuales sin preguntas añadidas.
+24. Mi espacio: accesos sencillos, no indicadores ni tarjetas de módulos inexistentes. Ahora Historial, Ajustes y Cuenta; módulos futuros por separado.
+
+### Sincronización 0.5.0
+El síntoma de dos versiones con 62/64 registros sin ancestro es consistente con la pérdida/ausencia de metadatos de enlace; no se ha consultado la cuenta personal ni se puede deducir si una realización ausente fue eliminada deliberadamente. Recuperar de una copia de **base confirmada**, ligada a cuenta/dispositivo, si existe. Sin base demostrable comparar cada versión, explicar diferencias sin calificarlas como altas/bajas y conservar ambas copias. No combinar por recuentos, prefijos de historial ni fechas. Un almacenamiento local vacío no puede borrar progreso compartido. Resolución explícita conserva CAS y las dos versiones. No cambiar esquema ni infraestructura.

@@ -1,12 +1,13 @@
-import {createApi,createSync,BACKUPS,SESSION,META,equal} from './sync.js?v=0.4.2';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.2';
-import {read} from './core.js?v=0.4.2';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.5.0';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.5.0';
+import {compareVersions} from './sync-compare.js?v=0.5.0';
+import {read} from './core.js?v=0.5.0';
 
-export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{}}){
+export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);
   const api=createApi(URL,PUBLIC_KEY);
   const lock=fn=>globalThis.navigator?.locks?navigator.locks.request('reboot-sync-v1',fn):fn();
-  let timer=null,authBusy=false,initializing=false,epoch=0,last=0,lastVerified=0,suspended=false;
+  let timer=null,authBusy=false,initializing=false,epoch=0,last=0,lastVerified=0,suspended=false,failures=0;
   const visible=()=>!document.hidden&&!suspended;
   const connected=()=>globalThis.navigator?.onLine!==false;
   function invalidate(message='Comprobando los datos compartidos…'){
@@ -14,16 +15,24 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
     if(engine.session()&&!engine.conflict()){$('cloud-top').textContent='Sincronización pendiente';$('cloud-status').textContent=message}
   }
   const report=(message,conflict)=>{
+    if(!conflict&&message!=='Sincronizado'&&!message.startsWith('Sin cuenta'))conflict=engine.conflict();
+    const alert=$('cloud-alert');
+    if(message==='Sincronizado'||message.startsWith('Sin cuenta'))failures=0;
+    else if(message.startsWith('Sin sincronizar')&&!/obsoleta|sesión ha cambiado/.test(message))failures++;
+    alert.hidden=!conflict&&!(message.startsWith('Sin sincronizar')&&(failures>=3||/caducada|otra cuenta|no reconocid|inválida|guardar/i.test(message)));
+    alert.textContent=conflict?'Revisar sincronización · dos versiones':message;
+
     if(message==='Sincronizado'){
       if(!visible()||!connected())message='Comprobación pendiente al recuperar la página';
       else lastVerified=Date.now();
     }else lastVerified=0;
     $('cloud-status').textContent=message;
     if($('cloud-message').textContent==='Comprobando la versión seleccionada…'&&message==='Sincronizado')$('cloud-message').textContent='';
-    $('cloud-top').textContent=message==='Sincronizado'?'Sincronizado':message.startsWith('Hay dos')?'Revisar sincronización':message.startsWith('Sin sincronizar')?'Sin sincronizar':message.startsWith('Sin cuenta')?'Conectar dispositivos':'Sincronización pendiente';
+    $('cloud-top').textContent=message==='Sincronizado'?'Sincronizado':conflict?'Revisar sincronización':message.startsWith('Sin sincronizar')?'Sin sincronizar':message.startsWith('Sin cuenta')?'Conectar dispositivos':'Sincronización pendiente';
     $('cloud-conflict').hidden=!conflict;
     if(conflict){
       $('cloud-panel').open=true;
+      $('cloud-difference-list').textContent=compareVersions(conflict.local,conflict.remote?.state).join('\n');
       const describe=s=>{
         if(!s)return 'sin versión compartida';
         if(!conflict.base)return s.history.length+' registros · '+(s.active?'actividad en curso':'sin actividad en curso');
@@ -72,17 +81,19 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
   $('cloud-login').onsubmit=e=>{e.preventDefault();authenticate(false)};
   $('cloud-signup').onclick=()=>authenticate(true);
   function reveal(){
+    onReveal();
     $('cloud-panel').open=true;
     $('cloud-panel').scrollIntoView?.({block:'start'});
   }
   $('cloud-top').onclick=reveal;
+  $('cloud-alert').onclick=reveal;
   $('cloud-retry').onclick=()=>cycle();
   $('cloud-use-remote').onclick=()=>cycle('cloud');
   $('cloud-use-local').onclick=()=>cycle('local');
   $('cloud-logout').onclick=async()=>{if(authBusy)return;authBusy=true;epoch++;invalidate('Cerrando sesión…');try{await engine.logout();$('cloud-message').textContent='Sesión cerrada. Los datos de este navegador siguen guardados.'}catch(e){$('cloud-message').textContent=e.message}finally{authBusy=false;refreshAccount()}};
   $('cloud-backup').onclick=()=>{
     try{
-      const data={current:read(storage),backups:JSON.parse(storage.getItem(BACKUPS)??'[]'),conflict:engine.conflict()};
+      const data={current:read(storage),confirmed:JSON.parse(storage.getItem(CONFIRMED)??'null'),backups:JSON.parse(storage.getItem(BACKUPS)??'[]'),conflict:engine.conflict()};
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=globalThis.URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='reboot-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>globalThis.URL.revokeObjectURL(url),1000);
     }catch(e){$('cloud-message').textContent='No se pudo descargar: '+e.message}

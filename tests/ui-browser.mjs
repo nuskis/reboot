@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-const browser=await chromium.launch();
+const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
 const url=process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/';
 const date='2026-12-26';
 const errors=[];
@@ -12,6 +12,11 @@ try {
  await p.goto(url);
  const click=async (name,scope=p)=>scope.getByRole('button',{name,exact:true}).click();
  const dlg=p.locator('#dialog'),field=name=>dlg.getByLabel(name,{exact:true});
+ const today=()=>p.locator('#nav-today').click();
+ const plus=async id=>{await today();await p.locator('#add-menu-toggle').click();await p.locator('#'+id).click()};
+ const settings=async()=>{await p.locator('#nav-space').click();await p.locator('#settings').click()};
+ const dayMenu=async id=>{await today();await p.locator('#today-menu-toggle').click();await p.locator('#'+id).click()};
+ const history=async page=>{await page.locator('#nav-space').click();await page.locator('#show-history').click()};
  const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
  const title=async expected=>p.waitForFunction(expected=>document.querySelector('#activity-title').textContent===expected,expected);
  const context=async (loc,work='no',train='no')=>{
@@ -20,6 +25,17 @@ try {
   await click('Guardar día',dlg);await dlg.waitFor({state:'hidden'});
  };
  await context('valladolid');
+ assert.equal(await p.locator('#next li').count(),2);assert.equal(await p.locator('#cloud-alert').isVisible(),false);
+ const beforeNav=await state();
+ await p.locator('#nav-space').click();assert.equal(await p.locator('#view-today').isVisible(),false);
+ assert.equal(await p.locator('.space-tile').count(),3);assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
+ await today();assert.deepEqual(await state(),beforeNav);
+ await plus('add-task');await field('Actividad').fill('Pendiente sintético');await field('Duración en minutos').fill('15');await click('Guardar tarea',dlg);await dlg.waitFor({state:'hidden'});
+ assert((await state()).tasks.some(t=>t.name==='Pendiente sintético'));
+ await plus('add-trip');assert.equal(await field('Tipo').inputValue(),'travel');await p.locator('#close').click();
+ // Use a separate fixture for manual pending: remove it by existing exclusion path in state only for this synthetic test so the morning sequence stays unchanged.
+ await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));s.tasks=s.tasks.filter(t=>t.name!=='Pendiente sintético');localStorage.setItem('reboot:state:v1',JSON.stringify(s))});await p.reload();
+
  await title('Abrir persianas');await click('Marcar como hecha',p.locator('#actions'));
  await title('Abrir ventanas para ventilar');await click('Marcar como hecha',p.locator('#actions'));
  await title('Ir al baño');await click('Empezar',p.locator('#actions'));
@@ -27,37 +43,37 @@ try {
  await click('Terminar',p.locator('#actions'));await title('Beber un vaso de agua');
  assert.equal((await state()).history.filter(x=>x.routineKey==='am-bathroom'&&x.status==='done').length,1);
  await p.locator('#more').click();await click('Omitir paso hoy',p.locator('#menu'));await title('Lavarse la cara');
- await p.locator('#more').click();await click('Aplazar paso',p.locator('#menu'));
+ await click('Aplazar paso',p.locator('#actions'));
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-face'&&h.status==='deferred'));
- await p.locator('#morning-routine').click();await click('Configurar frecuencia',dlg);
+ await settings();await click('Frecuencia de rutinas',dlg);
  const selects=dlg.locator('select');await selects.nth(0).selectOption('valladolid');await selects.nth(1).selectOption('am-serum');await selects.nth(2).selectOption('3');
  await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.personalRoutines?.valladolid?.['am-serum']===3);await p.locator('#close').click();
- await p.locator('#add').click();await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
+ await plus('add');await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
- for(const id of ['commitments','pending','proposals','history'])assert.equal(await p.locator('#'+id+'-section').getAttribute('open'),null);
+ await p.locator('#show-plan').click();for(const id of ['commitments','pending','proposals'])assert.equal(await p.locator('#'+id+'-section').getAttribute('open'),null);
  await p.locator('#commitments-section summary').click();assert.match(await p.locator('#commitments').innerText(),/Cita sintética/);
- await p.locator('#proposals-section summary').click();assert.equal(await p.locator('#history-section').getAttribute('open'),null);
+ await p.locator('#proposals-section summary').click();assert.equal(await p.locator('#view-history').isVisible(),false);
  assert.match(await p.locator('#proposals').innerText(),/Propuesta/);assert.doesNotMatch(await p.locator('#proposals').innerText(),/Cita sintética/);
  await p.locator('#commitments-section summary').click();await p.locator('#proposals-section summary').click();
- await p.locator('#settings').click();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ await settings();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
  assert.equal((await state()).preferences.energy[date],'low');
  // Correct an accidental shower completion through the real history control.
- await p.locator('#record').click();await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
+ await plus('record');await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
- await p.getByText('Historial',{exact:true}).click();
+ await history(p);
  await click('Deshacer registro',p.locator('#history .row').filter({hasText:'Ducharse'}));
  await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  assert((await state()).tasks.some(t=>t.catalogKey==='shower'));
  assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(b=>b.reason==='corrección de historial')));
 
- await p.locator('#prepare-tomorrow').click();const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
+ await dayMenu('prepare-tomorrow');const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
  await p.locator('#dialog-actions').getByRole('button').first().click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
  assert.equal((await state()).contexts['2026-12-27'].location,'mataro');
  await click('+ Compromiso de mañana',dlg);await field('Nombre').fill('Cita mañana');await field('Inicio').fill('11:00');await field('Fin').fill('12:00');await click('Guardar plan',dlg);await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
  assert((await state()).tasks.some(t=>t.name==='Cita mañana'&&t.date==='2026-12-27'));
  await p.locator('#close').click();await p.reload();assert.equal((await state()).preferences.wake.default,420);
  await p.clock.setSystemTime(new Date(date+'T22:16:00+01:00'));await p.clock.fastForward(16000);
- await p.locator('#night-routine').click();await dlg.waitFor({state:'visible'});assert.match(await p.locator('#dialog-title').innerText(),/Rutina de noche/);await p.locator('#close').click();
+ assert.equal(await p.locator('#night-routine').count(),0);assert(await p.locator('#activity-title').isVisible());
  await p.clock.setSystemTime(new Date('2026-12-27T09:30:00+01:00'));await p.clock.fastForward(16000);
  await p.waitForFunction(()=>/Mataró/.test(document.querySelector('#context-summary').textContent));assert(!await dlg.isVisible());
  assert((await state()).tasks.some(t=>t.name==='Cita mañana'));
@@ -65,10 +81,10 @@ try {
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  // Reversible migration: previous production client, same storage, then candidate again.
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.1',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.2',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.4.2',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.5.0',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));
@@ -82,7 +98,7 @@ try {
  await old.addInitScript(s=>{if(!localStorage.getItem('reboot:state:v1'))localStorage.setItem('reboot:state:v1',JSON.stringify(s))},legacySeed);
  await legacyPage.goto(url);
  if(await legacyPage.locator('#dialog').isVisible())await legacyPage.locator('#close').click();
- await legacyPage.getByText('Historial',{exact:true}).click();
+ await history(legacyPage);
  await click('Ver más historial',legacyPage.locator('#history'));
  await click('Deshacer registro',legacyPage.locator('#history .row').filter({hasText:'Ducharse'}));
  await legacyPage.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
@@ -99,7 +115,7 @@ try {
  await x.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
  const result=await x.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));assert.equal(result.history.filter(h=>h.routineKey==='am-blinds'&&h.status==='done').length,1);
  await shared.close();
- await p.locator('#cloud-top').click();const downloadPromise=p.waitForEvent('download');await p.locator('#cloud-backup').click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/^reboot-copia-/);
+ await p.locator('#nav-space').click();await p.locator('#show-account').click();const downloadPromise=p.waitForEvent('download');await p.locator('#cloud-backup').click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/^reboot-copia-/);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
 } catch(e){if(p)console.log('UI diagnóstico:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;} finally {await browser.close();}

@@ -1,10 +1,12 @@
-import {backup,equal} from './sync.js?v=0.4.2';
-import {mountCloud} from './sync-ui.js?v=0.4.2';
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.4.2';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.4.2';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.4.2';
+import {backup,equal} from './sync.js?v=0.5.0';
+import {mountCloud} from './sync-ui.js?v=0.5.0';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.5.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.5.0';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.5.0';
+import {mountNavigation} from './navigation.js?v=0.5.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
+const nav=mountNavigation($);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
@@ -77,15 +79,15 @@ function render(){
   }else if(currentStep){
     const period=anchorKey(t.catalogKey)==='nightcare'?'night':'morning',group=stepDefinition(currentStep.id).group;
     const stepAction=operation=>run('routineStep',{key:currentStep.id,operation});
-    $('actions').append(button('Empezar',()=>stepAction('start')),button('Marcar como hecha',()=>stepAction('done'),'outline'));
-    $('menu').append(button('Abrir rutina',()=>open('personalRoutine',{period,group})),button('Aplazar paso',()=>stepAction('defer')),button('Omitir paso hoy',()=>stepAction('omit')));
+    $('actions').append(button('Empezar',()=>stepAction('start')),button('Marcar como hecha',()=>stepAction('done'),'outline secondary-action'),button('Aplazar paso',()=>stepAction('defer'),'outline secondary-action'));
+    $('menu').append(button('Abrir rutina',()=>open('personalRoutine',{period,group})),button('Omitir paso hoy',()=>stepAction('omit')));
   }else if(t&&isRoutineAnchor(t.catalogKey)&&blockSteps(state,t.catalogKey,now).some(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status))){
     const period=anchorKey(t.catalogKey)==='nightcare'?'night':'morning';
     $('actions').append(button('Abrir rutina',()=>open('personalRoutine',{period,group:anchorKey(t.catalogKey)==='care'?'dress':period==='night'?'close':'wake'})));
   }else if(t){
-    $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>t.catalogKey==='work'?open('recordWork',t):run('done',{id:t.id}),'outline'));
+    $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>t.catalogKey==='work'?open('recordWork',t):run('done',{id:t.id}),'outline secondary-action'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
-    else $('menu').append(button('Aplazar',()=>run('defer',{id:t.id})),...(t.prepareFor?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));
+    else {$('actions').append(button('Aplazar',()=>run('defer',{id:t.id}),'outline secondary-action'));$('menu').append(...(t.prepareFor?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
     if(kind(t)==='goal'){const priority=state.preferences?.goals?.[t.catalogKey]==='priority';$('menu').append(button(priority?'Quitar prioridad al objetivo':'Priorizar objetivo',()=>run('goalPreference',{key:t.catalogKey,value:priority?'normal':'priority'})));}
     if(definition(t.catalogKey)?.hobby){const favorite=state.preferences?.hobbies?.[t.catalogKey]==='favorite';$('menu').append(button(favorite?'Quitar de favoritas':'Marcar como favorita',()=>run('hobbyPreference',{key:t.catalogKey,value:favorite?'normal':'favorite'})));}
   }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
@@ -94,9 +96,14 @@ function render(){
   if(t&&!active&&!closed&&!sleep&&currentStep?.id!=='am-bathroom'&&minute(now)>=360&&minute(now)<780&&bathroomPending(state,now))$('menu').append(button('Ir al baño ahora',()=>run('routineStep',{key:'am-bathroom',operation:'start'})));
   if((night||t?.catalogKey==='nightcare'||c&&minute(now)>=1260)&&!closed&&!sleep){const bed=button('Acostarme',()=>bedRequest(),'outline');bed.disabled=blocked||active;$('actions').append(bed);}
   if(!active&&!closed&&c&&!sleep&&t?.fixedStart==null&&now<sleepEnd(state,now)){const rest=button('Descansar',()=>run('chooseRest'),'outline');if(t)$('menu').append(rest);else $('actions').append(rest);}
-  const next=forecast.filter(x=>x!==shown&&(!active||x.task.id!==state.active.id)).slice(0,3);
+  const upcoming=forecast.filter(x=>x!==shown&&(!active||x.task.id!==state.active.id)),next=upcoming.slice(0,2);
   $('next').replaceChildren(...next.map(x=>item(x.task.name,(x.task.fixedStart==null?'≈ ':'')+time(x.start)+(x.task.catalogKey==='sleep'?' · opcional':' · '+duration(x.seconds))+(x.task.provisional?' · provisional':''),'li')));
   if(!next.length)$('next').append(item('Sin próximas actividades','','li'));
+  $('full-plan').replaceChildren(...forecast.map(x=>item(x.task.name,(x===shown?'Ahora · ':time(x.start)+' · ')+duration(x.seconds)+(x.task.provisional?' · provisional':''),'li')));
+  if(!forecast.length)$('full-plan').append(item('Sin actividades previstas','','li'));
+  const nightPrompt=$('night-prompt');
+  nightPrompt.hidden=!night||active||closed||!c||sleep;
+  nightPrompt.textContent=tomorrowContext(state,now)?'Cerrar día':'Preparar mañana';
   $('meal-conflict').hidden=!conflict;
   if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
   $('warnings').textContent=notices(state,now,forecast).join(' ');
@@ -145,9 +152,8 @@ function render(){
   if(state.excluded.length){const h=document.createElement('h2');h.textContent='Excluidas';$('history').append(h,...state.excluded.filter(n=>!n.startsWith('catalog:')).map(n=>item(n,'')));}
   }
   $('prepare-tomorrow').textContent=tomorrowContext(state,now)?'Mañana · preparado':'Preparar mañana';
-  $('morning-routine').disabled=blocked||!c||closed;
-  $('night-routine').disabled=blocked||!c||closed;
-  for(const id of ['add','record','settings','end-day','prepare-tomorrow'])$(id).disabled=blocked;
+
+  for(const id of ['add','add-task','add-trip','record','settings','end-day','prepare-tomorrow','night-prompt'])$(id).disabled=blocked;
 }
 function field(name,type,value='',max){
   const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type=type;input.value=value;input.required=true;input.setAttribute('aria-label',name);
@@ -162,8 +168,9 @@ function selectField(name,options,value=''){
 function textField(text){const p=document.createElement('p');p.textContent=text;$('fields').append(p)}
 function open(action,target){
   if(blocked||$('dialog').open)return;
+  nav.closeMenus();
   mode=action;dialogDay=day();dialogBase=JSON.stringify(state);$('dialog-error').textContent='';const t=target||shown?.task;$('fields').replaceChildren();$('dialog-actions').replaceChildren();
-  $('dialog-title').textContent=({personalRoutine:target?.period==='night'?'Rutina de noche':'Rutina de mañana',personalRoutineSettings:'Frecuencia de rutinas',context:'Tu día',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',recordWork:'Registrar trabajo realizado',settings:'Preferencias del día',routineSettings:'Entrenamiento y comidas',catalogSettings:'Disponibilidad de actividades',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día',bedtimeInvite:'¿Preparamos mañana?',tomorrow:'Preparar mañana',tomorrowSummary:'Mañana',tomorrowExtra:'Actividad adicional de mañana',preparation:'Preparativo de hoy'})[action];
+  $('dialog-title').textContent=({personalRoutine:target?.period==='night'?'Rutina de noche':'Rutina de mañana',personalRoutineSettings:'Frecuencia de rutinas',context:'Tu día',addTask:'Tarea pendiente',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',recordWork:'Registrar trabajo realizado',settings:'Preferencias del día',routineSettings:'Entrenamiento y comidas',catalogSettings:'Disponibilidad de actividades',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día',bedtimeInvite:'¿Preparamos mañana?',tomorrow:'Preparar mañana',tomorrowSummary:'Mañana',tomorrowExtra:'Actividad adicional de mañana',preparation:'Preparativo de hoy'})[action];
   const finish=(a,d)=>{if(run(a,d))$('dialog').close()};
   const save=(label,fn)=>{const b=button(label,()=>{if($('form').reportValidity())fn()});$('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()}};
   $('form').onsubmit=e=>e.preventDefault();
@@ -277,13 +284,16 @@ function open(action,target){
     const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
     save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',train:train.value==='yes'}));
     if(!cloud?.hasSession())$('dialog-actions').append(button('Conectar dispositivos',()=>{$('dialog').close();cloud?.reveal()},'outline'));
+  }else if(action==='addTask'){
+    const name=field('Actividad','text',''),minutes=field('Duración en minutos','number','20',1440);
+    save('Guardar tarea',()=>finish('add',{name:name.value,minutes:minutes.value}));
   }else if(action==='plan'){
     const existing=t?.fixedStart!=null&&!!target,fromTomorrow=target?.date===tomorrowDate;
     const name=field('Nombre','text',existing?t.name:'');
     const start=field('Inicio','time',existing?time(t.fixedStart):fromTomorrow?'':hhmm(minute(Date.now())));
     const end=field('Fin','time',existing?time(t.fixedEnd):fromTomorrow?'':hhmm(Math.min(1439,minute(Date.now())+30)));
     const date=selectField('Día',[['today','Hoy'],['tomorrow','Mañana']],fromTomorrow?'tomorrow':'today');
-    const sport=selectField('Tipo',[['normal','Compromiso'],['pole','Clase de pole dance'],['travel','Viaje']],t?.trip?'travel':t?.sport==='pole'?'pole':'normal');
+    const sport=selectField('Tipo',[['normal','Compromiso'],['pole','Clase de pole dance'],['travel','Viaje']],target?.defaultType==='travel'||t?.trip?'travel':t?.sport==='pole'?'pole':'normal');
     const tripFields=document.createElement('div');$('fields').append(tripFields);
     const origin=field('Origen del viaje','text',t?.trip?.origin||''),destination=field('Destino del viaje','text',t?.trip?.destination||'');
     const transport=selectField('Transporte',[['','Selecciona'],['train','Tren'],['car','Coche'],['plane','Avión'],['bus','Autobús'],['other','Otro']],t?.trip?.transport||'');
@@ -296,10 +306,11 @@ function open(action,target){
     save('Guardar',()=>finish('edit',{id:t.id,name:name.value,minutes:mins.value}));
   }else if(action==='record'){
     const c=context(state),choices=CATALOG.filter(x=>!x.location||x.location===c?.location).map(x=>[x.key,x.name]).sort((a,b)=>a[1].localeCompare(b[1],'es'));
-    const selected=selectField('Actividad',[['','Selecciona'],...choices]);
+    const steps=state.active?[]:routineGroups(state,Date.now()).flatMap(g=>g.steps).filter(d=>d.applicable&&!d.link&&!d.derived&&!['done','omitted'].includes(d.status)).map(d=>['routine:'+d.id,d.name+' · rutina']);
+    const selected=selectField('Actividad',[['','Selecciona'],...choices,...steps]);
     const minutes=field('Minutos reales trabajados','number','',1440);minutes.required=false;minutes.parentElement.hidden=true;
     selected.onchange=()=>{const work=selected.value==='work';minutes.parentElement.hidden=!work;minutes.required=work;};
-    save('Registrar como hecha',()=>finish('record',{key:selected.value,...(selected.value==='work'?{minutes:Number(minutes.value)}:{})}));
+    save('Registrar como hecha',()=>selected.value.startsWith('routine:')?finish('routineStep',{key:selected.value.slice(8),operation:'done'}):finish('record',{key:selected.value,...(selected.value==='work'?{minutes:Number(minutes.value)}:{})}));
   }else if(action==='recordWork'){
     const minutes=field('Minutos reales trabajados','number','',1440);
     save('Registrar como hecha',()=>finish('done',{id:t.id,minutes:Number(minutes.value)}));
@@ -347,12 +358,13 @@ function open(action,target){
 }
 $('context-edit').onclick=()=>open('context');$('close').onclick=()=>$('dialog').close();$('add').onclick=()=>open('plan');$('record').onclick=()=>open('record');
 $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':'tomorrow');
-$('morning-routine').onclick=()=>open('personalRoutine',{period:'morning'});$('night-routine').onclick=()=>open('personalRoutine',{period:'night'});$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
+$('add-task').onclick=()=>open('addTask');$('add-trip').onclick=()=>open('plan',{defaultType:'travel'});$('night-prompt').onclick=()=>tomorrowContext(state)?open('closeDay'):open('tomorrow');$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{adoptStored()}catch{}}});
 let lastMinute='',lastDay=day();
 function promptDay(){if(!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
 function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;adoptStored();render()}}
-cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
+cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
+$('show-account').onclick=()=>cloud.reveal();
 $('dialog').addEventListener('close',()=>cloud?.queue());
 render();cloud.start();setInterval(tick,1000);
 

@@ -1,8 +1,8 @@
-import {KEY,initial,read,refresh} from './core.js?v=0.4.2';
-import {mergeConcurrent} from './sync-merge.js?v=0.4.2';
-import {definition} from './catalog.js?v=0.4.2';
+import {KEY,initial,read,refresh} from './core.js?v=0.5.0';
+import {mergeConcurrent} from './sync-merge.js?v=0.5.0';
+import {definition} from './catalog.js?v=0.5.0';
 
-export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1';
+export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1', CONFIRMED='reboot:confirmed:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -34,7 +34,7 @@ export function decision(local,meta,remote){
   if(remote&&!valid(remote.state))throw Error('Datos remotos no reconocidos; no se modificarán.');
   if(!remote)return meta?.revision?'conflict':'create';
   if(equal(local,remote.state))return 'ack';
-  if(!meta?.revision)return equal(local,initial())||generatedOnly(local,remote.state)?'pull':'conflict';
+  if(!meta?.revision||!valid(meta.base))return equal(local,initial())||generatedOnly(local,remote.state)?'pull':'conflict';
   if(equal(local,meta.base))return 'pull';
   if(remote.revision===meta.revision&&equal(remote.state,meta.base))return 'push';
   if(refreshOnly(local,meta.base))return 'pull';
@@ -88,9 +88,25 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
     try{const result=await api.refresh(s.refresh_token);if(session()?.refresh_token!==s.refresh_token)return session();return setSession(result)}
     catch(e){if((e.status===400||e.status===401)&&session()?.refresh_token===s.refresh_token){storage.removeItem(SESSION);throw Error('Sesión caducada. Identifícate de nuevo; tus datos siguen guardados.')}throw e}
   }
+  // Separate, owner-bound confirmed snapshot: recover a missing/partial
+  // metadata entry without guessing an ancestor from two unrelated histories.
+  function remember(m){
+    if(!m?.owner||!m.device||!Number.isSafeInteger(m.revision)||!valid(m.base))return;
+    const saved={owner:m.owner,device:m.device,revision:m.revision,base:m.base};
+    try{const prior=parse(storage,CONFIRMED);if(!equal(prior,saved))storage.setItem(CONFIRMED,JSON.stringify(saved))}catch{/* optional redundancy; primary META remains authoritative */}
+  }
+  function recover(s,m){
+    let saved;try{saved=parse(storage,CONFIRMED)}catch{return m}
+    if(!saved||!valid(saved.base)||!Number.isSafeInteger(saved.revision)||!saved.device)return m;
+    checkOwner(s,saved);
+    if(m?.flight||m?.revision&&valid(m.base))return m;
+    if(m?.device&&m.device!==saved.device)return m;
+    storage.setItem(META,JSON.stringify(saved));return saved;
+  }
   function ack(owner,remote){
     if(!remote||!valid(remote.state)||!Number.isSafeInteger(remote.revision))throw Error('Respuesta de sincronización inválida.');
-    storage.setItem(META,JSON.stringify({owner,revision:remote.revision,base:remote.state,device:meta()?.device??crypto.randomUUID()}));
+    const confirmed={owner,revision:remote.revision,base:remote.state,device:meta()?.device??crypto.randomUUID()};
+    storage.setItem(META,JSON.stringify(confirmed));remember(confirmed);
   }
   function pull(owner,local,remote){
     // Backup before overwriting, including a divergent first device snapshot.
@@ -119,7 +135,7 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       if(!canCheck())return false;
       const epoch=generation();
       let s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
-      let m=meta();checkOwner(s,m);
+      let m=meta();checkOwner(s,m);m=recover(s,m);remember(m);
       let remote;
       const assertCurrent=()=>{
         if(session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token)throw Error('La sesión ha cambiado; se volverá a comprobar.');
@@ -145,7 +161,13 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       if(m.flight&&remote&&(remote.receipts?.[m.device]===m.flight.id||equal(remote.state,m.flight.state))){
         ack(s.user.id,{revision:m.flight.revision,state:m.flight.state});m=meta();
       }
-      let d=decision(local,m,remote),reason=!remote?'No se encuentra la versión compartida.':!m.revision?'No hay una versión común conocida de ambos dispositivos.':'Hay cambios incompatibles que no se pueden combinar sin riesgo.';
+      let d=decision(local,m,remote);
+      // A browser reset can remove the app key independently of its metadata.
+      // An absent snapshot is not an explicit request to erase cloud progress.
+      if(remote&&valid(m.base)&&!equal(m.base,initial())&&equal(local,initial())){
+        backup(storage,'recuperación de almacenamiento vacío',m.base,remote.state);d='pull';
+      }
+      let reason=!remote?'No se encuentra la versión compartida.':(!m.revision||!valid(m.base))?'No hay una versión común conocida de ambos dispositivos.':'Hay cambios incompatibles que no se pueden combinar sin riesgo.';
       if(!choice&&d==='conflict'&&remote&&m.revision&&valid(m.base)){
         const merged=mergeConcurrent(m.base,local,remote.state,message=>{reason=message});
         if(merged){
@@ -189,7 +211,7 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       busy=true;
       try{return await lock(async()=>{const result=await (signup?api.signup(email,password):api.login(email,password));
         if(!result.access_token)return false;
-        checkOwner(result,meta());setSession(result);return true;
+        checkOwner(result,meta());let saved;try{saved=parse(storage,CONFIRMED)}catch{}checkOwner(result,saved);setSession(result);return true;
       })}finally{busy=false}
     },
     async logout(){

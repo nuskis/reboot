@@ -1,4 +1,8 @@
 # Cambios
+## 0.5.0 — navegación modular y recuperación segura
+- Hoy y Mi espacio; actividad actual y dos próximas, acciones prioritarias, botón + y planificación completa. Historial, Ajustes y Cuenta separados; sin módulos futuros vacíos.
+- Recuperación de ancestro confirmado vinculado a cuenta/dispositivo; comparación detallada si no hay base, conservación de versiones y protección ante almacenamiento vacío. 24 decisiones documentadas.
+
 ## 0.4.2 — claridad de la interfaz y sincronización
 - Recuperación de foco, visibilidad y pageshow; revisión ligera sin caché, rechazo de respuestas obsoletas y adopción visual antes de confirmar sincronización. Cronómetro actual independiente de la previsión; cierre de sesión no se pierde durante una consulta. Validación 51983368726: 167/167 Node, Chromium y Supabase real en ambos sentidos, incluida suspensión y recuperación. Limpieza sintética verificada.
 - Cuatro desplegables independientes, horas estimadas diferenciadas de compromisos, mensajes breves. Correcciones de historial y realizaciones concurrentes conocidas como independientes se combinan sin descartar registros. Conflictos legítimos siguen visibles con motivo, diferencias y copias.

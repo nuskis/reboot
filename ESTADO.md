@@ -1,5 +1,6 @@
 # Estado
-**Versión: 0.4.2**. Código validado para publicación; producción previa 0.4.1.
+**Candidata: 0.5.0**. Producción previa 0.4.2; publicar solo tras puerta Chromium y Supabase real.
+- Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Sin nuevos módulos futuros ni cambios de esquema.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
 

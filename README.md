@@ -1,4 +1,4 @@
-# Reboot 0.4.2
+# Reboot 0.5.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -82,3 +82,7 @@ La tarjeta «Ahora» permite empezar o marcar como hecho el paso individual de r
 El baño tiene fase propia y precede al café; si lo necesitas antes de las persianas, usa «Ir al baño ahora» en el menú o «Empezar» en ese paso de la rutina. El motor respeta compromisos fijos y las omisiones explícitas.
 
 **Recuperación entre dispositivos (0.4.2):** consulta ligera de la revisión cada 5 s en primer plano, descarga completa solo si hace falta; foco, pageshow, visibilidad y reconexión vuelven a comprobar. El indicador confirma la base persistida y su adopción en la pantalla; una pestaña suspendida no se declara sincronizada. Las consultas antiguas no se aplican tras cambios de sesión o recuperación de página. CAS y copias conservados. Tras actualizar, recarga una vez ambos navegadores que aún tengan 0.4.1.
+
+## Navegación 0.5.0
+Hoy muestra actividad actual y dos siguientes. El botón + abre compromiso, tarea pendiente, actividad realizada (incluidos pasos de rutina) o viaje. Menú de Hoy: preparar mañana y cerrar. Planificación completa contiene previsión, compromisos, pendientes y propuestas. Mi espacio contiene únicamente Historial, Ajustes y Cuenta/sincronización, con módulos futuros definidos en DECISIONES.md pero no implementados. `navigation.js` controla vistas sin modificar el motor ni estado; cada módulo futuro tendrá su propia vista y registros.
+La clave local y esquema se mantienen. `reboot:confirmed:v1` guarda una copia redundante del último ancestro confirmado (si hay espacio), ligada a cuenta/dispositivo; nunca sirve para combinar cuentas. Si no existe base, comparar los registros de ambas versiones desde el aviso antes de tomar una decisión. No se debe borrar almacenamiento ni elegir solo por el número de registros. El aviso desaparece solo al confirmar reconciliación; los fallos transitorios no saturan Hoy. Las copias JSON no contienen credenciales.

@@ -1,4 +1,4 @@
-# Reboot 0.3.10
+# Reboot 0.3.11
 Asistente personal de vida. Aplicación estática propia, sin dependencias, servicios de pago ni datos de otra aplicación.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1; no se envían a ningún servidor. Si borras datos del navegador, se pierden; sin sincronización todavía.
@@ -51,3 +51,6 @@ Las fases de colada compatibles se reservan provisionalmente en la previsión. N
 
 ### Rutinas personales
 Desde la pantalla principal, «Rutina de mañana» y «Rutina de noche» abren sus grupos desplegables. Los 55 pasos elegidos tienen seguimiento individual (hecho, omitir, aplazar y cronómetro cuando encajan). Café es un bloque independiente; la ventilación activa el cierre de ventanas por vivienda y las tareas vinculadas reutilizan el catálogo existente. Preferencias → Frecuencia de rutinas permite configurar cada paso por ubicación (diaria, intervalos, según necesidad/manual o desactivada). El plan muestra una duración orientativa del bloque y recalcula con registros reales. Las rutinas reducidas no convierten los pasos opcionales en deuda, y se puede adelantar el cierre por la tarde-noche. El cuidado tras el gimnasio sigue a la ducha y el desayuno completo; pole protege sus propios compromisos y cuidados. La vista de mañana muestra pasos previstos desplegables; no registra realizaciones.
+
+### Secuencia matinal
+Las fases de la rutina priorizan dormitorio, baño y café; abrir ventanas no ocupa la espera de ventilación, y cerrar requiere la apertura confirmada. La previsión intercala pasos existentes sin añadir actividades ni crear registros. El desayuno y el cepillado dental preceden a la ducha/cuidado ordinario; con gimnasio se mantiene desayuno ligero antes y completo después. El orden de pasos intercambiables se ajusta tras al menos tres registros diarios comparables por ubicación; no se altera el inicio confirmado ni las dependencias.

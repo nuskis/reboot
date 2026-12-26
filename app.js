@@ -1,6 +1,6 @@
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig} from './routines.js?v=0.3.10';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.10';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.10';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig} from './routines.js?v=0.3.11';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.11';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.11';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -57,7 +57,7 @@ function render(){
   }else if(t&&isRoutineAnchor(t.catalogKey)&&blockSteps(state,t.catalogKey,now).some(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status))){
     const period=anchorKey(t.catalogKey)==='nightcare'?'night':'morning';
     $('actions').append(button('Abrir rutina',()=>open('personalRoutine',{period,group:anchorKey(t.catalogKey)==='care'?'dress':period==='night'?'close':'wake'})));
-    $('menu').append(button('Aplazar bloque',()=>run('defer',{id:t.id})),button('Omitir bloque hoy',()=>run('omit',{id:t.id})));
+    $('menu').append(button('Aplazar bloque',()=>run('defer',{id:t.routineAnchorId??t.id})),button('Omitir bloque hoy',()=>run('omit',{id:t.routineAnchorId??t.id})));
   }else if(t){
     $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>run('done',{id:t.id,segmentSeconds:shown.seconds}),'outline'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
@@ -146,7 +146,7 @@ function open(action,target){
             }
             if(!chosen.length&&!d.derived&&d.cfg!==-1&&d.keys.length&&d.link!=='shower'&&d.link!=='pet-dry'&&d.link!=='pet-wet-night')controls.append(button('Ya hecho',()=>{if(run('record',{key:d.keys[0]}))reopen(g.group)},'outline small'));
           }else{
-            const anchor=forecast.find(r=>isRoutineAnchor(r.task.catalogKey)&&anchorKey(r.task.catalogKey)===d.anchor&&r.start<=now&&r.end>now);
+            const anchor=forecast.find(r=>isRoutineAnchor(r.task.catalogKey)&&anchorKey(r.task.catalogKey)===d.anchor&&(!r.task.routinePhase||r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now);
             if(anchor&&d.status!=='deferred')controls.append(button('Empezar',()=>actionFor(d,'start',g.group),'outline small'));
             controls.append(button('Hecho',()=>actionFor(d,'done',g.group),'outline small'),button('Omitir',()=>actionFor(d,'omit',g.group),'outline small'));
             if(d.status!=='deferred')controls.append(button('Aplazar',()=>actionFor(d,'defer',g.group),'outline small'));

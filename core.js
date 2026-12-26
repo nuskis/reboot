@@ -1,9 +1,9 @@
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys} from './routines.js?v=0.3.10';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.3.10';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.3.10';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys} from './routines.js?v=0.3.11';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.3.11';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.3.11';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.10';
+export const VERSION = '0.3.11';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -66,7 +66,7 @@ function syncGymPreparation(state,now){
   const s=structuredClone(state);s.tasks.push({...task,id:s.nextId++});return s;
 }
 const exclusionKey = t => t.location ? normalized(t.name)+':'+t.location : normalized(t.name);
-const excluded = (s,t) => (t.catalogKey==='nightcare'&&s.excluded.includes('cuidado personal nocturno'))||(t.catalogKey==='morning-wash'&&s.excluded.includes('aseo matinal'))|| (t.catalogKey==='care'&&s.excluded.includes('arreglarse y cuidado personal')) || s.excluded.includes(normalized(t.name)) || (t.catalogKey==='series'&&s.excluded.includes('ver una serie o película')) || s.excluded.includes(exclusionKey(t)) || !!(t.catalogKey && s.excluded.includes('catalog:'+t.catalogKey));
+const excluded = (s,t) => (t.catalogKey?.startsWith('air:')&&(s.excluded.includes('ventilar')||s.excluded.includes('ventilar:'+t.location)))|| (t.catalogKey==='nightcare'&&s.excluded.includes('cuidado personal nocturno'))||(t.catalogKey==='morning-wash'&&s.excluded.includes('aseo matinal'))|| (t.catalogKey==='care'&&s.excluded.includes('arreglarse y cuidado personal')) || s.excluded.includes(normalized(t.name)) || (t.catalogKey==='series'&&s.excluded.includes('ver una serie o película')) || s.excluded.includes(exclusionKey(t)) || !!(t.catalogKey && s.excluded.includes('catalog:'+t.catalogKey));
 export function compatible(s,t,now=Date.now()) {
   const c=context(s,now);
   const d=definition(t.catalogKey);
@@ -107,7 +107,7 @@ export function notices(s,now=Date.now(),forecast=null){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
   if(plans.some(t=>t.fixedEnd<=now&&t.id!==s.active?.id))out.push('Hay un compromiso vencido sin confirmar. Revísalo en pendientes.');
   const active=s.tasks.find(t=>t.id===s.active?.id);
-  if(active&&plans.some(t=>t.id!==active.id&&t.fixedStart<Math.max(now+1,s.active.started+active.seconds*1000)&&t.fixedEnd>now))out.push('La actividad en curso coincide con un compromiso.');
+  if(active&&plans.some(t=>t.id!==active.id&&t.fixedStart<Math.max(now+1,s.active.started+(s.active.segmentSeconds||active.seconds)*1000)&&t.fixedEnd>now))out.push('La actividad en curso coincide con un compromiso.');
   const rows=()=>forecast??=schedule(s,now);
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
   if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&rows().filter(r=>r.task.catalogKey==='work').reduce((n,r)=>n+r.seconds,0)<work.seconds)
@@ -132,6 +132,9 @@ export function refresh(state,now=Date.now()) {
     if(s===state)s=structuredClone(state);
     for(const t of s.tasks)if(t.id!==s.active?.id&&!t.customDuration&&isRoutineAnchor(t.catalogKey)&&t.catalogKey!=='gym-late-care')t.name=definition(t.catalogKey).name;
   }
+  if(s.tasks.some(t=>t.id!==s.active?.id&&!intentional(t)&&t.catalogKey?.startsWith('air:')&&t.name==='Ventilar')){
+    if(s===state)s=structuredClone(state);for(const t of s.tasks)if(t.id!==s.active?.id&&!intentional(t)&&t.catalogKey?.startsWith('air:')&&t.name==='Ventilar'){t.name=definition(t.catalogKey).name;t.seconds=60;}
+  }
   if(!c||s.closed?.[day(now)]) return s;
   if(s.tasks.some(t=>t.catalogKey==='pole'&&!intentional(t)&&t.id!==s.active?.id)){
     if(s===state)s=structuredClone(state);
@@ -154,7 +157,7 @@ export function refresh(state,now=Date.now()) {
     const candidate={name,catalogKey:key,requires,location};
     if(!compatible(s,candidate,now)||excluded(s,candidate)) continue;
     if(s.tasks.some(t=>t.catalogKey===key || (!t.catalogKey && normalized(t.name)===normalized(name) && t.location===location))) continue;
-    const last=s.history.findLast(h=>(h.catalogKey===key||h.catalogKey===entry.supersedes&&h.status==='done') && ['done','cancelled'].includes(h.status));
+    const last=s.history.findLast(h=>(h.catalogKey===key||entry.supersedes&&h.catalogKey===entry.supersedes&&h.status==='done') && ['done','cancelled'].includes(h.status));
     const recentTrain=['shower','care'].includes(key)&&s.history.findLast(h=>['training','pole'].includes(h.catalogKey)&&h.status==='done');
     const dueShower=['shower','care'].includes(key)&&recentTrain&&day(recentTrain.at)===day(now)&&(!last||last.at<recentTrain.at)&&!(recentTrain.at>=stamp(now,840)&&last&&day(last.at)===day(now));
     const effort=key==='rest'?recentEffort(s,now):0;
@@ -189,6 +192,7 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(Object.hasOwn(data,'wake')){if(data.wake==null)delete s.preferences.wake[data.date];else s.preferences.wake[data.date]=data.wake;}
     return syncGymPreparation(s,now);
   }
+  if(action!=='start'&&typeof data.id==='string'&&data.id.startsWith('routine:')){const id=Number(data.id.split(':')[1]);if(s.tasks.some(t=>t.id===id&&isRoutineAnchor(t.catalogKey)))data={...data,id};}
   const a = s.active;
   const target = a ? s.tasks.find(t=>t.id===a.id) : data.id!=null?s.tasks.find(t=>t.id===data.id):available(s, now)[0];
   const remove = id => {s.tasks = s.tasks.filter(t=>t.id!==id)};
@@ -272,6 +276,11 @@ export function change(state, action, data = {}, now = Date.now()) {
     // A block is resolved, not a bulk claim that all its contents were done.
     log(t,'done',0,'routine-resolved');remove(t.id);
   };
+  if(action==='start'&&typeof data.id==='string'&&data.id.startsWith('routine:')){
+    const r=schedule(s,now).find(x=>x.task.id===data.id&&x.start<=now&&x.end>now);
+    if(!r?.routineSteps?.length)throw Error('El paso ya no está disponible.');
+    return change(s,'routineStep',{key:r.routineSteps[0].id,operation:'start'},now);
+  }
   if(action==='routineStep'||a?.routineStep&&['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)){
     const finishing=action!=='routineStep',id=finishing?a.routineStep:data.key,d=stepDefinition(id);
     if(!d||d.link||!context(s,now)||s.closed?.[day(now)]&&!finishing)throw Error('Paso no disponible.');
@@ -281,7 +290,7 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(!finishing&&(!st.applicable||['done','omitted'].includes(st.status)))throw Error('Paso no disponible en este contexto.');
     if(!['done','omit','defer','start','partial'].includes(op))throw Error('Acción de rutina no válida.');
     if(op==='start'){
-      if(!t||st.status==='deferred'||!schedule(s,now).some(r=>r.task.id===t.id&&r.start<=now&&r.end>now))throw Error('El paso está aplazado o fuera de su bloque.');
+      if(!t||st.status==='deferred'||!schedule(s,now).some(r=>(r.task.id===t.id||r.task.routineAnchorId===t.id&&r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now))throw Error('El paso está aplazado o fuera de su bloque.');
       const next=s.tasks.filter(x=>x.fixedStart!=null&&x.fixedEnd>now&&x.date===day(now)).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
       if(!activityFits(s,{...t,seconds:st.seconds,customDuration:true},now,now,false)||now+st.seconds*1000>Math.min(sleepEnd(s,now),next?.fixedStart??Infinity))throw Error('El paso no cabe ahora sin afectar a un compromiso o al descanso.');
       if(d.after){const pre=routineStepState(s,stepDefinition(d.after),now);if(pre.applicable&&pre.automatic&&['pending','deferred'].includes(pre.status))throw Error('Resuelve primero el paso anterior.');}

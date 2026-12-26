@@ -44,7 +44,7 @@ test('lavado y secado dependientes, registro retrospectivo independiente por hog
  assert.ok(find(s,'hang:mataro'));assert.equal(s.history.at(-1).location,'mataro');
 });
 test('aplazamiento automático persistente incluso repetido',()=>{
- let s=context(initial(),at(9));let first=schedule(s,at(9))[0];const id=first.task.id;
+ let s=context(initial(),at(9));let first=schedule(s,at(9))[0];const id=first.task.routineAnchorId??first.task.id;
  s=change(s,'defer',{id},at(9));assert.ok(s.tasks.find(t=>t.id===id).ready>at(9));
  const storage=new Map(),api={getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)};write(api,s);s=read(api);
  const ready=s.tasks.find(t=>t.id===id).ready;

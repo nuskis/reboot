@@ -25,3 +25,5 @@
 - Desde 0.3.9, no imponer límites diarios de aficiones/aprendizaje ni descanso voluntario automático; preservar pausas laborales y sueño. Priorizar compromisos, obligaciones y necesidades reales, ofrecer sesiones concretas útiles y variar por contexto. Dependencias futuras son previsión pura, no datos ni realizaciones; solo usar identificadores persistentes después de confirmación real. Probar cobertura de la tarde, energía baja, trabajo, viaje, colada y noche.
 
 - Desde 0.3.10, respetar exactamente los 55 pasos seleccionados de rutinas personales, más el cierre derivado de ventanas. Nunca marcar pasos individuales al resolver un bloque, inferir tratamientos o crear deuda de hábitos. Las frecuencias y duraciones son orientativas y configurables por ubicación; proteger comida, entreno, compromisos y sueño.
+
+- Desde 0.3.11, separar fases matinales solo en previsión; preservar IDs y registros reales. Priorizar persianas, apertura de ventanas y baño; la ventilación es espera concurrente con cierre dependiente. Aprender únicamente el orden de pasos intercambiables dentro de cada fase y ubicación.

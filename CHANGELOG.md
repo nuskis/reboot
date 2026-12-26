@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.11 — secuencia matinal natural
+- Persianas y ventilación al despertar, baño y acciones próximas; espera de ventilación concurrente, cierre dependiente, café independiente y desayuno seguido de dientes.
+- Fases de previsión de los mismos pasos, aprendizaje de orden en fases compatibles por ubicación; protección de trabajo, compromisos, gimnasio, pole y energía. Corregida asociación errónea de registros sin clave de catálogo.
+- 125 pruebas: 119 regresiones y 6 nuevas; datos, frecuencias y catálogo conservados. Sin cambios en Mañana por falta de conexión.
 ## 0.3.10 — rutinas personales
 - 55 pasos aprobados y cierre de ventanas dependiente de ventilación; cuatro grupos desplegables con seguimiento individual, café independiente y frecuencia configurable por ubicación.
 - Duraciones adaptativas, secuencias de gimnasio/pole, noche reducible y adelantable, ocio tranquilo y sueño protegido; sin deuda ni falsos registros, sin nuevos preparativos.

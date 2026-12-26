@@ -5,17 +5,17 @@ const step=(id,name,group,anchor,minutes,options={})=>({id,name,group,anchor,min
 export const ROUTINE_STEPS=[
  step('am-bathroom','Ir al baño','wake','morning-wash',2,{essential:true}),
  step('am-water','Beber un vaso de agua','wake','morning-wash',1,{essential:true}),
- step('am-blinds','Abrir persianas','wake','morning-wash',1,{home:true}),
- step('am-air','Ventilar la habitación','wake',null,5,{link:'air',home:true}),
+ step('am-blinds','Abrir persianas','wake','morning-wash',1,{home:true,essential:true}),
+ step('am-air','Ventilar la habitación','wake',null,1,{link:'air',home:true}),
  step('am-face','Lavarse la cara','wake','morning-wash',1,{essential:true}),
  step('am-teeth','Cepillarse los dientes','wake','morning-wash',2,{essential:true}),
  step('am-brush','Cepillarse el pelo','wake','morning-wash',1,{essential:true}),
  step('am-bed','Hacer la cama','wake',null,5,{link:'bed',home:true}),
  step('am-coffee-prepare','Preparar café','wake','coffee',3,{essential:true}),
  step('am-coffee-enjoy','Disfrutar del café','wake','coffee',8,{essential:true,after:'am-coffee-prepare'}),
- step('am-agenda','Revisar la agenda','wake','morning-wash',2),
+ step('am-agenda','Revisar la agenda','wake','coffee',2),
  step('am-pets','Atender a los animales','wake',null,5,{link:'pet-dry',pets:true,home:true}),
- step('am-messages','Revisar mensajes y notificaciones','wake','morning-wash',2),
+ step('am-messages','Revisar mensajes y notificaciones','wake','coffee',2),
  step('am-shower','Ducharse','dress',null,15,{link:'shower'}),
  step('am-deodorant','Aplicar desodorante','dress','care',1,{essential:true}),
  step('am-moisturizer','Aplicar crema hidratante facial','dress','care',2,{product:true}),
@@ -61,7 +61,7 @@ export const ROUTINE_STEPS=[
 ];
 // The derived close-window action is not counted among the 55 selected steps.
 export const WINDOW_CLOSE=step('am-close-window','Cerrar ventanas','wake',null,1,{link:'close-window',home:true,derived:true});
-const order=['am-bathroom','am-water','am-blinds','am-air','am-close-window','am-face','am-teeth','am-brush','am-bed','am-coffee-prepare','am-coffee-enjoy','am-agenda','am-pets','am-messages','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-outfit','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-makeup','pm-shower','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
+const order=['am-blinds','am-air','am-bathroom','am-water','am-face','am-brush','am-coffee-prepare','am-pets','am-close-window','am-bed','am-coffee-enjoy','am-agenda','am-messages','am-teeth','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-outfit','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-makeup','pm-shower','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
 export const ALL_ROUTINE_STEPS=[...ROUTINE_STEPS,WINDOW_CLOSE].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 export const stepDefinition=id=>ALL_ROUTINE_STEPS.find(x=>x.id===id);
 export const anchorKey=k=>k==='gym-late-care'?'care':k;
@@ -122,5 +122,43 @@ export function blockSeconds(s,key,now){
  return blockSteps(s,key,now).filter(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status)).reduce((n,d)=>n+d.seconds,0);
 }
 export function routineGroups(s,now){
- return ['wake','dress','close','night'].map(group=>({group,steps:ALL_ROUTINE_STEPS.filter(d=>d.group===group).map(d=>routineStepState(s,d,now,{reduced:d.anchor?!!routineReduced(s,d.anchor,now):false}))}));
+ return ['wake','dress','close','night'].map(group=>({group,steps:learnedOrder(s,ALL_ROUTINE_STEPS.filter(d=>d.group===group).map(d=>routineStepState(s,d,now,{reduced:d.anchor?!!routineReduced(s,d.anchor,now):false})),now)}));
+}
+
+// Planning phases, not new activities: all records retain their original step / catalogue IDs.
+export const MORNING_PHASES=[
+ ['blinds','Dormitorio · abrir persianas',['am-blinds']],
+ ['wash','Baño y agua',['am-bathroom','am-water','am-face','am-brush']],
+ ['coffee-prepare','Preparar café',['am-coffee-prepare']],
+ ['coffee-enjoy','Disfrutar del café',['am-coffee-enjoy','am-agenda','am-messages']],
+ ['teeth','Cepillarse los dientes',['am-teeth']]
+];
+const phaseByStep=new Map(MORNING_PHASES.flatMap(([p,,ids])=>ids.map(id=>[id,p])));
+export const phaseOf=id=>phaseByStep.get(id);
+export function learnedOrder(s,steps,now){
+ const loc=s.contexts?.[dateOf(now)]?.location;
+ // Learn only interchangeable neighbours; bathroom first, and coffee before agenda/messages.
+ const flexible=new Set(['am-water','am-face','am-brush','am-agenda','am-messages']);
+ const ranks=new Map(), samples=new Map();
+ for(const h of s.history.slice(-400))if(h.status==='done'&&h.routineKey&&h.location===loc&&h.routineDate!==dateOf(now)){
+   const phase=phaseOf(h.routineKey);if(!phase)continue;
+   const key=h.routineDate+':'+phase;const arr=samples.get(key)||[];if(!arr.includes(h.routineKey))arr.push(h.routineKey);samples.set(key,arr);
+ }
+ for(const ids of samples.values())for(const [i,id] of ids.entries())if(flexible.has(id)){const a=ranks.get(id)||[];a.push(i);ranks.set(id,a)}
+ const med=id=>{const a=ranks.get(id);return a?.length>=3?[...a].sort((a,b)=>a-b)[Math.floor(a.length/2)]:null};
+ return [...steps].sort((a,b)=>{if(!flexible.has(a.id)||!flexible.has(b.id)||phaseOf(a.id)!==phaseOf(b.id))return 0;const x=med(a.id),y=med(b.id);return x!=null&&y!=null?x-y:0});
+}
+export function morningPhases(s,t,now,omitStep=null){
+ if(!['morning-wash','coffee'].includes(t.catalogKey)||t.customDuration||t.partial||t.explicitTomorrow||s.preferences?.durations?.[t.catalogKey])return [t];
+ const steps=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
+ const rows=[];
+ for(const [phase,name,ids] of MORNING_PHASES){
+   const selected=learnedOrder(s,steps.filter(d=>ids.includes(d.id)),now);
+   // A deferred step does not postpone the other steps in its phase.
+   for(const [suffix,part] of [['',selected.filter(d=>d.status==='pending')],['-later',selected.filter(d=>d.status==='deferred')]]){
+     if(!part.length)continue;
+     rows.push({...t,id:'routine:'+t.id+':'+phase+suffix,routineAnchorId:t.id,routinePhase:phase,name:part.length===1?part[0].name:phase==='coffee-enjoy'&&!part.some(d=>d.id==='am-coffee-enjoy')?'Revisar agenda y mensajes':name,seconds:part.reduce((n,d)=>n+d.seconds,0),ready:Math.max(t.ready??now,...part.map(d=>d.status==='deferred'?d.ready:now)),routineSteps:part.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});
+   }
+ }
+ return rows;
 }

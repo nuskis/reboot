@@ -32,6 +32,10 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Valladolid/);assert.match(get('now').textContent,/09:00/);
     get('morning-routine').click();assert.equal(get('dialog-title').textContent,'Rutina de mañana');
     const routineNodes=e=>[e,...e.children.flatMap(routineNodes)];
+    const blinds=routineNodes(get('fields')).find(e=>e.className==='row'&&e.children.some(x=>x.textContent==='Abrir persianas'));
+    assert.ok(blinds);routineNodes(blinds).find(x=>x.textContent==='Empezar').click();assert.equal(data().active.routineStep,'am-blinds');
+    current+=60000;get('actions').children.find(e=>e.textContent==='Terminar').click();assert.match(get('activity-title').textContent,/ventilar/i);
+    get('morning-routine').click();
     const bathroom=routineNodes(get('fields')).find(e=>e.className==='row'&&e.children.some(x=>x.textContent==='Ir al baño'));
     assert.ok(bathroom);routineNodes(bathroom).find(x=>x.textContent==='Hecho').click();
     assert.ok(data().history.some(h=>h.routineKey==='am-bathroom'&&h.status==='done'));

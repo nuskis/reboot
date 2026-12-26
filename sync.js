@@ -1,17 +1,43 @@
-import {KEY,initial,read} from './core.js?v=0.3.14';
+import {KEY,initial,read,refresh} from './core.js?v=0.3.15';
+import {definition} from './catalog.js?v=0.3.15';
 
 export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 export const valid=s=>s&&s.schema===1&&Number.isInteger(s.nextId)&&Array.isArray(s.tasks)&&Array.isArray(s.history)&&Array.isArray(s.excluded);
+// A fresh plan is not independent progress. Only discard untouched generated
+// rows when every explicit local context already exists identically in the cloud.
+// Any unknown field, manual task, history, exclusion, preference or active timer
+// is substantive and requires an explicit choice.
+export function generatedOnly(local,remote){
+  if(!valid(local)||local.active||local.history.length||local.excluded.length)return false;
+  const allowed=new Set(['schema','nextId','tasks','active','excluded','history','contexts']);
+  if(Object.keys(local).some(key=>!allowed.has(key)))return false;
+  if(Object.entries(local.contexts??{}).some(([date,c])=>!equal(c,remote.contexts?.[date])))return false;
+  const taskFields=new Set(['name','seconds','workDay','id','date','ready','catalogKey','location','requires']);
+  return local.tasks.every(t=>definition(t.catalogKey)&&t.name===definition(t.catalogKey).name&&Object.keys(t).every(k=>taskFields.has(k)));
+}
+// Recognize a pure recalculation, not an actual action. Replaying only
+// timestamps present in newly generated rows or boundary records avoids
+// treating distinct manual edits as equivalent.
+export function refreshOnly(candidate,base){
+  if(!valid(candidate)||!valid(base)||equal(candidate,base))return false;
+  const ids=new Set(base.tasks.map(t=>t.id)),times=new Set([Date.now()]);
+  for(const t of candidate.tasks)if(!ids.has(t.id)&&Number.isFinite(t.ready))times.add(t.ready);
+  for(const h of candidate.history.slice(base.history.length))if(h.status==='dayEnded'&&Number.isFinite(h.at))times.add(h.at);
+  if(times.size>8)return false;
+  return [...times].some(now=>equal(candidate,refresh(base,now)));
+}
 export function decision(local,meta,remote){
   if(remote&&!valid(remote.state))throw Error('Datos remotos no reconocidos; no se modificarán.');
   if(!remote)return meta?.revision?'conflict':'create';
   if(equal(local,remote.state))return 'ack';
-  if(!meta?.revision)return equal(local,initial())?'pull':'conflict';
+  if(!meta?.revision)return equal(local,initial())||generatedOnly(local,remote.state)?'pull':'conflict';
   if(equal(local,meta.base))return 'pull';
   if(remote.revision===meta.revision&&equal(remote.state,meta.base))return 'push';
+  if(refreshOnly(local,meta.base))return 'pull';
+  if(refreshOnly(remote.state,meta.base))return 'push';
   return 'conflict';
 }
 export function backup(storage,reason,local,remote=null){
@@ -24,7 +50,7 @@ export function backup(storage,reason,local,remote=null){
 }
 export function createApi(url,key,fetcher=fetch){
   const request=async(path,{token,method='GET',body,prefer}={})=>{
-    const response=await fetcher(url+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(prefer?{Prefer:prefer}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(12000)});
+    const response=await fetcher(url+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(prefer?{Prefer:prefer}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined});
     const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{throw Error('Respuesta no reconocida del servidor.')}
     if(!response.ok){const e=Error(data?.msg||data?.message||data?.error_description||'No se pudo conectar.');e.status=response.status;throw e}
     return data;
@@ -41,19 +67,19 @@ export function createApi(url,key,fetcher=fetch){
     update:async(s,revision,state)=>(await request(path+filter(s.user.id)+'&revision=eq.'+revision,{method:'PATCH',token:s.access_token,prefer:'return=representation',body:{state,revision:revision+1,updated_at:new Date().toISOString()}}))[0]??null
   };
 }
-export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>fn()}={}){
-  let busy=false, conflict=null;
+export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
+  let busy=false, conflict=null, pending=false;
   const session=()=>parse(storage,SESSION),meta=()=>parse(storage,META);
   function setSession(s){
     if(!s?.user?.id||!s.access_token||!s.refresh_token)throw Error('Sesión no válida.');
     const next={user:{id:s.user.id,email:s.user.email},access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at??Math.floor(Date.now()/1000)+(s.expires_in??3600)};
     storage.setItem(SESSION,JSON.stringify(next));return next;
   }
-  async function currentSession(){
+  async function currentSession(force=false){
     const s=session();if(!s)return null;
-    if(s.expires_at>Date.now()/1000+60)return s;
-    try{return setSession(await api.refresh(s.refresh_token))}
-    catch(e){if(e.status===400||e.status===401){storage.removeItem(SESSION);throw Error('Sesión caducada. Identifícate de nuevo; tus datos siguen guardados.')}throw e}
+    if(!force&&s.expires_at>Date.now()/1000+60)return s;
+    try{const result=await api.refresh(s.refresh_token);if(session()?.refresh_token!==s.refresh_token)return session();return setSession(result)}
+    catch(e){if((e.status===400||e.status===401)&&session()?.refresh_token===s.refresh_token){storage.removeItem(SESSION);throw Error('Sesión caducada. Identifícate de nuevo; tus datos siguen guardados.')}throw e}
   }
   function ack(owner,remote){
     if(!remote||!valid(remote.state)||!Number.isSafeInteger(remote.revision))throw Error('Respuesta de sincronización inválida.');
@@ -68,11 +94,14 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
     if(m?.owner&&m.owner!==s.user.id)throw Error('Este navegador está vinculado a otra cuenta de Reboot. Usa esa cuenta para proteger sus datos.');
   }
   async function cycle(choice=null){
-    if(busy)return false;busy=true;
+    if(busy){pending=true;return false}busy=true;
     try{return await lock(async()=>{
-      const s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
+      let s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
       let m=meta();checkOwner(s,m);
-      const remote=await api.get(s);const local=read(storage);
+      let remote;
+      try{remote=await api.get(s)}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);remote=await api.get(s)}
+      if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
+      const local=read(storage);
       if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id};storage.setItem(META,JSON.stringify(m))}
       let d=decision(local,m,remote);
       if(choice){
@@ -80,30 +109,37 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
         if(!conflict||!equal(conflict.local,local)||!equal(conflict.remote,remote)){choice=null}
         else {backup(storage,'resolución de conflicto',local,remote?.state??null);d=choice==='cloud'&&remote?'pull':choice==='local'?(remote?'push':'create'):d}
       }
-      if(d==='conflict'){conflict={local,remote};onStatus('Hay dos versiones distintas. Elige cuál conservar; ambas se guardarán.',conflict);return false}
+      if(d==='conflict'){backup(storage,'conflicto detectado',local,remote?.state??null);conflict={local,remote};onStatus('Hay dos versiones distintas. Elige cuál conservar; ambas se guardarán.',conflict);return false}
+      if(d==='pull'&&!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla',conflict);return false}
       conflict=null;
       if(d==='pull')pull(s.user.id,local,remote);
       else if(d==='ack')ack(s.user.id,remote);
       else {
+        if(d==='push'&&remote.revision!==m.revision)backup(storage,'recalculo remoto previo',local,remote.state);
         const saved=d==='create'?await api.create(s,local):await api.update(s,remote.revision,local);
         if(!saved){onStatus('Otro dispositivo ha actualizado los datos. Se comprobará de nuevo.');return false}
+        if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
         ack(s.user.id,saved);
         // Changes made during the request remain local and will be sent in the next cycle.
       }
       onStatus(equal(read(storage),meta()?.base)?'Sincronizado':'Cambios pendientes de sincronizar');return true;
-    })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false}
+    })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false;if(pending){pending=false;queueMicrotask(()=>cycle())}}
   }
-  return {cycle,session,conflict:()=>conflict,
+  return {cycle,session,conflict:()=>conflict,isBusy:()=>busy,
     async login(email,password,signup=false){
       if(busy)throw Error('Espera a que termine la sincronización.');
-      const result=await (signup?api.signup(email,password):api.login(email,password));
-      if(!result.access_token)return false;
-      checkOwner(result,meta());setSession(result);return true;
+      busy=true;
+      try{return await lock(async()=>{const result=await (signup?api.signup(email,password):api.login(email,password));
+        if(!result.access_token)return false;
+        checkOwner(result,meta());setSession(result);return true;
+      })}finally{busy=false}
     },
     async logout(){
       if(busy)throw Error('Espera a que termine la sincronización.');
-      const s=session();if(s)await api.logout(s.access_token);
-      storage.removeItem(SESSION);conflict=null;onStatus('Sin cuenta · datos locales conservados');
+      busy=true;
+      try{await lock(async()=>{const s=await currentSession();if(s)await api.logout(s.access_token);
+        storage.removeItem(SESSION);conflict=null;pending=false;onStatus('Sin cuenta · datos locales conservados');
+      })}finally{busy=false}
     }
   };
 }

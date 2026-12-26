@@ -1,7 +1,7 @@
-import {mountCloud} from './sync-ui.js?v=0.3.14';
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.3.14';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.14';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.14';
+import {mountCloud} from './sync-ui.js?v=0.3.15';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.3.15';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.15';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.15';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
@@ -16,11 +16,12 @@ const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type=
 function run(action,data={}){
   if(blocked)return false;
   try{
-    const latest=read(localStorage),targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
+    const latest=read(localStorage);if(JSON.stringify(latest)!==JSON.stringify(state)){state=latest;menuOpen=false;render();throw Error('El estado ha cambiado en otro dispositivo. Revisa la actividad actual.')}
+    const targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     const next=change(latest,action,data);write(localStorage,next);state=next;menuOpen=false;$('dialog-error').textContent='';
     $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
-    render();cloud?.queue();return true;
+    cloud?.queue();render();return true;
   }catch(e){$('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;}
 }
 function sync(){
@@ -234,6 +235,7 @@ function open(action,target){
     const loc=selectField('¿Dónde estás?',[['','Selecciona'],...Object.entries(LOCATIONS)],c?.location||'');
     const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
     save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',train:train.value==='yes'}));
+    if(!cloud?.hasSession())$('dialog-actions').append(button('Conectar datos de otro dispositivo',()=>{$('dialog').close();cloud?.reveal()},'outline small'));
   }else if(action==='plan'){
     const existing=t?.fixedStart!=null&&!!target,fromTomorrow=target?.date===tomorrowDate;
     const name=field('Nombre','text',existing?t.name:'');
@@ -302,8 +304,9 @@ $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':
 $('morning-routine').onclick=()=>open('personalRoutine',{period:'morning'});$('night-routine').onclick=()=>open('personalRoutine',{period:'night'});$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{sync();menuOpen=false;if($('dialog').open)$('dialog').close();render()}catch{}}});
 let lastMinute='',lastDay=day();
-function promptDay(){if(!blocked&&!context(state)&&!$('dialog').open)open('context')}
+function promptDay(){if(!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
 function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;render()}}
-sync();render();promptDay();setInterval(tick,1000);
-cloud=mountCloud({storage:localStorage,blocked:()=>blocked,onState:()=>{state=read(localStorage);menuOpen=false;if($('dialog').open)$('dialog').close();render();promptDay()}});
+cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onState:()=>{sync();menuOpen=false;render();promptDay()},onReady:()=>{sync();render();promptDay()}});
+$('dialog').addEventListener('close',()=>cloud?.queue());
+render();cloud.start();setInterval(tick,1000);
 

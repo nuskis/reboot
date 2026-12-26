@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.15 — auditoría de sincronización
+- Eliminado el conflicto artificial al conectar un dispositivo con planificación generada compatible y al recalcular el mismo estado común. Copias y conflictos reales protegidos.
+- Estado visible, recuperación antes de configurar día, polling de 5 s, visibilidad, renovación de sesión y espera hasta cerrar formularios.
+- Prueba de extremo a extremo contra Supabase con dos sesiones independientes; regresiones y criterios obligatorios en AGENTS.md.
 ## 0.3.14 — sincronización
 - Cuenta privada, estado compartido mediante Supabase independiente, tiempos de inicio preservados y sincronización automática.
 - Copias locales, reintento tras desconexión, revisión condicional y resolución explícita de conflictos. Se conserva modo local sin cuenta.

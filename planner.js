@@ -1,5 +1,5 @@
-import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases} from './routines.js?v=0.3.12';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.3.12';
+import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.3.13';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.3.13';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -321,6 +321,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   const fixed=events(s,now).filter(t=>t.fixedEnd>now&&t.id!==s.active?.id).sort((a,b)=>a.fixedStart-b.fixedStart);
   let cursor=now, end=sleepEnd(s,now), result=[], remaining=candidates.filter(t=>t.fixedStart==null&&t.id!==s.active?.id).flatMap(t=>morningPhases(s,t,now));
   const virtual=new Map(), projectedDone=new Map(), conflict=mealConflict(s,now);
+  const needsBathroom=bathroomPending(s,now);let projectedBathroom=s.active?.routineStep==='am-bathroom';
   const dependencySlots=new Map();
   const location=s.contexts?.[day(now)]?.location;
   let homeUsed=s.history.filter(h=>day(h.at)===day(now)&&h.location===location&&['done','partial'].includes(h.status)&&definition(h.catalogKey)?.priority==='maintenance').reduce((n,h)=>n+durationOf(h)/60,0);
@@ -362,6 +363,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   const bounds=t=>{
     const d=definition(t.catalogKey);
     if(isRoutineAnchor(t.catalogKey)&&!(estimate(s,t,now)>0))return null;
+    if(needsBathroom&&!projectedBathroom&&(t.catalogKey==='coffee'||t.routinePhase==='wash'))return null;
     const slot=routine.slots.get(t.id)??dependencySlots.get(t.id);
     if(slot)return cursor>slot.earliest?null:slot;
     if(['gym-prepare','prebreakfast','gym-out','gym-back','training','gym-late-shower','gym-late-care',...POLE_KEYS].includes(t.catalogKey)&&!intentional(t))return null;
@@ -540,7 +542,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       const workSlack=workDeadline-workStart-blocked-(work?.seconds??0)*1000-(work?Math.ceil(work.seconds/3000)*5*MIN:0);
       const optional=d&&['goal','personal','maintenance'].includes(d.priority)&&!['air','bed'].includes(t.catalogKey?.split(':')[0])||!d&&!important(t);
       const squeeze=work&&optional&&!intentional(t)&&!reserved&&cursor>=stamp(now,480)&&cursor<workDeadline&&workSlack<usable*1000+60*MIN;
-      const phaseScore={blinds:490,wash:460,'coffee-prepare':440,'coffee-enjoy':390,teeth:380};
+      const phaseScore={blinds:490,bathroom:470,wash:460,'coffee-prepare':440,'coffee-enjoy':390,teeth:380};
       const wakeScore=t.routinePhase?phaseScore[t.routinePhase]:t.catalogKey?.startsWith('air:')?480:t.catalogKey?.startsWith('pet-')&&cursor<stamp(now,780)?430:t.catalogKey?.startsWith('close-window:')?425:t.catalogKey?.startsWith('bed:')?410:null;
       const score=(reserved?1000:wakeScore??(t.catalogKey==='morning-wash'?200:rating(s,t,cursor,now,result)))+(t.catalogKey==='shower'&&(finished('training')||finished('pole'))?40:0)-(secs>slot?8:0)+Math.min(8,usable/600);
       // A short, automatically selected optional session is a complete
@@ -555,7 +557,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       result.push({task:{id:'sleep-now',catalogKey:'sleep',name:'Acostarse',seconds:0},start:cursor,end:cursor,seconds:0});break;
     }
     const choice=readyForSleep?essential:feasible[0];
-    if(choice){const {t,secs,planned}=choice;const display=finished('nightcare')!=null&&t.catalogKey==='leisure'&&!t.customDuration?{...t,name:'Dedicar tiempo a una afición tranquila'}:t;result.push({task:display,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned,...(isRoutineAnchor(t.catalogKey)?{routineSteps:t.routineSteps??blockSteps(s,t.catalogKey,now).filter(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status)).map(d=>({id:d.id,name:d.name,seconds:d.seconds}))}:{})});cursor+=secs*1000;if(definition(t.catalogKey)?.priority==='maintenance'){homeUsed+=secs/60;if(definition(t.catalogKey)?.interval>1)periodicUsed++;}remaining=remaining.filter(x=>x.id!==t.id);if(t.catalogKey==='work'){recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(secs<planned)remaining.push({...t,seconds:planned-secs,ready:recoveryUntil,partial:true});}if(t.catalogKey&&secs===planned){if(!t.routinePhase||!remaining.some(x=>x.routineAnchorId===t.routineAnchorId))virtual.set(t.catalogKey,cursor);projectedDone.set(t.id,cursor);}
+    if(choice){const {t,secs,planned}=choice;const display=finished('nightcare')!=null&&t.catalogKey==='leisure'&&!t.customDuration?{...t,name:'Dedicar tiempo a una afición tranquila'}:t;result.push({task:display,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned,...(isRoutineAnchor(t.catalogKey)?{routineSteps:t.routineSteps??blockSteps(s,t.catalogKey,now).filter(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status)).map(d=>({id:d.id,name:d.name,seconds:d.seconds}))}:{})});cursor+=secs*1000;if(definition(t.catalogKey)?.priority==='maintenance'){homeUsed+=secs/60;if(definition(t.catalogKey)?.interval>1)periodicUsed++;}remaining=remaining.filter(x=>x.id!==t.id);if(t.catalogKey==='work'){recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(secs<planned)remaining.push({...t,seconds:planned-secs,ready:recoveryUntil,partial:true});}if(t.catalogKey&&secs===planned){if(t.routinePhase==='bathroom'||t.catalogKey==='morning-wash'&&!t.routinePhase)projectedBathroom=true;if(!t.routinePhase||!remaining.some(x=>x.routineAnchorId===t.routineAnchorId))virtual.set(t.catalogKey,cursor);projectedDone.set(t.id,cursor);}
       dependencySlots.delete(t.id);
       
       if(t.catalogKey?.startsWith('laundry:')&&secs===planned){const slot=hangSlot(t,cursor);if(slot)dependencySlots.set(slot.task.id,slot);}

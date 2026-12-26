@@ -1,9 +1,9 @@
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys} from './routines.js?v=0.3.12';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.3.12';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.3.12';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.3.13';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.3.13';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.3.13';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.12';
+export const VERSION = '0.3.13';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -290,9 +290,11 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(!finishing&&(!st.applicable||['done','omitted'].includes(st.status)))throw Error('Paso no disponible en este contexto.');
     if(!['done','omit','defer','start','partial'].includes(op))throw Error('Acción de rutina no válida.');
     if(op==='start'){
-      if(!t||st.status==='deferred'||!schedule(s,now).some(r=>(r.task.id===t.id||r.task.routineAnchorId===t.id&&r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now))throw Error('El paso está aplazado o fuera de su bloque.');
+      const urgentBathroom=d.id==='am-bathroom'&&bathroomPending(s,now);
+      if(d.anchor==='coffee'&&bathroomPending(s,now))throw Error('Primero ve al baño o resuelve ese paso.');
+      if(!t||!urgentBathroom&&(st.status==='deferred'||!schedule(s,now).some(r=>(r.task.id===t.id||r.task.routineAnchorId===t.id&&r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now)))throw Error('El paso está aplazado o fuera de su bloque.');
       const next=s.tasks.filter(x=>x.fixedStart!=null&&x.fixedEnd>now&&x.date===day(now)).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
-      if(!activityFits(s,{...t,seconds:st.seconds,customDuration:true},now,now,false)||now+st.seconds*1000>Math.min(sleepEnd(s,now),next?.fixedStart??Infinity))throw Error('El paso no cabe ahora sin afectar a un compromiso o al descanso.');
+      if(!activityFits(s,{...t,...(urgentBathroom?{ready:now}:{}),seconds:st.seconds,customDuration:true},now,now,false)||now+st.seconds*1000>Math.min(sleepEnd(s,now),next?.fixedStart??Infinity))throw Error('El paso no cabe ahora sin afectar a un compromiso o al descanso.');
       if(d.after){const pre=routineStepState(s,stepDefinition(d.after),now);if(pre.applicable&&pre.automatic&&['pending','deferred'].includes(pre.status))throw Error('Resuelve primero el paso anterior.');}
       s.active={id:t.id,started:now,segmentSeconds:st.seconds,routineStep:d.id,routineDate:day(now),routineLocation:context(s,now).location};return s;
     }
@@ -408,6 +410,7 @@ export function change(state, action, data = {}, now = Date.now()) {
   if (!a && ['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)) throw Error('No hay actividad en curso.');
   switch(action) {
     case 'start': {
+      if(target.catalogKey==='coffee'&&bathroomPending(s,now))throw Error('Primero ve al baño o resuelve ese paso.');
       const d=definition(target.catalogKey);
       if(d?.dependent){
         const prior=s.history.findLast(h=>h.catalogKey===d.after&&h.status==='done');

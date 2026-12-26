@@ -1,4 +1,4 @@
-# Reboot 0.3.12
+# Reboot 0.3.13
 Asistente personal de vida. Aplicación estática propia, sin dependencias, servicios de pago ni datos de otra aplicación.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1; no se envían a ningún servidor. Si borras datos del navegador, se pierden; sin sincronización todavía.
@@ -56,3 +56,5 @@ Desde la pantalla principal, «Rutina de mañana» y «Rutina de noche» abren s
 Las fases de la rutina priorizan dormitorio, baño y café; abrir ventanas no ocupa la espera de ventilación, y cerrar requiere la apertura confirmada. La previsión intercala pasos existentes sin añadir actividades ni crear registros. El desayuno y el cepillado dental preceden a la ducha/cuidado ordinario; con gimnasio se mantiene desayuno ligero antes y completo después. El orden de pasos intercambiables se ajusta tras al menos tres registros diarios comparables por ubicación; no se altera el inicio confirmado ni las dependencias.
 
 La tarjeta «Ahora» permite empezar o marcar como hecho el paso individual de rutina; en el menú se puede aplazar, omitir o abrir la lista completa.
+
+El baño tiene fase propia y precede al café; si lo necesitas antes de las persianas, usa «Ir al baño ahora» en el menú o «Empezar» en ese paso de la rutina. El motor respeta compromisos fijos y las omisiones explícitas.

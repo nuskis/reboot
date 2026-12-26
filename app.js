@@ -1,6 +1,6 @@
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig} from './routines.js?v=0.3.12';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.12';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.12';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.3.13';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.13';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.13';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -74,6 +74,7 @@ function render(){
   }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
   else if(!c)$('actions').append(button('Configurar día',()=>open('context')));
   else if(now>=sleepEnd(state,now))$('actions').append(button('Cerrar día',()=>open('closeDay')));
+  if(t&&!active&&!closed&&!sleep&&currentStep?.id!=='am-bathroom'&&minute(now)>=360&&minute(now)<780&&bathroomPending(state,now))$('menu').append(button('Ir al baño ahora',()=>run('routineStep',{key:'am-bathroom',operation:'start'})));
   if((night||t?.catalogKey==='nightcare'||c&&minute(now)>=1260)&&!closed&&!sleep){const bed=button('Acostarme',()=>bedRequest(),'outline');bed.disabled=blocked||active;$('actions').append(bed);}
   if(!active&&!closed&&c&&!sleep&&t?.fixedStart==null&&now<sleepEnd(state,now)){const rest=button('Descansar',()=>run('chooseRest'),'outline');if(t)$('menu').append(rest);else $('actions').append(rest);}
   const next=forecast.filter(x=>x!==shown).slice(0,3);
@@ -154,7 +155,7 @@ function open(action,target){
             if(!chosen.length&&!d.derived&&d.cfg!==-1&&d.keys.length&&d.link!=='shower'&&d.link!=='pet-dry'&&d.link!=='pet-wet-night')controls.append(button('Ya hecho',()=>{if(run('record',{key:d.keys[0]}))reopen(g.group)},'outline small'));
           }else{
             const anchor=forecast.find(r=>isRoutineAnchor(r.task.catalogKey)&&anchorKey(r.task.catalogKey)===d.anchor&&(!r.task.routinePhase||r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now);
-            if(anchor&&d.status!=='deferred')controls.append(button('Empezar',()=>actionFor(d,'start',g.group),'outline small'));
+            if(anchor&&d.status!=='deferred'||d.id==='am-bathroom'&&minute(now)>=360&&minute(now)<780&&bathroomPending(state,now))controls.append(button('Empezar',()=>actionFor(d,'start',g.group),'outline small'));
             controls.append(button('Hecho',()=>actionFor(d,'done',g.group),'outline small'),button('Omitir',()=>actionFor(d,'omit',g.group),'outline small'));
             if(d.status!=='deferred')controls.append(button('Aplazar',()=>actionFor(d,'defer',g.group),'outline small'));
           }

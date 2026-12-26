@@ -173,3 +173,8 @@ Parámetros iniciales técnicos: duraciones orientativas por paso, mediana tras 
 
 ## 0.3.12 — corrección de interfaz
 El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, marcar como hecho, aplazar u omitir individualmente); abrir la rutina completa es opcional, nunca necesario para registrar el paso. La duración mostrada corresponde al paso y no al bloque. No se modifica la planificación.
+
+## 0.3.13 — baño antes del café
+- Persianas, apertura de ventanas si es viable y baño son el orden de referencia al despertar. La visita al baño tiene fase propia de dos minutos iniciales (duración adaptable), independiente del resto del aseo; el orden aprendido de agua, cara y pelo no modifica esa prioridad.
+- Mientras el baño aplicable siga pendiente o aplazado, el planificador no propone preparar/disfrutar café ni adelanta el resto del aseo. Una omisión o configuración explícita se respeta; los registros retrospectivos fieles a lo realizado no se bloquean. La previsión reconoce la finalización provisional de ese paso sin guardar historial ficticio.
+- En la rutina y menú de la tarjeta se permite empezar el baño voluntariamente, incluso antes de las persianas, sin marcar otros pasos como hechos. No se solapa con una actividad en curso, compromiso fijo ni descanso.

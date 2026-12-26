@@ -128,7 +128,8 @@ export function routineGroups(s,now){
 // Planning phases, not new activities: all records retain their original step / catalogue IDs.
 export const MORNING_PHASES=[
  ['blinds','Dormitorio · abrir persianas',['am-blinds']],
- ['wash','Baño y agua',['am-bathroom','am-water','am-face','am-brush']],
+ ['bathroom','Ir al baño',['am-bathroom']],
+ ['wash','Agua e higiene básica',['am-water','am-face','am-brush']],
  ['coffee-prepare','Preparar café',['am-coffee-prepare']],
  ['coffee-enjoy','Disfrutar del café',['am-coffee-enjoy','am-agenda','am-messages']],
  ['teeth','Cepillarse los dientes',['am-teeth']]
@@ -161,4 +162,13 @@ export function morningPhases(s,t,now,omitStep=null){
    }
  }
  return rows;
+}
+
+// The first bathroom visit is a prerequisite, independent of learned durations or phases.
+export function bathroomPending(s,now){
+ const d=routineStepState(s,stepDefinition('am-bathroom'),now);
+ const anchor=s.tasks.find(t=>t.catalogKey==='morning-wash'&&t.date<=dateOf(now));
+ if(!anchor||!d.applicable||!d.automatic||!['pending','deferred'].includes(d.status))return false;
+ const exclusions=s.excluded??[];
+ return !['catalog:morning-wash','aseo matinal',anchor.name?.trim().toLocaleLowerCase('es')].some(k=>exclusions.includes(k));
 }

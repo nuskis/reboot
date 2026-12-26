@@ -29,3 +29,5 @@
 - Desde 0.3.11, separar fases matinales solo en previsión; preservar IDs y registros reales. Priorizar persianas, apertura de ventanas y baño; la ventilación es espera concurrente con cierre dependiente. Aprender únicamente el orden de pasos intercambiables dentro de cada fase y ubicación.
 
 - Los pasos de rutina que aparecen como actividad actual deben ofrecer los mismos controles directos que las demás actividades, con registro individual y sin completar el bloque.
+
+- El baño de mañana tiene fase propia y es requisito del café automático. Probar huecos cortos, aplazamiento, aprendizaje, previsión y adelanto voluntario; no confundir prioridad con dependencia.

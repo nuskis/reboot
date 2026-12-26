@@ -37,11 +37,55 @@ test('compromiso próximo no provoca abrir una ventana que no se puede cerrar a 
 test('aprendizaje por ubicación y fase solo con tres realizaciones; baño primero y café antes de mensajes',()=>{
  let s=ctx();for(let d=20;d<=22;d++){for(const [i,id] of ['am-bathroom','am-brush','am-face','am-water','am-coffee-enjoy','am-messages','am-agenda'].entries())s.history.push({routineKey:id,routineDate:day(at(6,0,d)),location:'valladolid',status:'done',at:at(6,i,d),seconds:60});}
  const r=schedule(s,at(6)),wash=part(r,'wash').routineSteps.map(x=>x.id),coffee=part(r,'coffee-enjoy').routineSteps.map(x=>x.id);
- assert.deepEqual(wash,['am-bathroom','am-brush','am-face','am-water']);assert.deepEqual(coffee,['am-coffee-enjoy','am-messages','am-agenda']);
- s=ctx(at(6),'mataro',false,false,s);assert.deepEqual(part(schedule(s,at(6)),'wash').routineSteps.map(x=>x.id),['am-bathroom','am-water','am-face','am-brush']);assert.equal(ROUTINE_STEPS.length,55);
+ assert.deepEqual(wash,['am-brush','am-face','am-water']);assert.deepEqual(coffee,['am-coffee-enjoy','am-messages','am-agenda']);
+ s=ctx(at(6),'mataro',false,false,s);assert.deepEqual(part(schedule(s,at(6)),'wash').routineSteps.map(x=>x.id),['am-water','am-face','am-brush']);assert.equal(ROUTINE_STEPS.length,55);
 });
 test('mañana es previsión pura, no cambia preferencias ni registra fases; conserva un paso ya activo',()=>{
  const n=at(6),s=ctx(n);let a=change(s,'routineStep',{key:'am-blinds',operation:'start'},n);a=change(a,'prepareTomorrow',{date:day(n,1),location:'mataro',work:false,train:true,wake:360},n);
  const before=structuredClone(a),p=previewTomorrow(a,n);assert.deepEqual(a,before);assert.equal(p.rows[0].routineSteps[0].id,'am-blinds');assert.equal(a.active.routineStep,'am-blinds');
  const rows=schedule(a,n);assert.equal(rows[0].task.id,a.active.id);assert.ok(rows.some(x=>x.routineSteps?.some(d=>d.id==='am-bathroom')));
+});
+test('regresión 08:21: cuatro minutos antes de un compromiso, baño cabe y café no se adelanta',()=>{
+ const n=at(8,21);let s=ctx(n);
+ s=change(s,'routineStep',{key:'am-blinds',operation:'done'},n);
+ s=change(s,'record',{key:'air:valladolid'},n);
+ s=change(s,'plan',{name:'Cita',start:at(8,25),end:at(9)},n);
+ const before=structuredClone(s),r=schedule(s,n);
+ assert.equal(r[0].routineSteps[0].id,'am-bathroom');
+ assert.ok(part(r,'bathroom').end<=part(r,'coffee-prepare').start);
+ assert.deepEqual(s,before);
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'start'},n);
+ s=change(s,'finish',{},n+2*min);
+ assert.ok(s.history.some(h=>h.routineKey==='am-bathroom'&&h.status==='done'));
+ assert.ok(!s.history.some(h=>h.routineKey==='am-coffee-prepare'));
+ assert.ok(part(schedule(s,n+2*min),'coffee-prepare'));
+});
+test('baño aplazado o aprendido largo no permite café por un hueco corto; omisión explícita sí',()=>{
+ const n=at(8,21);let s=ctx(n,'valladolid',false,true);
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'defer'},n);
+ let r=schedule(s,n),bath=part(r,'bathroom'),coffee=part(r,'coffee-prepare');
+ assert.ok(bath&&coffee&&bath.start>=n+15*min&&bath.end<=coffee.start);
+ assert.throws(()=>change(s,'routineStep',{key:'am-coffee-prepare',operation:'start'},n),/Primero ve al baño/);
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'omit'},n);
+ r=schedule(s,n);assert.ok(!part(r,'bathroom'));assert.ok(part(r,'coffee-prepare'));
+ let a=ctx(n,'other');for(let d=20;d<=22;d++)a.history.push({routineKey:'am-bathroom',routineDate:day(at(8,0,d)),location:'other',status:'done',at:at(8,0,d),seconds:10*60});
+ a=change(a,'plan',{name:'Cita',start:at(8,25),end:at(9)},n);r=schedule(a,n);
+ assert.ok(part(r,'bathroom').end<=part(r,'coffee-prepare').start);
+ assert.ok(!r.some(x=>x.task.catalogKey==='coffee'&&x.start<at(8,25)));
+});
+test('se puede adelantar el baño voluntariamente, sin dar por hechas persianas ni ventanas',()=>{
+ const n=at(8,21);let s=ctx(n,'valladolid',true,false);
+ assert.equal(schedule(s,n)[0].routineSteps[0].id,'am-blinds');
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'start'},n);
+ assert.equal(s.active.routineStep,'am-bathroom');s=change(s,'finish',{},n+2*min);
+ const r=schedule(s,n+2*min);
+ assert.equal(r[0].routineSteps[0].id,'am-blinds');assert.ok(part(r,'air:valladolid'));assert.ok(!part(r,'bathroom'));
+ assert.ok(!s.history.some(h=>h.routineKey==='am-blinds'||h.catalogKey==='air:valladolid'));
+ let f=ctx(n);f=change(f,'plan',{name:'Cita',start:n+min,end:n+20*min},n);
+ assert.throws(()=>change(f,'routineStep',{key:'am-bathroom',operation:'start'},n),/compromiso/);
+});
+test('previsión de mañana con entrenamiento mantiene baño antes de café y no muta estado',()=>{
+ let n=at(21),s=ctx(n);s=change(s,'prepareTomorrow',{date:day(n,1),location:'mataro',work:false,train:true,wake:501},n);
+ const before=structuredClone(s),r=previewTomorrow(s,n).rows;
+ assert.ok(part(r,'bathroom').end<=part(r,'coffee-prepare').start);assert.deepEqual(s,before);
 });

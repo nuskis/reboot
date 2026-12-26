@@ -1,4 +1,7 @@
 # Cambios
+## 0.3.13 — baño antes del café
+- Corregido el fallo por hueco corto: fase independiente para ir al baño y dependencia efectiva del café, incluso después de recalcular o aprender duraciones.
+- Adelanto voluntario desde el menú y rutina, sin completar otros pasos; datos y catálogo conservados.
 ## 0.3.12 — marcado directo de rutinas
 - Cada paso actual muestra su nombre, duración y controles Empezar / Marcar como hecha; aplazar y omitir afectan solo al paso. La rutina completa sigue accesible.
 - Regresión UI: persianas, ventilación, baño, aplazamiento, omisión y cuidado nocturno sin marcar el bloque completo. Datos y reglas sin cambios.

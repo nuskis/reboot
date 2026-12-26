@@ -1,0 +1,26 @@
+name: Validar Reboot
+on:
+  push:
+    branches: ['candidate/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: reboot-validation-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm test
+      - name: Preparar navegador
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Comprobar ejecución de Chromium
+        run: node --input-type=module -e "import {chromium} from 'playwright'; const b=await chromium.launch(); const a=await b.newContext(); const c=await b.newContext(); await a.newPage(); await c.newPage(); await b.close();"

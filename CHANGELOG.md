@@ -3,6 +3,7 @@
 - Periodo diario, porcentaje doméstico por vivienda, grupos de hitos, metas pendientes y criterios sin cifra, registro mensual único.
 - Cronómetros simultáneos de caminadora y formación durante trabajo, tiempo real independiente y ventanas laborales configurables.
 - Importación privada aditiva, sin metas personales en código; sin deuda ni nuevas obligaciones automáticas.
+- 180/180 Node, Chromium y reversión, sincronización real bidireccional y cronómetros simultáneos: [52019639375](https://github.com/nuskis/reboot/actions/runs/52019639375). Limpieza sintética comprobada.
 
 ## 0.6.0 — Objetivos
 - Módulo privado: importación aditiva desde ChatGPT, seguimiento automático/manual, corrección, estados, periodos y evolución, filtros y jerarquía.

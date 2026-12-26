@@ -8,16 +8,16 @@ const ctx=(loc='valladolid',work=false,train=true,now=at(6),s=initial())=>change
 const keys=rows=>rows.map(r=>r.task.catalogKey);
 const row=(rows,k)=>rows.find(r=>r.task.catalogKey===k);
 const sequence=(rows,expected)=>{let i=-1;for(const k of expected){const n=keys(rows).indexOf(k);assert.ok(n>i,k+' is missing or out of order');i=n;}};
-const chain=['morning-wash','prebreakfast','gym-prepare','gym-out','training','gym-back','shower','care','breakfast'];
+const chain=['morning-wash','coffee','prebreakfast','gym-prepare','gym-out','training','gym-back','shower','breakfast','care'];
 test('sábado 26 a las 06:00: aseo, cama, desayuno ligero, entrenamiento completo y desayuno posterior; sin pole automático',()=>{
  const s=ctx(),r=schedule(s,at(6));assert.equal(keys(r)[0],'morning-wash');sequence(r,chain);assert.ok(!keys(r).includes('pole'));
- assert.ok(row(r,'bed:valladolid').end<=row(r,'gym-out').start);assert.ok(row(r,'air:valladolid').end<=row(r,'gym-out').start);
+ assert.ok(row(r,'bed:valladolid').end<=row(r,'gym-out').start);assert.ok(row(r,'air:valladolid').end<=at(12));assert.equal(row(r,'close-window:valladolid').start,row(r,'air:valladolid').end);
  assert.ok(row(r,'reading').start>=row(r,'breakfast').end);assert.equal(row(r,'training').seconds,90*60);
  assert.deepEqual(MEALS.map(m=>m.key),['breakfast','midmorning','lunch','snack','dinner']);for(const m of MEALS)assert.equal(keys(r).filter(k=>k===m.key).length,1);
 });
 test('el encadenamiento de fuerza se mantiene en cada finalización real, no solo en previsión',()=>{
  let s=ctx(),now=at(6),actual=[];
- for(let i=0;i<15;i++){const r=schedule(s,now)[0];assert.ok(r);actual.push(r);now=r.start;s=change(s,'start',{id:r.task.id,plannedSeconds:r.seconds},now);now=r.end;s=change(s,'finish',{},now);if(r.task.catalogKey==='breakfast')break;}
+ for(let i=0;i<15;i++){const r=schedule(s,now)[0];assert.ok(r);actual.push(r);now=r.start;s=change(s,'start',{id:r.task.id,plannedSeconds:r.seconds},now);now=r.end;s=change(s,'finish',{},now);if(r.task.catalogKey==='care')break;}
  sequence(actual,chain);assert.ok(!s.active);assert.equal(s.history.filter(h=>h.catalogKey==='breakfast'&&h.status==='done').length,1);
 });
 test('Mataró: desplazamientos independientes, configuración particular y duración de fuerza de referencia',()=>{

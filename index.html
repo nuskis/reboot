@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2b"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.3.9"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2b"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.3.10"></head>
 <body>
 <main>
 <header><a class="brand" href="./" aria-label="Reboot, inicio"><span class="power" aria-hidden="true">⏻</span> reboot<span class="accent">_</span></a><button id="add" class="outline small">+ Plan</button></header>
@@ -16,11 +16,12 @@
 <div id="menu" class="menu" hidden></div>
 </section>
 <section class="upcoming" aria-labelledby="upcoming-title"><h2 id="upcoming-title">Después</h2><ul id="next"></ul></section>
+<div class="quick-actions routine-access"><button id="morning-routine" class="outline small">Rutina de mañana</button><button id="night-routine" class="outline small">Rutina de noche</button></div>
 <div class="quick-actions"><button id="record" class="outline small">Ya he hecho…</button><button id="settings" class="outline small">Preferencias</button><button id="prepare-tomorrow" class="outline small">Preparar mañana</button></div>
 <p id="warnings" role="status" class="notice"></p><p id="notice" role="status" class="notice"></p>
 <details><summary>Actividades pendientes e historial</summary><div id="pending"></div><div id="history"></div><button id="end-day" class="outline small">Cerrar día</button></details>
-<footer>Reboot 0.3.9</footer>
+<footer>Reboot 0.3.10</footer>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="dialog-title"></h2><div id="fields"></div><p id="dialog-error" role="alert" class="notice"></p><div id="dialog-actions"></div><button type="button" class="outline" id="close">Volver</button></form></dialog>
-<script type="module" src="./app.js?v=0.3.9"></script>
+<script type="module" src="./app.js?v=0.3.10"></script>
 </body></html>

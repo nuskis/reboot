@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.10 — rutinas personales
+- 55 pasos aprobados y cierre de ventanas dependiente de ventilación; cuatro grupos desplegables con seguimiento individual, café independiente y frecuencia configurable por ubicación.
+- Duraciones adaptativas, secuencias de gimnasio/pole, noche reducible y adelantable, ocio tranquilo y sueño protegido; sin deuda ni falsos registros, sin nuevos preparativos.
+- 119 pruebas automatizadas (111 regresiones y 8 nuevas); interfaz, previsión pura, datos existentes, días de trabajo/libres, viajes, energía y noche.
 ## 0.3.9 — planificación inteligente
 - Propuestas concretas durante la jornada, sin límites arbitrarios de ocio/aprendizaje; variedad, duración útil, carga, preferencias y energía. Descanso voluntario bajo elección, pausas laborales y sueño protegidos.
 - Colada con reserva provisional, recálculo y confirmación real; fases y compromisos conservados. Propuestas nocturnas y repetición flexible de lectura/música sin deuda.

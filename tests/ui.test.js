@@ -30,6 +30,13 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     await import('../app.js');
     assert.equal(get('dialog').open,true);const [loc,work,train]=fields();loc.value='valladolid';work.value='no';train.value='no';submit();
     assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Valladolid/);assert.match(get('now').textContent,/09:00/);
+    get('morning-routine').click();assert.equal(get('dialog-title').textContent,'Rutina de mañana');
+    const routineNodes=e=>[e,...e.children.flatMap(routineNodes)];
+    const bathroom=routineNodes(get('fields')).find(e=>e.className==='row'&&e.children.some(x=>x.textContent==='Ir al baño'));
+    assert.ok(bathroom);routineNodes(bathroom).find(x=>x.textContent==='Hecho').click();
+    assert.ok(data().history.some(h=>h.routineKey==='am-bathroom'&&h.status==='done'));
+    get('dialog-actions').children.find(e=>e.textContent==='Configurar frecuencia').click();
+    const [routineLocation,step,frequency]=fields();routineLocation.value='valladolid';step.value='am-serum';step.onchange();frequency.value='3';submit();assert.equal(data().preferences.personalRoutines.valladolid['am-serum'],3);get('close').click();
     get('add').click();const [name,start,end]=fields();name.value='Cita';start.value='11:00';end.value='11:30';submit();
     assert.ok(data().tasks.some(t=>t.name==='Cita'&&t.fixedStart));
     assert.equal(get('dialog').open,false,get('notice').textContent);

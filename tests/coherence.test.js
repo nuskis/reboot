@@ -15,7 +15,7 @@ test('ducha matinal seguida de arreglarse, también en día de trabajo',()=>{
  for(const work of [false,true]){
   const s=setup(at(9),'mataro',work,false),sh=entry(s,'shower',at(9)),care=entry(s,'care',at(9));
   assert.ok(sh&&care);assert.ok(sh.end<=care.start&&care.end<=at(13));
-  assert.equal(care.seconds,(work?15:20)*60);
+  assert.ok(care.seconds>=5*60&&care.seconds<=30*60);
  }
 });
 test('ducha tras entrenamiento, no por la noche por el mero hecho de declarar entreno',()=>{

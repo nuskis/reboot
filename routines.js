@@ -1,0 +1,126 @@
+// Approved routine steps. A block is a planning container, not a bulk completion.
+// A linked step uses its original catalogue identity; all other steps have their
+// own history keys and opt-in frequencies. No product or treatment is inferred.
+const step=(id,name,group,anchor,minutes,options={})=>({id,name,group,anchor,minutes,frequency:1,...options});
+export const ROUTINE_STEPS=[
+ step('am-bathroom','Ir al baño','wake','morning-wash',2,{essential:true}),
+ step('am-water','Beber un vaso de agua','wake','morning-wash',1,{essential:true}),
+ step('am-blinds','Abrir persianas','wake','morning-wash',1,{home:true}),
+ step('am-air','Ventilar la habitación','wake',null,5,{link:'air',home:true}),
+ step('am-face','Lavarse la cara','wake','morning-wash',1,{essential:true}),
+ step('am-teeth','Cepillarse los dientes','wake','morning-wash',2,{essential:true}),
+ step('am-brush','Cepillarse el pelo','wake','morning-wash',1,{essential:true}),
+ step('am-bed','Hacer la cama','wake',null,5,{link:'bed',home:true}),
+ step('am-coffee-prepare','Preparar café','wake','coffee',3,{essential:true}),
+ step('am-coffee-enjoy','Disfrutar del café','wake','coffee',8,{essential:true,after:'am-coffee-prepare'}),
+ step('am-agenda','Revisar la agenda','wake','morning-wash',2),
+ step('am-pets','Atender a los animales','wake',null,5,{link:'pet-dry',pets:true,home:true}),
+ step('am-messages','Revisar mensajes y notificaciones','wake','morning-wash',2),
+ step('am-shower','Ducharse','dress',null,15,{link:'shower'}),
+ step('am-deodorant','Aplicar desodorante','dress','care',1,{essential:true}),
+ step('am-moisturizer','Aplicar crema hidratante facial','dress','care',2,{product:true}),
+ step('am-sunscreen','Aplicar protector solar','dress','care',2,{product:true,frequency:0}),
+ step('am-lip','Aplicar bálsamo labial','dress','care',1,{product:true,frequency:0}),
+ step('am-hair','Peinarse','dress','care',3,{essential:true}),
+ step('am-outfit','Elegir conjunto de ropa','dress','care',3),
+ step('am-dress','Vestirse','dress','care',4,{essential:true,after:'am-outfit'}),
+ step('am-makeup','Maquillarse','dress','care',8,{product:true,frequency:0}),
+ step('am-perfume','Ponerse perfume','dress','care',1,{product:true,frequency:0}),
+ step('am-serum','Aplicar sérum facial','dress','care',1,{product:true,frequency:0}),
+ step('am-eyes','Aplicar contorno de ojos','dress','care',1,{product:true,frequency:0}),
+ step('am-body','Aplicar crema corporal','dress','care',3,{product:true,frequency:0,body:true}),
+ step('am-hair-products','Aplicar productos capilares','dress','care',2,{product:true,frequency:0}),
+ step('am-accessories','Elegir joyas y accesorios','dress','care',2,{frequency:0}),
+ step('am-piercings','Cuidar piercings','dress','care',2,{frequency:0}),
+ step('pm-blinds','Bajar persianas','close','nightcare',1,{home:true}),
+ step('pm-bedroom','Preparar el dormitorio','close','nightcare',2,{home:true}),
+ step('pm-pets','Atender a los animales','close',null,5,{link:'pet-wet-night',pets:true,home:true}),
+ step('pm-agenda','Revisar la agenda de mañana','close','nightcare',2),
+ step('pm-messages','Revisar mensajes pendientes','close','nightcare',2),
+ step('pm-finance','Revisar cuentas y movimientos bancarios','close',null,5,{link:'finance-movements'}),
+ step('pm-light','Reducir la iluminación','close','nightcare',1),
+ step('pm-pajamas','Ponerse el pijama','close','nightcare',2,{essential:true}),
+ step('pm-bathroom','Ir al baño','close','nightcare',1,{essential:true}),
+ step('pm-dnd','Activar el modo no molestar del móvil','close','nightcare',1),
+ step('pm-water','Preparar un vaso de agua para la noche','close','nightcare',1),
+ step('pm-makeup','Desmaquillarse','night','nightcare',2,{product:true,frequency:0,makeup:true}),
+ step('pm-face','Limpiar el rostro','night','nightcare',2,{essential:true,after:'pm-makeup'}),
+ step('pm-serum','Aplicar sérum facial','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-eyes','Aplicar contorno de ojos','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-moisturizer','Aplicar crema hidratante facial','night','nightcare',2,{product:true}),
+ step('pm-lip','Aplicar bálsamo labial','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-teeth','Cepillarse los dientes','night','nightcare',2,{essential:true}),
+ step('pm-brush','Cepillarse y desenredarse el pelo','night','nightcare',2,{essential:true}),
+ step('pm-body','Aplicar crema corporal','night','nightcare',3,{product:true,frequency:0,body:true}),
+ step('pm-hands','Aplicar crema de manos','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-feet','Aplicar crema de pies','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-piercings','Cuidar piercings','night','nightcare',2,{frequency:0}),
+ step('pm-shower','Ducharse si es necesario','night','nightcare',10,{frequency:0}),
+ step('pm-accessories','Retirar joyas y accesorios','night','nightcare',1,{frequency:0}),
+ step('pm-hair','Recogerse el pelo para dormir','night','nightcare',1)
+];
+// The derived close-window action is not counted among the 55 selected steps.
+export const WINDOW_CLOSE=step('am-close-window','Cerrar ventanas','wake',null,1,{link:'close-window',home:true,derived:true});
+const order=['am-bathroom','am-water','am-blinds','am-air','am-close-window','am-face','am-teeth','am-brush','am-bed','am-coffee-prepare','am-coffee-enjoy','am-agenda','am-pets','am-messages','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-outfit','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-makeup','pm-shower','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
+export const ALL_ROUTINE_STEPS=[...ROUTINE_STEPS,WINDOW_CLOSE].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+export const stepDefinition=id=>ALL_ROUTINE_STEPS.find(x=>x.id===id);
+export const anchorKey=k=>k==='gym-late-care'?'care':k;
+export const isRoutineAnchor=k=>['morning-wash','coffee','care','nightcare'].includes(anchorKey(k));
+const dateOf=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const minute=at=>new Date(at).getHours()*60+new Date(at).getMinutes();
+const stamp=(at,min)=>new Date(at).setHours(0,min,0,0);
+const done=(s,k,date)=>s.history.some(h=>h.catalogKey===k&&h.status==='done'&&dateOf(h.at)===date);
+export const routineConfig=(s,d,location)=>s.preferences?.personalRoutines?.[location]?.[d.id]??d.frequency;
+export function linkedKeys(d,location){
+ if(d.link==='shower')return ['shower','gym-late-shower','pole-before-shower'];
+ if(d.link==='pet-dry')return ['pet-dry','pet-water','pet-litter'].map(k=>k+':'+location);
+ if(d.link==='pet-wet-night')return [d.link+':'+location];
+ return d.link?[d.link==='finance-movements'?d.link:d.link+':'+location]:[];
+}
+const records=(s,d,date)=>s.history.filter(h=>h.routineKey===d.id&&h.routineDate===date);
+export function routineStepState(s,d,now,{reduced=false}={}){
+ const date=dateOf(now),c=s.contexts?.[date],loc=c?.location, cfg=routineConfig(s,d,loc);
+ const pole=s.tasks.some(t=>t.sport==='pole'&&t.date===date&&t.fixedEnd>now);
+ const applicable=!!c&&(!d.home||['valladolid','mataro'].includes(loc))&&(!d.pets||s.preferences?.resources?.[loc]?.pets===true)&&(!d.body||!pole);
+ if(d.link){
+   const keys=linkedKeys(d,loc), tasks=s.tasks.filter(t=>keys.includes(t.catalogKey)&&t.date<=date);
+   const completed=keys.filter(k=>done(s,k,date));
+   const omitted=s.history.some(h=>keys.includes(h.catalogKey)&&h.status==='cancelled'&&dateOf(h.at)===date);
+   const deferred=tasks.length>0&&tasks.every(t=>t.deferred&&t.ready>now);
+   return {...d,applicable:applicable&&cfg!==-1,cfg,keys,tasks,status:completed.length&&(!tasks.length||d.link==='shower')?'done':deferred?'deferred':tasks.length?'pending':omitted?'omitted':'not-scheduled',ready:deferred?Math.min(...tasks.map(t=>t.ready)):now,automatic:tasks.length>0&&cfg>0,seconds:tasks.reduce((n,t)=>n+t.seconds,0)};
+ }
+ const h=records(s,d,date).at(-1), last=s.history.findLast(h=>h.routineKey===d.id&&h.status==='done'&&h.routineDate!==date);
+ const days=last?Math.round((stamp(now,0)-stamp(last.at,0))/86400000):Infinity;
+ const due=cfg>0&&days>=cfg;
+ const actualMakeup=records(s,stepDefinition('am-makeup'),date).some(h=>h.status==='done');
+ const actualAccessories=records(s,stepDefinition('am-accessories'),date).some(h=>h.status==='done');
+ const alreadyShower=['shower','gym-late-shower','pole-before-shower'].some(k=>done(s,k,date));
+ const needed=(d.makeup&&actualMakeup)||(d.id==='pm-accessories'&&actualAccessories);
+ let automatic=applicable&&cfg>=0&&(due||needed)&&(!d.product||loc!=='other'||s.preferences?.personalRoutines?.[loc]?.[d.id]>0||needed);
+ if(d.id==='pm-shower')automatic=automatic&&!alreadyShower; // a second shower is always a conscious optional choice
+ if(d.id==='pm-body'&&done(s,'pole-after-care',date))automatic=false;
+ if(reduced&&!d.essential&&!needed)automatic=false;
+ const energy=s.preferences?.energy?.[date];
+ const learned=s.history.filter(h=>h.routineKey===d.id&&h.status==='done'&&h.seconds>0&&h.location===loc).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
+ let seconds=learned.length>=3?Math.max(30,Math.round(learned[Math.floor(learned.length/2)])):d.minutes*60;
+ if(d.id==='am-coffee-enjoy'&&(energy==='low'||reduced||c?.work))seconds=Math.min(seconds,5*60);
+ const status=h?.status==='done'?'done':h?.status==='cancelled'?'omitted':['deferred','partial'].includes(h?.status)&&h.ready>now?'deferred':'pending';
+ const partialSeconds=records(s,d,date).filter(h=>h.status==='partial').reduce((n,h)=>n+(h.seconds||0),0);
+ seconds=Math.max(30,seconds-partialSeconds);
+ return {...d,applicable:applicable&&cfg!==-1,cfg,automatic:automatic&&cfg!==-1,status,ready:h?.ready??now,seconds,partialSeconds};
+}
+export function routineReduced(s,anchor,now){
+ const date=dateOf(now),c=s.contexts?.[date],energy=s.preferences?.energy?.[date];
+ const next=s.tasks.filter(t=>t.fixedStart!=null&&t.fixedEnd>now&&t.date===date).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
+ return energy==='low'||anchor==='morning-wash'&&(c?.train||c?.work)||anchor==='care'&&minute(now)>720||anchor==='nightcare'&&(minute(now)>=1320||minute(now)>=1275&&s.tasks.some(t=>t.catalogKey==='dinner'&&t.date===date))||next&&next.fixedStart-now<20*60000;
+}
+export function blockSteps(s,key,now){
+ const a=anchorKey(key), reduced=!!routineReduced(s,a,now);
+ return ALL_ROUTINE_STEPS.filter(d=>d.anchor===a).map(d=>routineStepState(s,d,now,{reduced}));
+}
+export function blockSeconds(s,key,now){
+ return blockSteps(s,key,now).filter(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status)).reduce((n,d)=>n+d.seconds,0);
+}
+export function routineGroups(s,now){
+ return ['wake','dress','close','night'].map(group=>({group,steps:ALL_ROUTINE_STEPS.filter(d=>d.group===group).map(d=>routineStepState(s,d,now,{reduced:d.anchor?!!routineReduced(s,d.anchor,now):false}))}));
+}

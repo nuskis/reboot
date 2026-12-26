@@ -1,4 +1,4 @@
-# Reboot 0.3.9
+# Reboot 0.3.10
 Asistente personal de vida. Aplicación estática propia, sin dependencias, servicios de pago ni datos de otra aplicación.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1; no se envían a ningún servidor. Si borras datos del navegador, se pierden; sin sincronización todavía.
@@ -7,7 +7,7 @@ Node 20+: `npm test`. No requiere instalación.
 ## Publicar
 Repositorio GitHub independiente nuskis/reboot, rama main. GitHub Pages: Settings → Pages → Deploy from a branch → main / (root). Solo código genérico, ninguna información privada. Solo se consultan requisitos y reglas de negocio de la web anterior como referencia crítica; no se reutiliza código ni datos.
 ## Estructura
-index.html y style.css: interfaz; app.js: interacción; core.js: lógica pura y persistencia; catalog.js: catálogo y ubicaciones; planner.js: motor de previsión determinista; tests/: pruebas. Consultar DECISIONES.md y ESTADO.md antes de ampliar alcance.
+index.html y style.css: interfaz; app.js: interacción; core.js: lógica pura y persistencia; catalog.js: catálogo y ubicaciones; planner.js: motor de previsión determinista; routines.js: pasos, frecuencias y duración de rutinas; tests/: pruebas. Consultar DECISIONES.md y ESTADO.md antes de ampliar alcance.
 
 ## Contexto diario
 Al abrir un nuevo día, responde ubicación, trabajo y entrenamiento; puedes modificar las respuestas desde «Editar día». El catálogo genérico crea automáticamente propuestas que cumplen el contexto, sin duplicarlas. Las tareas domésticas de cada vivienda mantienen identificadores, frecuencia e historial propios; fuera de ambas no aparecen entre propuestas. Las tareas incompatibles se reevaluarán cuando vuelva a corresponder; las decisiones explícitas y los avances se conservan. Las actividades manuales existentes conservan su ubicación. Los registros antiguos no se reasignan a una vivienda sin evidencia. Las duraciones y frecuencias iniciales son orientativas: no se genera una agenda rígida ni se impone el cumplimiento de todas las actividades.
@@ -47,3 +47,7 @@ En Preferencias → Disponibilidad de actividades puedes confirmar responsabilid
 ### Planificación inteligente (0.3.9)
 Se eliminan los máximos de dos aficiones y minutos de objetivos al día. Reboot propone actividades concretas en los huecos viables, combina prioridad, duración útil, energía, variedad, esfuerzo acumulado y recursos. Las sesiones largas no se trocean; una sesión flexible automática más corta puede contar como completa, sin generar deuda de minutos. Lectura y música pueden repetirse con separación orientativa de 90 min una vez completadas, sin reintroducir una actividad omitida o excluida. «Otra propuesta · omitir hoy» busca otra opción; «Descansar» permite elegir una pausa voluntaria. Las pausas laborales y el sueño permanecen protegidos; si no cabe todo el trabajo previsto, se informa.
 Las fases de colada compatibles se reservan provisionalmente en la previsión. No se pueden iniciar antes de que exista la fase real y venza su tiempo de espera. Tender aparece tras cada lavado viable; recoger se sitúa tras el secado previsto (24 h de referencia). La vista de mañana no presume que se haya completado una tarea de hoy; se actualiza al confirmarla. Los nodos provisionales no modifican historial ni estado persistente. El plan puede tener algún hueco legítimo (compromiso próximo, falta de recursos, ventanas cerradas o descanso recomendado); no se inventan actividades para rellenarlo.
+
+
+### Rutinas personales
+Desde la pantalla principal, «Rutina de mañana» y «Rutina de noche» abren sus grupos desplegables. Los 55 pasos elegidos tienen seguimiento individual (hecho, omitir, aplazar y cronómetro cuando encajan). Café es un bloque independiente; la ventilación activa el cierre de ventanas por vivienda y las tareas vinculadas reutilizan el catálogo existente. Preferencias → Frecuencia de rutinas permite configurar cada paso por ubicación (diaria, intervalos, según necesidad/manual o desactivada). El plan muestra una duración orientativa del bloque y recalcula con registros reales. Las rutinas reducidas no convierten los pasos opcionales en deuda, y se puede adelantar el cierre por la tarde-noche. El cuidado tras el gimnasio sigue a la ducha y el desayuno completo; pole protege sus propios compromisos y cuidados. La vista de mañana muestra pasos previstos desplegables; no registra realizaciones.

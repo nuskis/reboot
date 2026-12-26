@@ -175,7 +175,7 @@ for(const [key,name,minutes,interval,effort,locations,resource,explore] of [
  ['secondhand','Visitar tiendas de segunda mano',45,14,1,HOMES,null,true],
  ['gastronomy','Explorar gastronomía local',60,14,1,null,null,true]
 ])add(key,name,minutes,interval,'personal',key==='secondhand'?[600,1200]:['nature','urban','photo'].includes(key)?[540,1140]:[600,1260],effort,{hobby:true,locations,resource,explore});
-Object.assign(CATALOG.find(d=>d.key==='series'),{divisible:false,resource:'screen'});
+Object.assign(CATALOG.find(d=>d.key==='series'),{divisible:false,resource:'screen',nightAllowed:true});
 Object.assign(CATALOG.find(d=>d.key==='games'),{minutes:45,divisible:false,resource:'screen'});
 for(const key of ['puzzle','miniatures'])Object.assign(CATALOG.find(d=>d.key===key),{minutes:45,divisible:false});
 for(const key of ['music','reading','series'])CATALOG.find(d=>d.key===key).portable=true;
@@ -207,6 +207,12 @@ export function resourceAvailable(s,d,location){
 }
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
 for(const key of ['reading','music'])CATALOG.find(d=>d.key===key).repeatGap=90;
+// Routine blocks retain original keys for old history and active tasks.
+for(const [key,name] of [['morning-wash','Rutina de mañana · higiene básica'],['care','Rutina de mañana · cuidado personal'],['nightcare','Rutina de noche · cierre y autocuidado']]){const d=CATALOG.find(d=>d.key===key);d.routineBlock=true;d.name=name;}
+CATALOG.push({key:'coffee',name:'Ritual del café',minutes:11,interval:1,priority:'basic',effort:0,divisible:false,nightAllowed:false,hours:[360,780],dailyOnly:true,routineBlock:true});
+for(const location of HOMES)CATALOG.push({key:'close-window:'+location,name:'Cerrar ventanas',minutes:1,interval:1,priority:'dependency',effort:0,divisible:false,nightAllowed:true,location,hours:[360,1440],after:'air:'+location,gap:0,dependent:true});
+Object.assign(CATALOG.find(d=>d.key==='finance-movements'),{hours:[1080,1320],nightAllowed:true});
+for(const k of ['body-care','face-care','piercing-care']){const d=CATALOG.find(x=>x.key===k);if(d){d.onDemand=true;d.superseded=true;}}
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));
 export const definition=key=>definitions.get(key);
 // Lifecycle is separate from the scheduling priority: a useful habit is not a debt.

@@ -6,3 +6,5 @@
 
 #fields .row .meta{white-space:normal;text-align:right}#fields h2{margin:12px 0 0}#fields details{margin:8px 0}#fields p{margin:4px 0;line-height:1.45}dialog{max-height:90dvh;overflow-y:auto}
 #dialog-error:empty{display:none}#dialog-error{margin:0}
+
+.routine-access{display:flex;gap:.5rem}.routine-access button{flex:1}.routine-row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}.routine-row .mini-actions{width:100%;display:flex;gap:.35rem;flex-wrap:wrap}.routine-row .mini-actions .row{width:100%}.routine-row .meta{white-space:normal}#fields details{margin:.5rem 0}#fields details summary{cursor:pointer}

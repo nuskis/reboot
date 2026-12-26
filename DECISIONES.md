@@ -140,3 +140,26 @@ Referencia crítica: catálogo y reglas funcionales vigentes de Mi aventura diar
 9. D: propuestas concretas hasta hora recomendada de acostarse, especialmente ocio tranquilo por la noche. Respetar cuidado nocturno, comidas, compromisos y sueño; ofrecer acostarse antes. Lectura y música pueden volver a proponerse tras una sesión real o prevista y un intervalo orientativo de 90 min, sin repetición por omisión ni obligación diaria.
 
 Parámetros técnicos: los nodos de previsión tienen identificadores no persistentes y etiquetas «provisional», no son accionables antes de su fase real. Los márgenes laborales se calculan con compromisos y pausas, se avisa si no cabe toda la duración prevista. No imponer ocio incompatible ni llenar huecos menores que una duración útil. El equilibrio es heurístico, no optimización exhaustiva. La planificación sigue limitada a hoy/mañana y sin inferir tareas de viaje, existencias o ubicación. Se mantienen los límites domésticos de seguridad y carga por vivienda de versiones anteriores.
+
+## 0.3.10 — rutinas personales (doce decisiones aprobadas)
+1. D: base estable de mañana y noche, flexible y reducida cuando haga falta; no deuda de hábitos.
+2. D: con gimnasio, aseo básico, café, desayuno ligero, responsabilidades urgentes y preparación antes; ducha, desayuno completo y cuidado tras volver. Sin gimnasio, rutina matinal completa según tiempo.
+3. D: café independiente, preparación y disfrute; duración adaptativa, posibilidad de acompañarlo de música, lectura o agenda sin imponer contenido.
+4. D: cuidados diferenciados de mañana y noche con los productos elegidos; no inventar tratamientos ni necesidades.
+5. D: pequeñas acciones domésticas integradas en la rutina, limpieza general por separado. Cerrar ventanas solo después de ventilar.
+6. D: cierre adaptado a la recomendación de dormir, reducible y adelantable voluntariamente; después, aficiones tranquilas o acostarse.
+7. D: cuidados periódicos cortos dentro del bloque si toca y cabe; actividades largas ya existentes independientes, sin sobrecarga.
+8. A: por la noche revisar la agenda de mañana; no inventar otros preparativos. Los preparativos expresos y las reglas generales previamente aprobadas se conservan.
+9. D: base personal en cualquier lugar; pasos de vivienda y animales solo por ubicación y responsabilidad declarada.
+10. D: bloques desplegables, seguimiento individual, empezar/terminar, hecho, omitir, aplazar; aprender de duraciones reales. Sin dar por hechos los pasos por una previsión.
+11. D: catálogo inicial de pasos seleccionado explícitamente; frecuencia configurable por ubicación, reaprovechar claves/historial y aprendizaje existente.
+12. D: tras el autocuidado nocturno preferir lectura y ofrecer otras aficiones tranquilas compatibles; acostarse disponible sin deuda de ocio.
+
+Selección exacta (55 pasos; el cierre de ventanas es una dependencia adicional):
+- Despertar (13): Ir al baño, Beber un vaso de agua, Abrir persianas, Ventilar la habitación, Lavarse la cara, Cepillarse los dientes, Cepillarse el pelo, Hacer la cama, Preparar café, Disfrutar del café, Revisar la agenda, Atender a los animales, Revisar mensajes y notificaciones.
+- Cuidado matinal (16): Ducharse, Aplicar desodorante, Aplicar crema hidratante facial, Aplicar protector solar, Aplicar bálsamo labial, Peinarse, Elegir conjunto de ropa, Vestirse, Maquillarse, Ponerse perfume, Aplicar sérum facial, Aplicar contorno de ojos, Aplicar crema corporal, Aplicar productos capilares, Elegir joyas y accesorios, Cuidar piercings.
+- Cierre (11): Bajar persianas, Preparar el dormitorio, Atender a los animales, Revisar la agenda de mañana, Revisar mensajes pendientes, Revisar cuentas y movimientos bancarios, Reducir la iluminación, Ponerse el pijama, Ir al baño, Activar el modo no molestar del móvil, Preparar un vaso de agua para la noche.
+- Cuidado nocturno (15): Desmaquillarse, Limpiar el rostro, Aplicar sérum facial, Aplicar contorno de ojos, Aplicar crema hidratante facial, Aplicar bálsamo labial, Cepillarse los dientes, Cepillarse y desenredarse el pelo, Aplicar crema corporal, Aplicar crema de manos, Aplicar crema de pies, Cuidar piercings, Ducharse si es necesario, Retirar joyas y accesorios, Recogerse el pelo para dormir.
+- Excluidos de las rutinas: recoger objetos fuera de su sitio (5 min), registrar gastos del día, hilo dental/cepillos interdentales, productos capilares nocturnos, aceite de cutículas. Las acciones independientes preexistentes y su historial no se borran.
+
+Parámetros iniciales técnicos: duraciones orientativas por paso, mediana tras tres mediciones comparables en la ubicación; frecuencia diaria para base, opcional/según necesidad para productos y cuidados variables, modificable en Preferencias. Maquillaje y accesorios registrados activan su retirada; crema corporal no antes de pole. El aplazamiento individual de referencia es 15 min, solo del día; los avances registrados se conservan, no se convierten en deuda. El bloque resuelto tiene registro técnico sin imputar duración o completar todos los pasos. Se mantienen los identificadores antiguos de ducha, cama, ventilación, animales y revisión financiera. La previsión no muta estado.

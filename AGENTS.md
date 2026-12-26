@@ -2,6 +2,7 @@
 - Proyecto nuevo e independiente. Desde 0.3.3 se permite consultar selectivamente requisitos y reglas de negocio documentados de Mi aventura diaria como referencia crítica; no copiar código, arquitectura, algoritmos, dependencias, credenciales ni datos de esa aplicación; no modificarla ni eliminarla sin autorización expresa.
 - Aplicar únicamente decisiones aprobadas en DECISIONES.md. Una funcionalidad o bloque coherente cada vez. Preguntar solo por decisiones importantes, bloqueos o acciones irreversibles.
 - Minimizar créditos: consultar solo archivos necesarios, agrupar cambios, no repetir análisis ni pruebas, evitar dependencias y servicios de pago. Preferir reglas deterministas. Avisar antes de tareas especialmente costosas.
+- Aprovechar al máximo cada publicación: agrupar las correcciones y mejoras aprobadas que sean compatibles, compartir diagnóstico y pruebas de regresión, y publicar una sola versión por lote cuando sea viable. No acumular cambios urgentes ni mezclar bloques incompatibles; no ampliar el alcance sin aprobación.
 - Diseño móvil, intuitivo, minimalista, azul; no saturar la pantalla.
 - Proteger datos y preservar versiones, no publicar información personal ni credenciales. Mantener almacenamiento independiente.
 - Ejecutar pruebas relevantes y publicar cambios aprobados cuando sea posible; verificar publicación antes de afirmarla.
@@ -31,3 +32,5 @@
 - Los pasos de rutina que aparecen como actividad actual deben ofrecer los mismos controles directos que las demás actividades, con registro individual y sin completar el bloque.
 
 - El baño de mañana tiene fase propia y es requisito del café automático. Probar huecos cortos, aplazamiento, aprendizaje, previsión y adelanto voluntario; no confundir prioridad con dependencia.
+
+- Sincronización optativa: proyecto Supabase independiente, RLS por cuenta, solo clave publicable en cliente. Conservar almacenamiento original, copias previas y revisión condicional; no aplicar una resolución de conflicto obsoleta ni combinar IDs divergentes. No publicar datos o credenciales; probar dos dispositivos, desconexión y aislamiento antes de cambiar el protocolo.

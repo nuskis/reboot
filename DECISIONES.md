@@ -178,3 +178,8 @@ El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, m
 - Persianas, apertura de ventanas si es viable y baño son el orden de referencia al despertar. La visita al baño tiene fase propia de dos minutos iniciales (duración adaptable), independiente del resto del aseo; el orden aprendido de agua, cara y pelo no modifica esa prioridad.
 - Mientras el baño aplicable siga pendiente o aplazado, el planificador no propone preparar/disfrutar café ni adelanta el resto del aseo. Una omisión o configuración explícita se respeta; los registros retrospectivos fieles a lo realizado no se bloquean. La previsión reconoce la finalización provisional de ese paso sin guardar historial ficticio.
 - En la rutina y menú de la tarjeta se permite empezar el baño voluntariamente, incluso antes de las persianas, sin marcar otros pasos como hechos. No se solapa con una actividad en curso, compromiso fijo ni descanso.
+
+## 0.3.14 — sincronización entre dispositivos
+- Aprobado: proyecto Supabase independiente gratuito, sin modificar Mi aventura diaria; identificación segura una vez por dispositivo, sincronizar estado completo incluido temporizador, historial, aprendizaje, preferencias y planificación; preservar funcionamiento local, datos y copias.
+- Decisión técnica: correo y contraseña, RLS por propietario, revisión optimista, sincronización tras cambios y al recuperar foco/conexión, revisión periódica mientras la página está abierta. Con divergencia real se solicita elegir versión y se guardan ambas copias; no se fusionan automáticamente identificadores numéricos independientes ni se aplica una elección obsoleta.
+- Agrupar cambios aprobados compatibles en una publicación, compartir diagnóstico y pruebas, sin sumar alcance.

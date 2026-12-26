@@ -1,7 +1,9 @@
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.3.13';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.13';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.13';
+import {mountCloud} from './sync-ui.js?v=0.3.14';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.3.14';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.14';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.14';
 const $=id=>document.getElementById(id);
+let cloud=null;
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
@@ -18,12 +20,12 @@ function run(action,data={}){
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     const next=change(latest,action,data);write(localStorage,next);state=next;menuOpen=false;$('dialog-error').textContent='';
     $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
-    render();return true;
+    render();cloud?.queue();return true;
   }catch(e){$('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;}
 }
 function sync(){
   if(blocked)return;
-  try{const current=read(localStorage),next=refresh(current);if(next!==current)write(localStorage,next);state=next}
+  try{const current=read(localStorage),next=refresh(current);if(next!==current){write(localStorage,next);cloud?.queue()}state=next}
   catch{blocked=true;$('notice').textContent='No se pueden guardar los datos. No se sobrescribirán.'}
 }
 function item(name,meta,tag='div'){const li=document.createElement(tag);li.className='row';const a=document.createElement('span');a.textContent=name;const b=document.createElement('span');b.className='meta';b.textContent=meta;li.append(a,b);return li}
@@ -301,5 +303,7 @@ $('morning-routine').onclick=()=>open('personalRoutine',{period:'morning'});$('n
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{sync();menuOpen=false;if($('dialog').open)$('dialog').close();render()}catch{}}});
 let lastMinute='',lastDay=day();
 function promptDay(){if(!blocked&&!context(state)&&!$('dialog').open)open('context')}
-function tick(){timer();const now=Date.now();$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;render()}}
+function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;render()}}
 sync();render();promptDay();setInterval(tick,1000);
+cloud=mountCloud({storage:localStorage,blocked:()=>blocked,onState:()=>{state=read(localStorage);menuOpen=false;if($('dialog').open)$('dialog').close();render();promptDay()}});
+

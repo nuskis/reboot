@@ -8,3 +8,9 @@
 #dialog-error:empty{display:none}#dialog-error{margin:0}
 
 .routine-access{display:flex;gap:.5rem}.routine-access button{flex:1}.routine-row{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem}.routine-row .mini-actions{width:100%;display:flex;gap:.35rem;flex-wrap:wrap}.routine-row .mini-actions .row{width:100%}.routine-row .meta{white-space:normal}#fields details{margin:.5rem 0}#fields details summary{cursor:pointer}
+#cloud-panel { margin-top: 1rem; }
+#cloud-panel form { display: grid; gap: .75rem; }
+#cloud-panel label { display: grid; gap: .3rem; }
+#cloud-panel [hidden] { display: none; }
+#cloud-panel .quick-actions { flex-wrap: wrap; }
+#cloud-status { font-weight: normal; color: var(--muted, #a5b4c8); }

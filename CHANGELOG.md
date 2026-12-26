@@ -1,4 +1,8 @@
 # Cambios
+## 0.3.14 — sincronización
+- Cuenta privada, estado compartido mediante Supabase independiente, tiempos de inicio preservados y sincronización automática.
+- Copias locales, reintento tras desconexión, revisión condicional y resolución explícita de conflictos. Se conserva modo local sin cuenta.
+- Agrupar cambios aprobados compatibles; no se altera el planificador ni Mi aventura diaria.
 ## 0.3.13 — baño antes del café
 - Corregido el fallo por hueco corto: fase independiente para ir al baño y dependencia efectiva del café, incluso después de recalcular o aprender duraciones.
 - Adelanto voluntario desde el menú y rutina, sin completar otros pasos; datos y catálogo conservados.

@@ -22,7 +22,7 @@ try {
  const errors=[];for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message));
  const state=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
  const awaitState=(p,fn)=>p.waitForFunction(fn,{},{timeout:20000});
- const signed=p=>p.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Sincronizado',{}, {timeout:30000});
+ const signed=async p=>{try{await p.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Sincronizado',{}, {timeout:30000})}catch(e){console.log('Estado de sincronización:',await p.locator('#cloud-status').innerText(),await p.locator('#dialog-error').innerText());throw e}};
  const openCloud=async p=>{
   const dlg=p.locator('#dialog');
   if(await dlg.isVisible())await dlg.getByRole('button',{name:'Conectar dispositivos',exact:true}).click();
@@ -73,5 +73,6 @@ try {
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, offline, preferencias concurrentes y recarga.');
+ for(const p of [a,b]){if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();await p.locator('#cloud-logout').click();await p.waitForFunction(()=>!localStorage.getItem('reboot:session:v1'));}
  await Promise.all([mobile.close(),desktop.close()]);
 } finally {await browser.close();}

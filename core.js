@@ -335,7 +335,9 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(!['auto','low','normal','high'].includes(data.energy))throw Error('Energía no válida.');
     s.preferences??={};s.preferences.sleep??={};s.preferences.energy??={};
     for(const k of ['work','free','today']){const key=k==='today'?day(now):k;if(data[k]!=null)s.preferences.sleep[key]=data[k];else delete s.preferences.sleep[key];}
-    s.preferences.energy[day(now)]=data.energy;
+    // Do not introduce an explicit preference for an untouched automatic default.
+    // Otherwise an unrelated wake-time edit clashes with an offline energy edit.
+    if(data.energy!=='auto'||Object.hasOwn(s.preferences.energy,day(now)))s.preferences.energy[day(now)]=data.energy;
     if(Object.hasOwn(data,'wake')||Object.hasOwn(data,'wakeTomorrow')){
       s.preferences.wake??={};
       for(const [input,key] of [['wake','default'],['wakeTomorrow',day(now,1)]])if(Object.hasOwn(data,input)){if(data[input]!=null&&!valid(data[input]))throw Error('Hora de despertar no válida.');if(data[input]==null)delete s.preferences.wake[key];else s.preferences.wake[key]=data[input];}

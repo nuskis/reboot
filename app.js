@@ -113,12 +113,12 @@ function render(){
   for(const id of ['add','record','settings','end-day','prepare-tomorrow'])$(id).disabled=blocked;
 }
 function field(name,type,value='',max){
-  const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type=type;input.value=value;input.required=true;
+  const label=document.createElement('label');label.textContent=name;const input=document.createElement('input');input.type=type;input.value=value;input.required=true;input.setAttribute('aria-label',name);
   if(type==='number'){input.min='1';input.max=String(max);input.step='1'}else if(type==='text')input.maxLength=120;
   label.append(input);$('fields').append(label);return input;
 }
 function selectField(name,options,value=''){
-  const label=document.createElement('label');label.textContent=name;const input=document.createElement('select');input.required=true;
+  const label=document.createElement('label');label.textContent=name;const input=document.createElement('select');input.required=true;input.setAttribute('aria-label',name);
   for(const [key,text] of options){const option=document.createElement('option');option.value=key;option.textContent=text;input.append(option)}
   input.value=value;label.append(input);$('fields').append(label);return input;
 }

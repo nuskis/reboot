@@ -1,3 +1,4 @@
+import {mergeConcurrent} from "../sync-merge.js";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial,change,day,elapsed,schedule,read,write,refresh} from '../core.js';
@@ -152,4 +153,12 @@ test('registro de trabajo exige minutos reales y no usa tiempo estimado',()=>{
  assert.throws(()=>change(s,'record',{key:'work'},at),/minutos reales/);
  const n=change(s,'record',{key:'work',minutes:17},at);
  assert.equal(n.history.findLast(h=>h.catalogKey==='work').seconds,1020);
+});
+
+test('editar hora de despertar con energía automática intacta no colisiona con energía offline',()=>{
+ const base=context(),defaults={work:null,free:null,today:null,workMinutes:null,wakeTomorrow:null,sleepMinutes:null};
+ const local=change(base,'preferences',{...defaults,energy:'low',wake:null},at);
+ const remote=change(base,'preferences',{...defaults,energy:'auto',wake:420},at);
+ const merged=mergeConcurrent(base,local,remote);
+ assert.ok(merged);assert.equal(merged.preferences.energy[day(at)],'low');assert.equal(merged.preferences.wake.default,420);
 });

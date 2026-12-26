@@ -4,9 +4,10 @@ const browser=await chromium.launch();
 const url=process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/';
 const date='2026-12-26';
 const errors=[];
+let p;
 try {
  const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Europe/Madrid'});
- const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+ p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
  await p.clock.install({time:new Date(date+'T08:21:00+01:00')});
  await p.goto(url);
  const click=async (name,scope=p)=>scope.getByRole('button',{name,exact:true}).click();
@@ -64,4 +65,4 @@ try {
  assert.equal(new Set(done.map(h=>h.routineKey)).size,done.length);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
-} finally {await browser.close();}
+} catch(e){if(p)console.log('UI diagnóstico:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;} finally {await browser.close();}

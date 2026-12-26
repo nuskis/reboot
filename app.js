@@ -8,8 +8,8 @@ import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from '.
 import {mountNavigation} from './navigation.js?v=0.6.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
-let goalsUI=null;
-const nav=mountNavigation($,view=>{if(goalsUI){goalsUI.render(true);if(view==='today')promptDay();}});
+let goalsUI=null,pendingDayPrompt=false;
+const nav=mountNavigation($,view=>{if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();}});
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
@@ -384,7 +384,7 @@ $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':
 $('add-task').onclick=()=>open('addTask');$('add-trip').onclick=()=>open('plan',{defaultType:'travel'});$('night-prompt').onclick=()=>tomorrowContext(state)?open('closeDay'):open('tomorrow');$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{adoptStored()}catch{}}});
 let lastMinute='',lastDay=day();
-function promptDay(){if(nav.current()==='today'&&!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
+function promptDay(){if(blocked||cloud?.initializing()||context(state)) {pendingDayPrompt=false;return;}if(nav.current()!=='today'){pendingDayPrompt=true;return;}if(!$('dialog').open){pendingDayPrompt=false;open('context')}}
 function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;adoptStored();render()}}
 cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('show-account').onclick=()=>cloud.reveal();

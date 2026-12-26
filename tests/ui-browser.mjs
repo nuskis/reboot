@@ -40,10 +40,10 @@ try {
  await p.locator('#record').click();await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  await p.getByText('Actividades pendientes e historial',{exact:true}).click();
- await click('Deshacer registro',p.locator('#history'));
+ await click('Deshacer registro',p.locator('#history .row').filter({hasText:'Ducharse'}));
  await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  assert((await state()).tasks.some(t=>t.catalogKey==='shower'));
- assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(b=>b.reason==='corrección de ducha marcada por error')));
+ assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(b=>b.reason==='corrección de historial')));
 
  await p.locator('#prepare-tomorrow').click();const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
  await p.locator('#dialog-actions').getByRole('button').first().click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
@@ -60,13 +60,30 @@ try {
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  // Reversible migration: previous production client, same storage, then candidate again.
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.3.15',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.0',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.4.0',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.4.1',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));
+ // Regression of the screenshot: a timed legacy shower, older than the
+ // visible ten rows, with an independent timer running and a closed old date.
+ const old=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:390,height:844}});
+ const legacyPage=await old.newPage();legacyPage.on('pageerror',e=>errors.push(e.message));
+ const oldTime=new Date(date+'T08:21:00+01:00').getTime();
+ await legacyPage.clock.install({time:new Date(oldTime)});
+ const legacySeed={schema:1,nextId:40,tasks:[{id:30,name:'Actividad en curso',seconds:1200,date,ready:oldTime}],active:{id:30,started:oldTime-60000,executionId:'legacy-timer'},excluded:[],contexts:{},history:[{id:1,name:'Ducharse',catalogKey:'shower',status:'done',seconds:180,at:oldTime-86400000},...Array.from({length:12},(_,i)=>({id:i+2,name:'Registro '+i,status:'done',seconds:null,at:oldTime-50000+i}))]};
+ await old.addInitScript(s=>{if(!localStorage.getItem('reboot:state:v1'))localStorage.setItem('reboot:state:v1',JSON.stringify(s))},legacySeed);
+ await legacyPage.goto(url);
+ if(await legacyPage.locator('#dialog').isVisible())await legacyPage.locator('#close').click();
+ await legacyPage.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await click('Ver más historial',legacyPage.locator('#history'));
+ await click('Deshacer registro',legacyPage.locator('#history .row').filter({hasText:'Ducharse'}));
+ await legacyPage.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
+ const corrected=await legacyPage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ assert.deepEqual(corrected.active,legacySeed.active);assert.equal(corrected.history.length,12);assert.equal(corrected.tasks[0].seconds,1200);
+ await old.close();
  // Same-origin tabs: exercise two genuine clicks on the first step.
  const shared=await browser.newContext({timezoneId:'Europe/Madrid'});
  const [x,y]=await Promise.all([shared.newPage(),shared.newPage()]);

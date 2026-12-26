@@ -1,11 +1,11 @@
-import {backup} from './sync.js?v=0.4.0';
-import {mountCloud} from './sync-ui.js?v=0.4.0';
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.4.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.4.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.4.0';
+import {backup} from './sync.js?v=0.4.1';
+import {mountCloud} from './sync-ui.js?v=0.4.1';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.4.1';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.4.1';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.4.1';
 const $=id=>document.getElementById(id);
 let cloud=null;
-let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null;
+let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const duration=s=>Math.max(1,Math.ceil(s/60))+' min';
@@ -21,8 +21,9 @@ function run(action,data={}){
     const targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     if(action==='start'||action==='chooseRest'||action==='routineStep'&&data.operation==='start')data={...data,executionId:crypto.randomUUID()};
-    const next=change(latest,action,data);if(action==='undoShower')backup(localStorage,'corrección de ducha marcada por error',latest);write(localStorage,next);state=next;if($('dialog').open)dialogBase=JSON.stringify(next);menuOpen=false;$('dialog-error').textContent='';
-    $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',undoShower:'Registro corregido. La ducha vuelve a estar pendiente si encaja hoy.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
+    const next=change(latest,action,data);if(action==='undoCompletion')backup(localStorage,'corrección de historial',latest);write(localStorage,next);state=next;if($('dialog').open)dialogBase=JSON.stringify(next);menuOpen=false;$('dialog-error').textContent='';
+    $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',undoCompletion:'Registro corregido. Se ha recalculado el día; los datos históricos que faltan no se inventan.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
+    if(action==='undoCompletion'){const h=data.record;if(h&&!h.routineKey&&!h.catalogKey&&!next.tasks.some(t=>t.id===h.id))$('notice').textContent='Registro corregido. No se ha restaurado el plan: faltan datos originales, corresponde a otro día o existe un conflicto.';}
     cloud?.queue();render();return true;
   }catch(e){$('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;}
 }
@@ -100,10 +101,20 @@ function render(){
   if(!pending.length)$('pending').append(item('Sin pendientes',''));
   const historyContext=day(now)+':'+active+':'+closed;if(lastHistory!==state.history||lastExcluded!==state.excluded||lastHistoryContext!==historyContext){lastHistory=state.history;lastExcluded=state.excluded;lastHistoryContext=historyContext;
   const histTitle=document.createElement('h2');histTitle.textContent='Historial reciente';$('history').replaceChildren(histTitle);
-  for(const [location,label] of [['','General / sin ubicación'],...HOMES.map(l=>[l,LOCATIONS[l]])]){
-    const records=state.history.filter(x=>(x.location||'')===location&&x.reason!=='reassess').slice(-10).reverse();
+  for(const [location,label] of [['','General / sin ubicación'],...HOMES.map(l=>[l,LOCATIONS[l]]),['other','Otra ubicación']]){
+    const all=state.history.filter(x=>(x.location||'')===location&&x.reason!=='reassess');
+    const limit=historyLimits[location]||10,records=all.slice(-limit).reverse();
     if(!records.length)continue;
-    const h=document.createElement('h2');h.textContent=label;$('history').append(h,...records.map(x=>{const row=item(x.name,(x.reason==='routine-resolved'?'Bloque resuelto':({done:'Hecha',deferred:'Aplazada',partial:'Parcial',cancelled:'Cancelada',missed:'Sin confirmar',dayEnded:'Fin de día'})[x.status]||x.status));if(x.status==='done'&&x.seconds==null&&['shower','gym-late-shower','pole-before-shower','pole-shower'].includes(x.catalogKey)&&day(x.at)===day(now)&&!state.closed?.[day(now)]&&!state.active){const controls=document.createElement('div');controls.className='mini-actions';controls.append(button('Deshacer registro',()=>run('undoShower',{id:x.id,at:x.at}),'outline small'));row.append(controls)}return row}));
+    const h=document.createElement('h2');h.textContent=label;$('history').append(h,...records.map(x=>{
+      const status=x.reason==='routine-resolved'?'Bloque resuelto':({done:'Hecha',deferred:'Aplazada',partial:'Parcial',cancelled:'Cancelada',missed:'Sin confirmar',dayEnded:'Fin de día'})[x.status]||x.status;
+      const row=item(x.name,status+' · '+(day(x.at)===day(now)?'Hoy':day(x.at))+' '+time(x.at));
+      if(x.status==='done'&&x.reason!=='routine-resolved'){
+        const controls=document.createElement('div');controls.className='mini-actions';
+        controls.append(button('Deshacer registro',()=>run('undoCompletion',{id:x.id,at:x.at,record:x}),'outline small'));row.append(controls);
+      }
+      return row;
+    }));
+    if(all.length>limit)$('history').append(button('Ver más historial',()=>{historyLimits[location]=limit+20;lastHistory=null;render()},'outline small'));
   }
   if(!state.history.length)$('history').append(item('Aún no hay registros',''));
   if(state.excluded.length){const h=document.createElement('h2');h.textContent='Excluidas';$('history').append(h,...state.excluded.filter(n=>!n.startsWith('catalog:')).map(n=>item(n,'')));}

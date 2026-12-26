@@ -1,9 +1,9 @@
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.4.0';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.4.0';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.4.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.4.1';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.4.1';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.4.1';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.4.0';
+export const VERSION = '0.4.1';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -202,7 +202,7 @@ export function change(state, action, data = {}, now = Date.now()) {
   const target = a ? s.tasks.find(t=>t.id===a.id) : data.id!=null?s.tasks.find(t=>t.id===data.id):available(s, now)[0];
   const remove = id => {s.tasks = s.tasks.filter(t=>t.id!==id)};
   const move = (t, date = day(now), ready = now) => { remove(t.id); s.tasks.push({...t,dueSince:t.dueSince||t.date,date,ready}); };
-  const log = (t, status, seconds,reason) => s.history.push({name:t.name,id:t.id,status,seconds,at:now,...(reason?{reason}:{}),...(t.prepareFor?{prepareFor:t.prepareFor,prepKind:t.prepKind,prepSource:t.prepSource}:{}),...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{}),...(t.sport?{sport:t.sport}:{}),...(t.tripId?{tripId:t.tripId}:{}),...(t.trip?{trip:t.trip,fixedStart:t.fixedStart,fixedEnd:t.fixedEnd}:{})});
+  const log = (t, status, seconds,reason) => s.history.push({name:t.name,id:t.id,status,seconds,at:now,...(reason?{reason}:{}),...(t.prepareFor?{prepareFor:t.prepareFor,prepKind:t.prepKind,prepSource:t.prepSource}:{}),...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{}),...(t.sport?{sport:t.sport}:{}),...(t.tripId?{tripId:t.tripId}:{}),...(t.trip?{trip:t.trip,fixedStart:t.fixedStart,fixedEnd:t.fixedEnd}:{}),...(status==='done'&&reason!=='routine-resolved'&&s.tasks.some(x=>x.id===t.id)?{task:structuredClone(t)}:{})});
   const validate = () => {
     const name=String(data.name??'').trim();
     const minutes=Number(data.minutes);
@@ -399,11 +399,48 @@ export function change(state, action, data = {}, now = Date.now()) {
     else{t.seconds=minutes*60;t.ready=now;}
     s.active={id:t.id,started:now,...(data.executionId?{executionId:data.executionId}:{})};return s;
   }
-  if(action==='undoShower'){
-    if(a||s.closed?.[day(now)])throw Error('Termina la actividad actual o reabre el día antes de corregir el registro.');
-    const i=s.history.findIndex(h=>h.id===data.id&&h.at===data.at&&h.status==='done'&&h.seconds==null&&['shower','gym-late-shower','pole-before-shower','pole-shower'].includes(h.catalogKey)&&day(h.at)===day(now));
-    if(i<0)throw Error('El registro ya se ha corregido o no está disponible.');
+  if(action==='undoCompletion'||action==='undoShower'){
+    // Exact record identity: never undo another occurrence of a recurring task.
+    const matches=s.history.map((h,i)=>({h,i})).filter(({h})=>h.status==='done'&&h.reason!=='routine-resolved'&&h.id===data.id&&h.at===data.at&&(!data.record||JSON.stringify(h)===JSON.stringify(data.record)));
+    if(matches.length!==1)throw Error('El registro ya se ha corregido, ha cambiado o no se identifica de forma única.');
+    const {h,i}=matches[0];
     s.history.splice(i,1);
+    // A routine summary is derived, not a second actual completion. Invalidate
+    // only summaries for the affected anchor and date, retaining individual steps.
+    if(h.routineKey){
+      const d=stepDefinition(h.routineKey);
+      if(d?.anchor)s.history=s.history.filter(x=>!(x.reason==='routine-resolved'&&anchorKey(x.catalogKey)===d.anchor&&day(x.at)===h.routineDate&&x.at>=h.at));
+    }
+    const today=day(now),open=!s.closed?.[today];
+    const current=(h.routineDate??day(h.at))===today;
+    if(current&&open&&h.catalogKey==='work'){
+      const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=today);
+      const left=Math.max(0,workGoal(s,now)-worked(s,now));
+      if(work&&left>0){
+        // Keep the running segment's original countdown and execution identity.
+        if(a?.id===work.id&&!a.segmentSeconds)a.segmentSeconds=work.seconds;
+        work.seconds=left;
+      }
+    }
+    if(current&&open&&!h.routineKey&&h.catalogKey!=='work'&&h.catalogKey!=='sleep'){
+      // Exact snapshots only; a historical measured duration is not a plan.
+      // Legacy trip records are the exception: their original times were saved.
+      const saved=h.task??(h.trip&&Number.isFinite(h.fixedStart)&&Number.isFinite(h.fixedEnd)&&h.fixedEnd>h.fixedStart?{name:h.name,id:h.id,seconds:Math.ceil((h.fixedEnd-h.fixedStart)/1000),date:day(h.fixedStart),ready:h.fixedStart,fixedStart:h.fixedStart,fixedEnd:h.fixedEnd,trip:h.trip}:null);
+      const later=s.history.some(x=>x.id===h.id&&x.at>=h.at&&['done','cancelled','partial','deferred'].includes(x.status));
+      const exists=s.tasks.some(t=>t.id===h.id||saved?.catalogKey&&!saved.tripId&&!saved.prepareFor&&t.catalogKey===saved.catalogKey);
+      const overlap=saved?.fixedStart!=null&&s.tasks.some(t=>t.fixedStart!=null&&t.fixedStart<saved.fixedEnd&&t.fixedEnd>saved.fixedStart||saved.sport==='pole'&&t.sport==='pole'&&t.date===saved.date);
+      // Restore real/manual choices and fixed plans, not expired automatic
+      // suggestions; normal catalogue occurrences are reevaluated by refresh.
+      if(saved&&saved.date===today&&(!saved.catalogKey||intentional(saved)||saved.tripId||saved.prepareFor||saved.fixedStart!=null)&&!later&&!exists&&!overlap&&!excluded(s,saved))
+        s.tasks.push(structuredClone(saved));
+    }
+    // A dependent generated task cannot survive an invalidated prerequisite.
+    // Preserve explicit choices and active work; the planner/start checks still
+    // enforce the prerequisite. Never invalidate another real completion.
+    s.tasks=s.tasks.filter(t=>{
+      const d=definition(t.catalogKey);
+      return !d?.dependent||d.after!==h.catalogKey||t.id===a?.id||intentional(t)||s.history.some(x=>x.catalogKey===d.after&&x.status==='done'&&x.at>(s.history.findLast(y=>y.catalogKey===t.catalogKey&&y.status==='done')?.at??0));
+    });
     return refresh(s,now);
   }
   if(action==='record'){

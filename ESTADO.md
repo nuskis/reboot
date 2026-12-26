@@ -1,5 +1,9 @@
 # Estado
-**Versión: 0.4.0**. Publicación de la candidata tras superar las puertas funcionales. Producción: https://nuskis.github.io/reboot/
+**Candidata: 0.4.1**. Producción previa: 0.4.0.
+- Corrección general de realizaciones desde historial: registros antiguos, rutinas, trabajo, compromisos y cronómetros; copia previa, restauración exacta cuando es posible y sincronización conservadora.
+- Pendiente de puertas de publicación: regresión Node, Chromium y dos sesiones reales Supabase.
+- Se mantiene esquema, cuenta independiente, datos y diseño. No se modifica Mi aventura diaria.
+
 - Sincronización: fusión conservadora desde ancestro común, remapeo de identidades, recibo CAS atómico, recuperación de respuesta perdida, conflictos incompatibles y copias protegidas. Acciones coordinadas entre pestañas; protección de cronómetros y formularios obsoletos. Preferencias automáticas intactas no crean conflictos artificiales. Se mantiene almacenamiento JSON 1, tabla y RLS de 0.3.15; sin migración SQL destructiva.
 - Rutinas: 55 pasos, huecos cortos aprovechados con pasos completos, ropa elegida y llevada al baño antes de ducha (incluido gimnasio), deshacer ducha marcada directamente por error hoy con copia previa. Se conserva historial, compromisos, preferencias, aprendizaje y datos existentes.
 - **Pruebas reales:** [51927378852](https://github.com/nuskis/reboot/actions/runs/51927378852) (commit aa039a93f9c4ee0e26b638cca72a4386a9778a2a), dos contextos Chromium y Supabase independiente reales: Auth, persianas, ventilación, baño, cronómetro compartido, fin remoto, offline/reconexión, preferencias compatibles, recarga y cierre de sesión. Tres cuentas sintéticas eliminadas: cero usuarios, identidades, estados y sesiones de prueba. Sin consultar datos personales.

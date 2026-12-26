@@ -61,6 +61,20 @@ try {
  assert(await b.locator('#timer').isVisible());await b.getByRole('button',{name:'Terminar',exact:true}).click();await signed(b);await refresh(a);
  await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.active===null);
  assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-bathroom'&&h.status==='done').length,1);
+ // A real accidental shower record travels to the second device. Correct
+ // it there while a different timer is running; both states must converge.
+ await a.locator('#record').click();await a.locator('#fields').getByLabel('Actividad').selectOption('shower');
+ await a.getByRole('button',{name:'Registrar como hecha',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await signed(a);await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
+ await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
+ await awaitState(b,()=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).active);
+ const running=(await state(a)).active;
+ await b.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await b.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
+ await signed(b);await refresh(a);
+ for(const p of [a,b]){await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower'&&h.status==='done')&&s.tasks.some(t=>t.catalogKey==='shower')});assert.deepEqual((await state(p)).active,running);}
+ await a.getByRole('button',{name:'Terminar',exact:true}).click();await signed(a);await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
  // Independent offline preference edits. The other browser stays connected.
  await mobile.setOffline(true);
  await a.locator('#settings').click();await a.locator('#fields select').first().selectOption('low');
@@ -72,7 +86,7 @@ try {
  for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
  assert.deepEqual(errors,[]);
- console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, offline, preferencias concurrentes y recarga.');
+ console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, corrección de ducha durante otro cronómetro, offline, preferencias concurrentes y recarga.');
  for(const p of [a,b]){if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();await p.locator('#cloud-logout').click();await p.waitForFunction(()=>!localStorage.getItem('reboot:session:v1'));}
  await Promise.all([mobile.close(),desktop.close()]);
 } finally {await browser.close();}

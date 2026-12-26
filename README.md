@@ -1,4 +1,4 @@
-# Reboot 0.4.0
+# Reboot 0.4.1
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -24,9 +24,9 @@ Repositorio GitHub independiente nuskis/reboot, rama main. GitHub Pages: Setting
 ## Estructura
 index.html y style.css: interfaz; app.js: interacción; core.js: lógica pura y persistencia; catalog.js: catálogo y ubicaciones; planner.js: motor de previsión determinista; routines.js: pasos, frecuencias y duración de rutinas; tests/: pruebas. Consultar DECISIONES.md y ESTADO.md antes de ampliar alcance.
 
-## Corrección de una ducha registrada por error
-En Actividades pendientes e historial, pulsa Deshacer registro junto a una ducha marcada directamente como hecha hoy. Se guarda una copia previa y se recalcula la propuesta. No se corrigen cronómetros ni registros de otros días mediante este botón.
-
+## Corregir una actividad marcada por error
+En «Actividades pendientes e historial», pulsa «Deshacer registro» en la realización concreta. También funciona con registros antiguos, cronometrados, pasos de rutina, trabajo y compromisos, aunque haya otra actividad en curso o el día esté cerrado. «Ver más historial» permite localizar registros antiguos. Se guarda una copia previa y se elimina exclusivamente la realización falsa del cálculo y del aprendizaje (incluidos los resúmenes derivados de la rutina correspondiente). No se reabre un día cerrado ni se crea deuda antigua. Si se conservan los atributos originales, se recupera el plan manual o compromiso de hoy sin duplicarlo ni solaparlo; el catálogo se reevalúa. Los registros antiguos sin datos recuperables se corrigen sin inventar horarios o duraciones. La corrección sincroniza por revisión y ancestro común; cambios incompatibles conservan ambas copias. No se altera el esquema.
+ 
 ## Contexto diario
 Al abrir un nuevo día, responde ubicación, trabajo y entrenamiento; puedes modificar las respuestas desde «Editar día». El catálogo genérico crea automáticamente propuestas que cumplen el contexto, sin duplicarlas. Las tareas domésticas de cada vivienda mantienen identificadores, frecuencia e historial propios; fuera de ambas no aparecen entre propuestas. Las tareas incompatibles se reevaluarán cuando vuelva a corresponder; las decisiones explícitas y los avances se conservan. Las actividades manuales existentes conservan su ubicación. Los registros antiguos no se reasignan a una vivienda sin evidencia. Las duraciones y frecuencias iniciales son orientativas: no se genera una agenda rígida ni se impone el cumplimiento de todas las actividades.
 

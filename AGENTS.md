@@ -38,3 +38,5 @@
 
 - 0.4.0: distinguir candidato de versión publicada. La combinación de cambios requiere ancestro conocido, protección de IDs y referencias, verificación de invariantes y prueba de respuesta perdida después de un CAS real. No publicar si faltan dos navegadores independientes contra Reboot real, pruebas de reversión y aceptación de controles críticos. REST y DOM simulado no sustituyen esa puerta. Mantener rama candidata separada de main y documentar las limitaciones sin atribuir pruebas no ejecutadas.
 - Las pruebas de navegador deben accionar controles reales, esperar la persistencia efectiva y la convergencia de ambos estados (no basta el indicador de sincronización). No convertir ajustes predeterminados intactos en decisiones concurrentes. Para corregir registros, conservar copia antes de modificar el historial y no alterar registros de otros días.
+
+- Las correcciones del historial deben cubrir cualquier realización real, registros antiguos, cronómetros activos y días cerrados. No reconstruir atributos desconocidos; verificar restauración, dependencias, aprendizaje, sincronización y acceso visual al registro real.

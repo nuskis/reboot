@@ -1,6 +1,6 @@
-import {createApi,createSync,BACKUPS,SESSION,META} from './sync.js?v=0.4.0';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.0';
-import {read} from './core.js?v=0.4.0';
+import {createApi,createSync,BACKUPS,SESSION,META} from './sync.js?v=0.4.1';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.1';
+import {read} from './core.js?v=0.4.1';
 
 export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
   const $=id=>document.getElementById(id);

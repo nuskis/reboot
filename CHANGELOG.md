@@ -1,8 +1,8 @@
 # Cambios
-## 0.4.0 — candidata, NO publicada
+## 0.4.0 — estabilización integral
 - Combinación conservadora desde ancestro común, remapeo de identificadores nuevos, recibo atómico por envío y recuperación de respuesta perdida. Conflictos incompatibles mantienen copias.
 - Validación de identidad del cronómetro, duración real explícita para trabajo sin cronometrar, protección de formulario obsoleto y estado de sincronización pendiente inmediato. Historial visual sin reconstrucción periódica innecesaria; acceso a conectar desde contexto inicial.
-- Validación funcional Chromium en GitHub Actions. Corrección de conflicto artificial de energía automática vs hora de despertar, controles con etiquetas explícitas, coordinación de acciones entre pestañas y huecos cortos de rutina. Elegir y llevar ropa al baño antes de ducha; deshacer registro directo erróneo de ducha con copia previa. Sin modificar esquema Supabase ni producción hasta superar puerta de aceptación.
+- Validación funcional Chromium en GitHub Actions. Corrección de conflicto artificial de energía automática vs hora de despertar, controles con etiquetas explícitas, coordinación de acciones entre pestañas y huecos cortos de rutina. Elegir y llevar ropa al baño antes de ducha; deshacer registro directo erróneo de ducha con copia previa. Sin modificar esquema Supabase. 152/152 pruebas, Chromium UI y reversión (51928700734), dos contextos Chromium contra Auth/REST real (51927378852); tres cuentas sintéticas eliminadas y cero restos comprobados.
 ## 0.3.15 — auditoría de sincronización
 - Eliminado el conflicto artificial al conectar un dispositivo con planificación generada compatible y al recalcular el mismo estado común. Copias y conflictos reales protegidos.
 - Estado visible, recuperación antes de configurar día, polling de 5 s, visibilidad, renovación de sesión y espera hasta cerrar formularios.

@@ -129,6 +129,7 @@ try {
  synthetic.tasks=synthetic.tasks.filter(t=>t.catalogKey==='shower');
  synthetic.excluded=CATALOG.filter(t=>!['shower','rest'].includes(t.key)).map(t=>'catalog:'+t.key);
  const fixture=await api.login(f.email,f.password),old=await api.get(fixture);
+ if(old.state.goalData)synthetic.goalData=old.state.goalData;
  assert(await api.update(fixture,old.revision,synthetic,old.receipts));
  for(const p of [a,b]){await refresh(p);await signed(p);await p.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Ducharse')}
  await a.locator('#more').click();await a.getByRole('button',{name:'Descansar',exact:true}).click();
@@ -171,6 +172,24 @@ try {
  await b.locator('#cloud-use-remote').click();await signed(b);assert(equal(await state(b),beforeConflict.state));
  assert.equal(await b.locator('#cloud-alert').isVisible(),false);
  console.log('ACEPTACIÓN: recuperación de base confirmada y conflicto sin ancestro visible, sin sobrescritura; ambas copias preservadas.');
+ // Private synthetic import: one batch, no duplicate, manual quantity both directions.
+ const goalId='ci-books';
+ for(const p of [a,b])await p.waitForFunction(id=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).goalData?.goals?.[id],goalId,{timeout:30000});
+ const openGoal=async p=>{await p.locator('#nav-space').click();await p.locator('#show-goals').click();await p.getByRole('button',{name:'Objetivo sintético de prueba',exact:true}).click();};
+ await openGoal(a);await a.getByRole('button',{name:'Registrar progreso',exact:true}).click();
+ await a.locator('#dialog').getByLabel('Cantidad',{exact:true}).fill('2');await a.getByRole('button',{name:'Guardar progreso',exact:true}).click();await signed(a);
+ await b.waitForFunction(id=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).goalData.goals[id].records).some(r=>r.quantity===2),goalId);await signed(b);
+ await openGoal(b);await b.getByText('Registros de progreso',{exact:true}).click();await b.getByRole('button',{name:'Corregir',exact:true}).click();
+ await b.locator('#dialog').getByLabel('Cantidad',{exact:true}).fill('3');await b.getByRole('button',{name:'Guardar progreso',exact:true}).click();await signed(b);
+ await a.waitForFunction(id=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).goalData.goals[id].records).some(r=>r.quantity===3),goalId);await signed(a);
+ assert.equal(Object.keys((await state(a)).goalData.goals[goalId].records).length,1);assert.equal(Object.keys((await state(a)).goalData.imports).length,1);
+ assert(equal(await state(a),await state(b)));assert(equal((await api.get(fixture)).state,await state(b)));
+ assert.match(await a.locator('#goal-detail').innerText(),/3 \/ 5/);
+ const inbox=await api.getGoalBatches(fixture);assert.equal(inbox.length,1);
+ const denied=await fetch(URL+'/rest/v1/reboot_goal_inbox?select=batch_id',{headers:{apikey:PUBLIC_KEY}});assert(!denied.ok,'Acceso anónimo al buzón');
+ const other=await fetch(URL+'/rest/v1/reboot_goal_inbox?user_id=eq.00000000-0000-0000-0000-000000000000&select=batch_id',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+fixture.access_token}});assert.deepEqual(await other.json(),[]);
+ const forbidden=await fetch(URL+'/rest/v1/reboot_goal_inbox',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+fixture.access_token,'Content-Type':'application/json'},body:JSON.stringify({user_id:fixture.user.id,batch_id:crypto.randomUUID(),payload:[{id:'unauthorized'}]})});assert(!forbidden.ok,'Escritura no autorizada del buzón');
+ console.log('ACEPTACIÓN: objetivos privados importados una vez, registro manual móvil, corrección PC, progreso visual y persistente bidireccional, RLS sin lectura anónima ni escritura autenticada.');
  await api.logout(fixture.access_token);
  console.log('ACEPTACIÓN: descanso vencido en móvil suspendido, ducha iniciada en PC, recuperación pageshow/focus/visibility, convergencia visual y persistente, fin remoto sin recarga.');
  assert.deepEqual(errors,[]);

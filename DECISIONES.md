@@ -235,3 +235,30 @@ El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, m
 
 ### Sincronización 0.5.0
 El síntoma de dos versiones con 62/64 registros sin ancestro es consistente con la pérdida/ausencia de metadatos de enlace; no se ha consultado la cuenta personal ni se puede deducir si una realización ausente fue eliminada deliberadamente. Recuperar de una copia de **base confirmada**, ligada a cuenta/dispositivo, si existe. Sin base demostrable comparar cada versión, explicar diferencias sin calificarlas como altas/bajas y conservar ambas copias. No combinar por recuentos, prefijos de historial ni fechas. Un almacenamiento local vacío no puede borrar progreso compartido. Resolución explícita conserva CAS y las dos versiones. No cambiar esquema ni infraestructura.
+
+## 0.6.0 — Objetivos (O1–O23)
+1. O1: tipos con métricas propias (cantidad acumulada, valor, hito, recuento y tiempo). Definición, propuesta de acciones y ajustes en ChatGPT, no IA en Reboot.
+2. O2: clasificación por área de vida a partir de acciones, corregible.
+3. O3: periodos semanales, mensuales, anuales o únicos, independientes o vinculados por objetivo superior; acciones y metas intermedias validadas en ChatGPT.
+4. O4: objetivos definidos en ChatGPT; no asistente ni creación libre dentro de Reboot.
+5. O5: progreso automático solo por fuentes registradas fiables, manual en los demás casos; ambos corregibles. Leer puede influir en el plan, pero no equivale a acabar un libro. No inventar duraciones.
+6. O6: prioridad determinista limitada por importancia, avance, fecha, alternancia y viabilidad; el motor mantiene las restricciones, obligaciones, sueño y tiempo personal.
+7. O7: reinicio de periodos recurrentes sin deuda ni penalización.
+8. O8: panel de objetivos visual, con progreso, filtros, gráficas de periodo y detalle. La pregunta anterior sobre vinculación de actividades fue descartada; no se transforma en otra aprobación.
+9. O9: Hoy no muestra indicadores de objetivos; solo cambios de prioridad y propuestas naturales de actualización.
+10. O10: pendiente, activo, pausado, conseguido, abandonado y no conseguido.
+11. O11: edición conserva progreso e historial de cambios.
+12. O12: incorporación directa por ChatGPT, mediante buzón privado por cuenta, sin copiar datos a mano ni guardar propósitos en GitHub. Lotes aditivos e idempotentes, sin sobreescribir IDs existentes; identificador de cuenta compartido voluntariamente en la conversación privada.
+13. O13: revisión funcional bajo demanda en ChatGPT, no revisiones IA automáticas.
+14. O14: progreso actual e histórico por periodo, sin utilizar incumplimientos como penalización.
+15. O15: registro manual de cantidad y fecha automática; sin título ni nota, con corrección o anulación.
+16. O16: seguir registrando al alcanzar objetivo, superar 100%, sin elevar automáticamente la meta.
+17. O17: pausar retira prioridad y mantiene la fecha límite editable.
+18. O18: adaptar a tiempo disponible; no avisos de falta de tiempo ni acumulación de deuda.
+19. O19: recordatorios de actualización de objetivos manuales como propuestas opcionales; registrar solo con cantidad explícita.
+20. O20: cadencia definida por objetivo al incorporarlo, ajustable, sin deuda ni recordatorios de objetivos concluidos, pausados o abandonados.
+21. O21: resumen de activos, conseguidos y pausados; filtros por periodo, área y estado.
+22. O22: detalle adaptado a métrica, evolución, acciones, registros y cambios; sin porcentaje artificial para hitos o valores descendentes.
+23. O23: objetivo recurrente conseguido deja de aportar prioridad hasta el nuevo periodo; no impide hábitos ordinarios.
+
+Los datos de objetivos son un campo opcional del esquema 1, con registros/correcciones/cambios por identificador estable y lotes recibidos. La previsión nunca escribe. El buzón RLS solo permite lectura propia autenticada, sin escritura de cliente; el asistente autorizado agrega un lote de objetivos aprobados al identificador facilitado, no consulta ni modifica la instantánea personal. El CAS existente registra el lote tras una base confirmada. La reversión de frontend conserva el campo y el buzón; no borrar el buzón al volver temporalmente de versión.

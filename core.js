@@ -1,9 +1,10 @@
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.5.0';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.5.0';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.5.0';
+import {goalAction,reminderCandidates} from './goals.js?v=0.6.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.6.0';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.6.0';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.6.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.5.0';
+export const VERSION = '0.6.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -86,6 +87,7 @@ export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= 
 export function schedule(s,now=Date.now(),options){
   const candidates=s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)&&(!options?.onlyHobby||definition(t.catalogKey)?.hobby));
   if(!options?.onlyHobby){
+    if(context(s,now)&&!s.closed?.[day(now)])candidates.push(...reminderCandidates(s,now));
     // Forecast-only dependency nodes. No ID from nextId, task insertion, or
     // completion logs. A real task can only be created by refresh after a record.
     for(const d of CATALOG.filter(x=>x.dependent)){
@@ -178,6 +180,7 @@ export const elapsed = (s, now = Date.now()) => s.active ? Math.max(0, Math.floo
 export function change(state, action, data = {}, now = Date.now()) {
   const s = structuredClone(state);
   s.contexts ??= {};
+  if(['goalEdit','goalRecord','goalCorrect','goalReminder'].includes(action))return goalAction(s,action,data,now);
   if(action==='context'){
     if(!validContext(data)) throw Error('Responde las tres preguntas del día.');
     s.contexts[day(now)]={location:data.location,work:data.work,train:data.train};

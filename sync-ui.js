@@ -1,7 +1,7 @@
-import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.5.0';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.5.0';
-import {compareVersions} from './sync-compare.js?v=0.5.0';
-import {read} from './core.js?v=0.5.0';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.6.0';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.6.0';
+import {compareVersions} from './sync-compare.js?v=0.6.0';
+import {read} from './core.js?v=0.6.0';
 
 export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -44,7 +44,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
         };
         const added=names(s.history,base.history),removed=names(base.history,s.history);
         const short=rows=>rows.slice(-3).map(h=>h.name).join(', ')+(rows.length>3?' y '+(rows.length-3)+' más':'');
-        const changes=[added.length?'registros nuevos: '+short(added):'',removed.length?'registros corregidos: '+short(removed):'',!equal(s.active,base.active)?'cronómetro modificado':'',!equal(s.preferences,base.preferences)?'preferencias modificadas':'',!equal(s.contexts,base.contexts)?'contexto modificado':'',!equal(s.tasks,base.tasks)?'plan modificado':'',!equal(s.closed,base.closed)?'cierre de día modificado':'',!equal(s.excluded,base.excluded)?'exclusiones modificadas':''].filter(Boolean);
+        const changes=[added.length?'registros nuevos: '+short(added):'',removed.length?'registros corregidos: '+short(removed):'',!equal(s.active,base.active)?'cronómetro modificado':'',!equal(s.preferences,base.preferences)?'preferencias modificadas':'',!equal(s.contexts,base.contexts)?'contexto modificado':'',!equal(s.tasks,base.tasks)?'plan modificado':'',!equal(s.closed,base.closed)?'cierre de día modificado':'',!equal(s.excluded,base.excluded)?'exclusiones modificadas':'',!equal(s.goalData,base.goalData)?'objetivos modificados':''].filter(Boolean);
         return changes.join(' · ')||'sin cambios relevantes';
       };
       $('cloud-conflict-text').textContent=(conflict.reason||'Existen cambios incompatibles.')+' Este dispositivo: '+describe(conflict.local)+'. Compartida: '+describe(conflict.remote?.state)+'.';
@@ -58,6 +58,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
     $('cloud-login').hidden=!!s;
     $('cloud-session').hidden=!s;
     $('cloud-account').textContent=s?.user?.email??'';
+    $('goal-account-id').textContent=s?.user?.id??'';
   }
   async function cycle(choice){
     if(blocked()||authBusy||!visible()||!connected())return false;

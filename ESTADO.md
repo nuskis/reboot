@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.5.0**. Código validado para publicación; producción previa 0.4.2.
+**Candidata: 0.6.0**. Producción previa 0.5.0; pendiente de puerta de publicación.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Sin nuevos módulos futuros ni cambios de esquema.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -11,3 +11,5 @@
 - **Puerta 0.5.0 superada:** [51991431062](https://github.com/nuskis/reboot/actions/runs/51991431062), código 247fd629901e9d5f497296b2558d048bb845090b. 170/170 Node; Chromium móvil/PC, navegación y controles reales, reversión local 0.5.0 → 0.4.2 → 0.5.0; dos sesiones reales Supabase, pérdida de metadatos con recuperación, divergencia sin base sin sobrescritura, comparación y elección explícita, cronómetros, offline, correcciones e historial. Cuenta sintética eliminada y cero usuarios, identidades, estados y sesiones asociados.
 - Límites: los registros antiguos sin atributos originales suficientes pueden corregirse, pero no recrearse como planes exactos; un compromiso solapado no se restaura. No se ha certificado coexistencia online de versiones distintas, ni dispositivos físicos. Copias locales sujetas a cuota; no se borran automáticamente. No se garantiza apertura offline desde cero.
 - Siguiente: recargar ambos dispositivos; en caso de aviso persistente, revisar las diferencias desde Cuenta y descargar copia antes de elegir. Sin ancestro demostrable no se resuelve automáticamente el conflicto previo 62/64; no se han consultado datos personales. No borrar datos locales. Mi aventura diaria permanece intacta.
+
+- 0.6.0: Objetivos O1–O23, buzón privado, métricas y conexión determinista. No se han importado propósitos reales.

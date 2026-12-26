@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {acceptGoalBatches} from '../goals.js';
 import {chromium} from 'playwright';
 const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
 const url=process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/';
@@ -28,7 +29,7 @@ try {
  assert.equal(await p.locator('#next li').count(),2);assert.equal(await p.locator('#cloud-alert').isVisible(),false);
  const beforeNav=await state();
  await p.locator('#nav-space').click();assert.equal(await p.locator('#view-today').isVisible(),false);
- assert.equal(await p.locator('.space-tile').count(),3);assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
+ assert.equal(await p.locator('.space-tile').count(),4);assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
  await today();assert.deepEqual(await state(),beforeNav);
  await plus('add-task');await field('Actividad').fill('Pendiente sintético');await field('Duración en minutos').fill('15');await click('Guardar tarea',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Pendiente sintético'));
@@ -80,14 +81,19 @@ try {
  // Old and new clients read the same schema; browser must preserve persisted history after reload.
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  // Reversible migration: previous production client, same storage, then candidate again.
+ const goalSeed=acceptGoalBatches(await state(),[{batch_id:'rollback',payload:[{id:'rollback',name:'Objetivo de reversión sintético',metric:'sum',period:'year',start:'2026-12-01',target:5}]}]);
+ await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),goalSeed);
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.2',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.5.0',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
- await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.5.0',{exact:true}).waitFor();
+ await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ await p.goto(url);await p.getByText('Reboot 0.6.0',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
- assert(after.tasks.some(t=>t.name==='Cita mañana'));
+ assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);
+ await p.locator('#nav-space').click();await p.locator('#show-goals').click();await p.getByRole('button',{name:'Objetivo de reversión sintético',exact:true}).click();
+ await p.getByRole('button',{name:'Registrar progreso',exact:true}).click();await field('Cantidad').fill('6');await click('Guardar progreso',dlg);await dlg.waitFor({state:'hidden'});assert.match(await p.locator('#goal-detail').innerText(),/6 \/ 5/);
+ await p.getByRole('button',{name:'Editar objetivo',exact:true}).click();await field('Estado').selectOption('paused');await click('Guardar objetivo',dlg);await dlg.waitFor({state:'hidden'});assert.match(await p.locator('#goal-detail').innerText(),/Pausado/);
  // Regression of the screenshot: a timed legacy shower, older than the
  // visible ten rows, with an independent timer running and a closed old date.
  const old=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:390,height:844}});

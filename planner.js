@@ -1,5 +1,6 @@
-import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.5.0';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.5.0';
+import {goalBoost} from './goals.js?v=0.6.0';
+import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.0';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.0';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -238,6 +239,8 @@ function rating(s,t,at,now,projected=[]){
     score-=Math.max(0,14-Math.min(10,stays*2))+Math.min(15,introduced*2);
   }
   if(t.tripId||intentional(t))score+=12;
+  if(t.goalId)score+=28;
+  if(!important(t)&&def?.priority!=='basic'&&t.catalogKey!=='rest')score+=goalBoost(s,t,now,projected);
   return score;
 }
 // Reserve complete sequences before filling optional activities. The reservation

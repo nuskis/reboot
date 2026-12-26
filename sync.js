@@ -1,6 +1,7 @@
-import {KEY,initial,read,refresh} from './core.js?v=0.5.0';
-import {mergeConcurrent} from './sync-merge.js?v=0.5.0';
-import {definition} from './catalog.js?v=0.5.0';
+import {acceptGoalBatches} from './goals.js?v=0.6.0';
+import {KEY,initial,read,refresh} from './core.js?v=0.6.0';
+import {mergeConcurrent} from './sync-merge.js?v=0.6.0';
+import {definition} from './catalog.js?v=0.6.0';
 
 export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1', CONFIRMED='reboot:confirmed:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
@@ -68,6 +69,7 @@ export function createApi(url,key,fetcher=fetch){
     signup:(email,password)=>request('/auth/v1/signup',{method:'POST',body:{email,password}}),
     refresh:refresh_token=>request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token}}),
     logout:token=>request('/auth/v1/logout?scope=local',{method:'POST',token}),
+    getGoalBatches:s=>request("/rest/v1/reboot_goal_inbox"+filter(s.user.id)+"&select=batch_id,payload&order=created_at.asc,batch_id.asc",{token:s.access_token}),
     getRevision:async s=>(await request(path+filter(s.user.id)+'&select=revision',{token:s.access_token}))[0]?.revision??null,
     get:async s=>unpack((await request(path+filter(s.user.id)+'&select=revision,state',{token:s.access_token}))[0]),
     create:async(s,state,receipts)=>unpack((await request(path,{method:'POST',token:s.access_token,prefer:'return=representation',body:{user_id:s.user.id,state:pack(state,receipts),revision:1}}))[0]),
@@ -75,7 +77,7 @@ export function createApi(url,key,fetcher=fetch){
   };
 }
 export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generation=()=>0,canCheck=()=>true,onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
-  let busy=false, conflict=null, pending=false, pendingChoice=null;
+  let busy=false, conflict=null, pending=false, pendingChoice=null, lastInbox=null;
   const session=()=>parse(storage,SESSION),meta=()=>parse(storage,META);
   function setSession(s){
     if(!s?.user?.id||!s.access_token||!s.refresh_token)throw Error('Sesión no válida.');
@@ -116,10 +118,20 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
   function checkOwner(s,m){
     if(m?.owner&&m.owner!==s.user.id)throw Error('Este navegador está vinculado a otra cuenta de Reboot. Usa esa cuenta para proteger sus datos.');
   }
-  function verified(epoch){
+  async function verified(epoch,s){
     if(epoch!==generation()){onStatus('Comprobación pendiente al recuperar la página');return false}
     const current=read(storage),base=meta()?.base;
     if(!equal(current,base)){onStatus('Cambios pendientes de sincronizar');return true}
+    // Import only after a confirmed common base; never bypass a conflicting
+    // snapshot or replace existing goals. A second CAS cycle persists the batch.
+    if(api.getGoalBatches&&canPull()&&(!lastInbox||lastInbox.owner!==s.user.id||Date.now()<lastInbox.at||Date.now()-lastInbox.at>=60000)){
+      const batches=await api.getGoalBatches(s);
+      if(epoch!==generation()||session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token||!equal(read(storage),base)||!equal(meta()?.base,base)){pending=true;return false;}
+      if(!canPull())return false;
+      const next=acceptGoalBatches(current,batches);
+      lastInbox={owner:s.user.id,at:Date.now()};
+      if(next!==current){backup(storage,'antes de incorporar objetivos',current);storage.setItem(KEY,JSON.stringify(next));onState();pending=true;onStatus('Objetivos recibidos · guardando cambios');return false;}
+    }
     // Acknowledgement is not enough: a suspended page can have stale memory
     // even when its persisted snapshot matches the server exactly.
     if(onVerified(current)===false||!equal(read(storage),base)){
@@ -153,7 +165,7 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       };
       let result;
       try{result=await download()}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);result=await download()}
-      if(result.unchanged)return verified(epoch);
+      if(result.unchanged)return await verified(epoch,s);
       let local=read(storage);
       if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id,device:crypto.randomUUID()};storage.setItem(META,JSON.stringify(m))}
       // A response may be lost after the database committed it. Recover the
@@ -202,7 +214,7 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
         ack(s.user.id,saved);
         // Changes made during the request remain local and will be sent in the next cycle.
       }
-      return verified(epoch);
+      return await verified(epoch,s);
     })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false;const queued=pendingChoice;pendingChoice=null;if(queued){pending=false;queueMicrotask(()=>cycle(queued.choice,queued.expected))}else if(pending){pending=false;queueMicrotask(()=>cycle())}}
   }
   return {cycle,session,conflict:()=>conflict,isBusy:()=>busy,

@@ -12,7 +12,7 @@ test('interfaz de sincronización: login, importar avance compatible, estado vis
  const old={document:globalThis.document,window:globalThis.window,fetch:globalThis.fetch};
  let adopted=0,ready=0,requests=0,verified=0;const winEvents={},docEvents={};
  globalThis.document={getElementById:get,hidden:false,addEventListener:(k,fn)=>docEvents[k]=fn};globalThis.window={addEventListener:(k,fn)=>winEvents[k]=fn};
- globalThis.fetch=async(url,opts)=>{requests++;const data=url.includes('/token?')?{user:{id:'fixture',email:'fixture@example.invalid'},access_token:'token',refresh_token:'refresh',expires_in:3600}:url.includes('/logout')?null:[{revision:1,state:remote}];return {ok:true,text:async()=>JSON.stringify(data)}};
+ globalThis.fetch=async(url,opts)=>{requests++;const data=url.includes('/token?')?{user:{id:'fixture',email:'fixture@example.invalid'},access_token:'token',refresh_token:'refresh',expires_in:3600}:url.includes('/logout')?null:url.includes('reboot_goal_inbox')?[]:[{revision:1,state:remote}];return {ok:true,text:async()=>JSON.stringify(data)}};
  try{
   const c=mountCloud({storage,blocked:()=>false,onState:()=>adopted++,onVerified:()=>verified++,canPull:()=>true,onReady:()=>ready++});await c.start();assert.equal(ready,1);assert.equal(requests,0);
   get('cloud-top').onclick();assert.equal(get('cloud-panel').open,true);

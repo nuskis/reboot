@@ -1,0 +1,122 @@
+// Goals are optional private data, not catalog entries. All calculations are pure.
+import {definition} from './catalog.js?v=0.6.0';
+export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
+export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
+export const PERIODS={once:'Único',week:'Semanal',month:'Mensual',year:'Anual'};
+export const METRICS={sum:'Cantidad acumulada',value:'Valor registrado',milestone:'Hito',count:'Actividades realizadas',duration:'Minutos registrados'};
+const iso=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const dateOK=x=>typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+const idOK=x=>typeof x==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$/.test(x)&&!['constructor','prototype'].includes(x);
+const num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e9;
+const manual=g=>['sum','value','milestone'].includes(g.metric);
+export {manual as manualGoal};
+export const goals=s=>Object.values(s.goalData?.goals??{});
+export function classify(actions=[]){
+ const k=actions[0]??'';
+ return /training|walk|pole/.test(k)?'health':/english|catalan|ai|coding|history|learning/.test(k)?'learning':/finance/.test(k)?'finance':/reading|music|film|series|game/.test(k)?'leisure':/friends/.test(k)?'relationships':/care|shower/.test(k)?'care':/travel|culture/.test(k)?'experiences':k.includes(':')?'home':'other';
+}
+function normalize(g){
+ if(!idOK(g.id)||typeof g.name!=='string'||!g.name.trim()||g.name.length>150||!Object.hasOwn(METRICS,g.metric)||!Object.hasOwn(PERIODS,g.period)||!dateOK(g.start)||g.deadline!=null&&(!dateOK(g.deadline)||g.deadline<g.start))throw Error('Definición de objetivo no válida.');
+ const actions=g.actions??[],sources=g.sources??[];
+ if(!Array.isArray(actions)||!Array.isArray(sources)||[...actions,...sources].some(k=>!definition(k)||k==='goal-reminder')||(!manual(g)&&!sources.length)||manual(g)&&sources.length)throw Error('Acciones o fuentes de progreso no válidas.');
+ const target=g.metric==='milestone'?1:g.target;
+ if(!num(target)||target===0||g.metric==='count'&&!Number.isInteger(target))throw Error('Meta no válida.');
+ const priority=g.priority??2,reminderDays=g.reminderDays??0,status=g.status??'active',direction=g.direction??'up';
+ if(![1,2,3].includes(priority)||!Number.isInteger(reminderDays)||reminderDays<0||reminderDays>365||!Object.hasOwn(STATUSES,status)||!['up','down'].includes(direction)||direction==='down'&&g.metric!=='value'||g.parentId!=null&&!idOK(g.parentId))throw Error('Preferencias de objetivo no válidas.');
+ return {id:g.id,name:g.name.trim(),area:Object.hasOwn(AREAS,g.area)?g.area:classify(actions),metric:g.metric,period:g.period,start:g.start,deadline:g.deadline??null,target,unit:String(g.unit??(g.metric==='duration'?'min':g.metric==='count'?'actividades':'')).slice(0,40),direction,priority,reminderDays:manual(g)?reminderDays:0,status,actions:[...new Set(actions)],sources:[...new Set(sources)],parentId:g.parentId??null};
+}
+export function acceptGoalBatches(state,batches){
+ let next=state;
+ for(const batch of batches){
+  if(!idOK(batch.batch_id)||!Array.isArray(batch.payload)||batch.payload.length<1||batch.payload.length>100)throw Error('Lote de objetivos no válido.');
+  if(next.goalData?.imports?.[batch.batch_id])continue;
+  const incoming=batch.payload.map(normalize);
+  if(new Set(incoming.map(g=>g.id)).size!==incoming.length)throw Error('Objetivos duplicados en el lote.');
+  const ids=new Map([...incoming,...goals(next)].map(g=>[g.id,g]));
+  for(const g of incoming){const seen=new Set([g.id]);let p=g.parentId;while(p){if(seen.has(p)||!ids.has(p))throw Error('Jerarquía de objetivos no válida.');seen.add(p);p=ids.get(p).parentId;}}
+  if(next===state)next=structuredClone(state);
+  next.goalData??={goals:{},imports:{}};next.goalData.imports??={};
+  for(const g of incoming)if(!Object.hasOwn(next.goalData.goals,g.id))next.goalData.goals[g.id]={...g,records:{},corrections:{},changes:{},reminders:{}};
+  next.goalData.imports[batch.batch_id]=true;
+ }
+ return next;
+}
+export function periodRange(g,now=Date.now()){
+ const d=new Date(now),today=iso(now);d.setHours(0,0,0,0);
+ if(g.period==='week')d.setDate(d.getDate()-(d.getDay()+6)%7);
+ if(g.period==='month')d.setDate(1);
+ if(g.period==='year')d.setMonth(0,1);
+ let start=g.period==='once'?g.start:iso(d),end=null;
+ if(g.period==='week')d.setDate(d.getDate()+6);
+ if(g.period==='month'){d.setMonth(d.getMonth()+1);d.setDate(0);}
+ if(g.period==='year')d.setMonth(11,31);
+ if(g.period!=='once')end=iso(d);
+ if(g.deadline&&(!end||g.deadline<end))end=g.deadline;
+ return {key:start,start:start<g.start?g.start:start,end,today};
+}
+const recordKey=h=>JSON.stringify([h.at,h.catalogKey,h.routineKey??'',h.location??'',h.status,h.seconds??null,h.sport??'']);
+export function progress(s,g,now=Date.now()){
+ const range=periodRange(g,now),inRange=x=>x>=range.start&&(!range.end||x<=range.end)&&x<=range.today;
+ const records=manual(g)?Object.entries(g.records??{}).map(([id,r])=>({id,...r})).filter(r=>!r.removed&&inRange(iso(r.at))):
+ s.history.filter(h=>inRange(iso(h.at))&&g.sources.includes(h.catalogKey??h.sport)&& (g.metric==='count'?h.status==='done'&&h.reason!=='routine-resolved':['done','partial'].includes(h.status)&&Number.isFinite(h.seconds)&&h.seconds>=0)).map(h=>({id:recordKey(h),at:h.at,quantity:g.corrections?.[recordKey(h)]?.quantity??(g.metric==='count'?1:h.seconds/60),automatic:true}));
+ records.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
+ const value=g.metric==='value'||g.metric==='milestone'?(records.at(-1)?.quantity??null):records.reduce((n,r)=>n+r.quantity,0);
+ const reached=value!==null&&(g.direction==='down'?value<=g.target:value>=g.target);
+ const baseStatus=g.status==='achieved'&&g.period!=='once'&&g.statusPeriod&&g.statusPeriod!==range.key?'active':g.status;
+ const percent=value===null||g.metric==='milestone'||g.direction==='down'?null:Math.round(value/g.target*100);
+ return {range,records,value,reached,percent,status:baseStatus==='active'&&reached?'achieved':baseStatus==='active'&&range.today<g.start?'pending':baseStatus==='active'&&g.deadline&&range.today>g.deadline?'failed':baseStatus};
+}
+export function periods(s,g,now=Date.now()){
+ const dates=[now,...Object.values(g.records??{}).map(r=>r.at),...s.history.filter(h=>g.sources.includes(h.catalogKey??h.sport)).map(h=>h.at)];
+ if(g.period!=='once'){let cursor=new Date(now);for(let i=0;i<120;i++){const r=periodRange(g,cursor.getTime());if(r.key<g.start&&iso(cursor)<g.start)break;dates.push(cursor.getTime());cursor=new Date(r.key+'T12:00:00');cursor.setDate(cursor.getDate()-1);}}
+ const found=new Map();for(const at of dates){if(at!==now&&(iso(at)<g.start||at>now))continue;const p=progress(s,g,at);if(!found.has(p.range.key)){const end=p.range.end?new Date(p.range.end+'T23:59:59').getTime():now;found.set(p.range.key,progress(s,g,Math.min(now,end)));}}
+ return [...found.values()].sort((a,b)=>b.range.key.localeCompare(a.range.key));
+}
+export function goalAction(s,action,data,now){
+ const g=s.goalData?.goals?.[data.id];if(!g||!Object.hasOwn(s.goalData.goals,data.id))throw Error('Objetivo no disponible.');
+ const event=data.event;if(!idOK(event))throw Error('Operación no válida.');
+ g.changes??={};if(g.changes[event])return s;
+ if(action==='goalEdit'){
+  const updated=normalize({...g,...Object.fromEntries(['name','area','target','deadline','priority','status','reminderDays'].filter(k=>Object.hasOwn(data,k)).map(k=>[k,data[k]]))});
+  const fields={};for(const k of ['name','area','target','deadline','priority','status','reminderDays'])if(g[k]!==updated[k]){fields[k]={before:g[k],after:updated[k]};g[k]=updated[k];}
+  if(fields.status)g.statusPeriod=periodRange(g,now).key;
+  if(Object.keys(fields).length)g.changes[event]={at:now,action,fields};
+ }else if(action==='goalRecord'){
+  if(!manual(g)||!num(data.quantity)||g.metric==='milestone'&&![0,1].includes(data.quantity))throw Error('Cantidad no válida.');
+  g.records[event]={at:now,quantity:data.quantity};g.changes[event]={at:now,action,quantity:data.quantity};
+ }else if(action==='goalCorrect'){
+  if(!num(data.quantity)&&!data.remove||g.metric==='milestone'&&!data.remove&&![0,1].includes(data.quantity))throw Error('Cantidad no válida.');
+  if(manual(g)){
+   const r=g.records[data.record];if(!r||r.removed||!Object.hasOwn(g.records,data.record))throw Error('Registro no disponible.');
+   g.changes[event]={at:now,action,record:data.record,before:r.quantity,after:data.remove?null:data.quantity};g.records[data.record]={...r,...(data.remove?{removed:true}:{quantity:data.quantity})};
+  }else{
+   const h=s.history.find(h=>recordKey(h)===data.record&&g.sources.includes(h.catalogKey??h.sport));if(!h)throw Error('Registro no disponible.');
+   const before=g.corrections[data.record]?.quantity??(g.metric==='count'?1:h.seconds/60);
+   if(data.remove)delete g.corrections[data.record];else g.corrections[data.record]={quantity:data.quantity};
+   g.changes[event]={at:now,action,record:data.record,before,after:data.remove?null:data.quantity};
+  }
+ }else if(action==='goalReminder'){
+  g.reminders[iso(now)]=data.defer?now+30*60000:null;
+  g.changes[event]={at:now,action};
+ }else throw Error('Acción no válida.');
+ return s;
+}
+export function goalBoost(s,t,now,projected=[]){
+ if(!t.catalogKey)return 0;
+ let score=0;for(const g of goals(s)){
+  if(!g.actions.includes(t.catalogKey))continue;
+  const p=progress(s,g,now);if(p.status!=='active')continue;
+  const related=projected.filter(r=>g.actions.includes(r.task.catalogKey)).length;
+  const urgency=g.deadline?Math.max(0,8-Math.floor((Date.parse(g.deadline+'T23:59:59')-now)/86400000)):0;
+  score=Math.max(score,Math.max(0,4*g.priority+urgency+Math.max(0,5-(p.percent??0)/20)-related*8));
+ }return Math.min(24,score);
+}
+export function reminderCandidates(s,now){
+ const today=iso(now);
+ return goals(s).filter(g=>{
+  if(!manual(g)||!g.reminderDays||progress(s,g,now).status!=='active')return false;
+  const mark=g.reminders?.[today];if(Object.hasOwn(g.reminders??{},today)&&(mark===null||mark>now))return false;
+  const latest=Math.max(new Date(g.start+'T00:00:00').getTime(),...Object.values(g.records??{}).filter(r=>!r.removed).map(r=>r.at),...Object.entries(g.reminders??{}).filter(([d,v])=>d<today&&v===null).map(([d])=>new Date(d+'T00:00:00').getTime()));
+  return (Date.parse(today)-Date.parse(iso(latest)))/86400000>=g.reminderDays;
+ }).map(g=>({id:'goal-reminder:'+g.id,goalId:g.id,catalogKey:'goal-reminder',name:'Actualizar progreso: '+g.name,date:today,ready:now,seconds:120}));
+}

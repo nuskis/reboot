@@ -213,6 +213,7 @@ CATALOG.push({key:'coffee',name:'Ritual del café',minutes:11,interval:1,priorit
 for(const location of HOMES)CATALOG.push({key:'close-window:'+location,name:'Cerrar ventanas',minutes:1,interval:1,priority:'dependency',effort:0,divisible:false,nightAllowed:true,location,hours:[360,1440],after:'air:'+location,gap:5,dependent:true});
 Object.assign(CATALOG.find(d=>d.key==='finance-movements'),{hours:[1080,1320],nightAllowed:true});
 for(const k of ['body-care','face-care','piercing-care']){const d=CATALOG.find(x=>x.key===k);if(d){d.onDemand=true;d.superseded=true;}}
+CATALOG.push({key:"goal-reminder",name:"Actualizar progreso",minutes:2,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,hours:[540,1200],onDemand:true});
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));
 export const definition=key=>definitions.get(key);
 // Lifecycle is separate from the scheduling priority: a useful habit is not a debt.

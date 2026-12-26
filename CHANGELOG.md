@@ -1,4 +1,10 @@
 # Cambios
+## 0.6.0 — Objetivos
+- Módulo privado: importación aditiva desde ChatGPT, seguimiento automático/manual, corrección, estados, periodos y evolución, filtros y jerarquía.
+- Prioridad determinista y recordatorios opcionales sin deuda; Hoy conserva su navegación y no incorpora indicadores permanentes.
+- Buzón Supabase RLS independiente, datos opcionales del esquema 1 y CAS existente; sin metas personales en código, IA ni servicios adicionales.
+- Candidata: puerta de publicación pendiente de pruebas críticas.
+
 ## 0.5.0 — navegación modular y recuperación segura
 - Hoy y Mi espacio; actividad actual y dos próximas, acciones prioritarias, botón + y planificación completa. Historial, Ajustes y Cuenta separados; sin módulos futuros vacíos.
 - Recuperación de ancestro confirmado vinculado a cuenta/dispositivo; comparación detallada si no hay base, conservación de versiones y protección ante almacenamiento vacío. 24 decisiones documentadas. Validación 51991431062: 170/170 Node, Chromium y Supabase real, recuperación con/sin ancestro y reversión. Limpieza sintética verificada.

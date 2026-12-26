@@ -4,7 +4,9 @@
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-import {createApi} from '../sync.js';
+import {createApi,equal} from '../sync.js';
+import {initial,change} from '../core.js';
+import {CATALOG} from '../catalog.js';
 import {URL,PUBLIC_KEY} from '../sync-config.js';
 const require=createRequire(import.meta.url);
 const {chromium}=require(process.env.REBOOT_PLAYWRIGHT_MODULE||'playwright');
@@ -107,6 +109,44 @@ try {
  await a.locator('#cloud-use-remote').click();await signed(a);
  assert.equal((await state(a)).preferences.energy['2026-12-26'],'high');
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
+
+ // New incident: a stale/background mobile page displaying an overdue rest,
+ // while the PC starts a shower. Seed only this disposable account.
+ const at=Date.parse('2026-12-26T08:21:00+01:00'),later=at+161*60000+34000;
+ const synthetic=change(initial(),'context',{location:'valladolid',work:false,train:false},at);
+ synthetic.tasks=synthetic.tasks.filter(t=>t.catalogKey==='shower');
+ synthetic.excluded=CATALOG.filter(t=>!['shower','rest'].includes(t.key)).map(t=>'catalog:'+t.key);
+ const fixture=await api.login(f.email,f.password),old=await api.get(fixture);
+ assert(await api.update(fixture,old.revision,synthetic,old.receipts));
+ for(const p of [a,b]){await refresh(p);await signed(p);await p.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Ducharse')}
+ await a.locator('#more').click();await a.getByRole('button',{name:'Descansar',exact:true}).click();
+ await signed(a);await refresh(b);await signed(b);
+ await b.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Descansar');
+ await a.evaluate(()=>{window.__testHidden=true;Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__testHidden});document.dispatchEvent(new Event('visibilitychange'))});
+ assert.notEqual(await a.locator('#cloud-top').innerText(),'Sincronizado');
+ for(const p of [a,b])await p.clock.setSystemTime(new Date(later));
+ await b.getByRole('button',{name:'Terminar',exact:true}).click();await signed(b);
+ await b.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Ducharse');
+ await b.getByRole('button',{name:'Empezar',exact:true}).click();await signed(b);
+ const showerState=await state(b);
+ assert.equal(showerState.tasks.find(t=>t.id===showerState.active.id).catalogKey,'shower');
+ assert.equal(await a.locator('#activity-title').innerText(),'Descansar');
+ // Simulate persistence caught up but the suspended renderer missed storage.
+ assert.equal(await a.evaluate(s=>{localStorage.setItem('reboot:state:v1',JSON.stringify(s));return document.querySelector('#activity-title').textContent},showerState),'Descansar');
+ await a.evaluate(()=>{window.__testHidden=false;window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));window.dispatchEvent(new Event('focus'));document.dispatchEvent(new Event('visibilitychange'))});
+ await a.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Ducharse'&&!document.querySelector('#timer').hidden);
+ await signed(a);
+ assert.deepEqual((await state(a)).active,showerState.active);
+ assert.equal(await a.locator('#timer-label').innerText(),'Tiempo restante');
+ assert(equal((await api.get(fixture)).state,await state(a)));
+ await a.getByRole('button',{name:'Terminar',exact:true}).click();await signed(a);
+ // Reverse direction without manual retry or reload.
+ await b.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null&&document.querySelector('#timer').hidden);
+ await signed(b);
+ assert.equal((await state(b)).history.filter(h=>h.catalogKey==='shower'&&h.status==='done').length,1);
+ assert(equal(await state(a),await state(b)));assert(equal((await api.get(fixture)).state,await state(b)));
+ await api.logout(fixture.access_token);
+ console.log('ACEPTACIÓN: descanso vencido en móvil suspendido, ducha iniciada en PC, recuperación pageshow/focus/visibility, convergencia visual y persistente, fin remoto sin recarga.');
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, corrección de ducha durante otro cronómetro, offline, preferencias concurrentes y recarga.');
  for(const p of [a,b]){if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();await p.locator('#cloud-logout').click();await p.waitForFunction(()=>!localStorage.getItem('reboot:session:v1'));}

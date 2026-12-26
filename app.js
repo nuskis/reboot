@@ -1,4 +1,4 @@
-import {backup} from './sync.js?v=0.4.2';
+import {backup,equal} from './sync.js?v=0.4.2';
 import {mountCloud} from './sync-ui.js?v=0.4.2';
 import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.4.2';
 import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.4.2';
@@ -32,6 +32,12 @@ function sync(){
   try{const current=read(localStorage),next=refresh(current);if(next!==current){write(localStorage,next);cloud?.queue()}state=next}
   catch{blocked=true;$('notice').textContent='No se pueden guardar los datos. No se sobrescribirán.'}
 }
+function adoptStored(){
+  if(blocked)return false;
+  const current=read(localStorage);
+  if(!equal(state,current)){state=current;menuOpen=false;render();promptDay()}
+  return !state.active||state.tasks.some(t=>t.id===state.active.id);
+}
 function item(name,meta,tag='div'){const li=document.createElement(tag);li.className='row';const a=document.createElement('span');a.textContent=name;const b=document.createElement('span');b.className='meta';b.textContent=meta;li.append(a,b);return li}
 function timer(){if(!state.active)return;const t=state.tasks.find(t=>t.id===state.active.id);if(!t)return;const remaining=(state.active.segmentSeconds||t.seconds)-elapsed(state);$('clock').textContent=(remaining<0?'+':'')+fmt(Math.abs(remaining));$('clock').classList.toggle('overtime',remaining<0);$('timer-label').textContent=remaining<0?'Tiempo adicional':'Tiempo restante'}
 function bedRequest(){
@@ -42,8 +48,12 @@ function render(){
   const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)],conflict=mealConflict(state,now);
   forecast=schedule(state,now);
   shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
+  if(active&&!shown){
+    const task=state.tasks.find(t=>t.id===state.active.id);
+    if(task){const seconds=state.active.segmentSeconds||task.seconds;shown={task,start:state.active.started,end:state.active.started+seconds*1000,seconds};}
+  }
   const activeAtRender=state.active;
-  const t=shown?.task,night=nightMode(state,now),sleep=t?.catalogKey==='sleep'||night&&!t&&!closed&&now>=sleepRecommendation(state,now)&&!state.tasks.some(x=>x.fixedStart!=null&&x.fixedEnd>now&&day(x.fixedStart)===day(now));
+  const t=shown?.task,night=nightMode(state,now),sleep=!active&&(t?.catalogKey==='sleep'||night&&!t&&!closed&&now>=sleepRecommendation(state,now)&&!state.tasks.some(x=>x.fixedStart!=null&&x.fixedEnd>now&&day(x.fixedStart)===day(now)));
   // Only the current individual step is actionable, never the whole forecast block.
   const readySteps=!active&&t&&isRoutineAnchor(t.catalogKey)?blockSteps(state,t.catalogKey,now).filter(x=>x.applicable&&x.automatic&&x.status==='pending'):[];
   const currentStep=shown?.routineSteps?.find(d=>readySteps.some(x=>x.id===d.id));
@@ -84,7 +94,7 @@ function render(){
   if(t&&!active&&!closed&&!sleep&&currentStep?.id!=='am-bathroom'&&minute(now)>=360&&minute(now)<780&&bathroomPending(state,now))$('menu').append(button('Ir al baño ahora',()=>run('routineStep',{key:'am-bathroom',operation:'start'})));
   if((night||t?.catalogKey==='nightcare'||c&&minute(now)>=1260)&&!closed&&!sleep){const bed=button('Acostarme',()=>bedRequest(),'outline');bed.disabled=blocked||active;$('actions').append(bed);}
   if(!active&&!closed&&c&&!sleep&&t?.fixedStart==null&&now<sleepEnd(state,now)){const rest=button('Descansar',()=>run('chooseRest'),'outline');if(t)$('menu').append(rest);else $('actions').append(rest);}
-  const next=forecast.filter(x=>x!==shown).slice(0,3);
+  const next=forecast.filter(x=>x!==shown&&(!active||x.task.id!==state.active.id)).slice(0,3);
   $('next').replaceChildren(...next.map(x=>item(x.task.name,(x.task.fixedStart==null?'≈ ':'')+time(x.start)+(x.task.catalogKey==='sleep'?' · opcional':' · '+duration(x.seconds))+(x.task.provisional?' · provisional':''),'li')));
   if(!next.length)$('next').append(item('Sin próximas actividades','','li'));
   $('meal-conflict').hidden=!conflict;
@@ -338,11 +348,11 @@ function open(action,target){
 $('context-edit').onclick=()=>open('context');$('close').onclick=()=>$('dialog').close();$('add').onclick=()=>open('plan');$('record').onclick=()=>open('record');
 $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':'tomorrow');
 $('morning-routine').onclick=()=>open('personalRoutine',{period:'morning'});$('night-routine').onclick=()=>open('personalRoutine',{period:'night'});$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
-window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{sync();menuOpen=false;render()}catch{}}});
+window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{adoptStored()}catch{}}});
 let lastMinute='',lastDay=day();
 function promptDay(){if(!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
-function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;render()}}
-cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onState:()=>{sync();menuOpen=false;render();promptDay()},onReady:()=>{sync();render();promptDay()}});
+function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;adoptStored();render()}}
+cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('dialog').addEventListener('close',()=>cloud?.queue());
 render();cloud.start();setInterval(tick,1000);
 

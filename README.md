@@ -80,3 +80,5 @@ Las fases de la rutina priorizan dormitorio, baño y café; abrir ventanas no oc
 La tarjeta «Ahora» permite empezar o marcar como hecho el paso individual de rutina; en el menú se puede aplazar, omitir o abrir la lista completa.
 
 El baño tiene fase propia y precede al café; si lo necesitas antes de las persianas, usa «Ir al baño ahora» en el menú o «Empezar» en ese paso de la rutina. El motor respeta compromisos fijos y las omisiones explícitas.
+
+**Recuperación entre dispositivos (0.4.2):** consulta ligera de la revisión cada 5 s en primer plano, descarga completa solo si hace falta; foco, pageshow, visibilidad y reconexión vuelven a comprobar. El indicador confirma la base persistida y su adopción en la pantalla; una pestaña suspendida no se declara sincronizada. Las consultas antiguas no se aplican tras cambios de sesión o recuperación de página. CAS y copias conservados. Tras actualizar, recarga una vez ambos navegadores que aún tengan 0.4.1.

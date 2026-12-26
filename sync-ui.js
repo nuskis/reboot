@@ -2,12 +2,22 @@ import {createApi,createSync,BACKUPS,SESSION,META,equal} from './sync.js?v=0.4.2
 import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.2';
 import {read} from './core.js?v=0.4.2';
 
-export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
+export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{}}){
   const $=id=>document.getElementById(id);
   const api=createApi(URL,PUBLIC_KEY);
   const lock=fn=>globalThis.navigator?.locks?navigator.locks.request('reboot-sync-v1',fn):fn();
-  let timer=null,authBusy=false,initializing=false;
+  let timer=null,authBusy=false,initializing=false,epoch=0,last=0,lastVerified=0,suspended=false;
+  const visible=()=>!document.hidden&&!suspended;
+  const connected=()=>globalThis.navigator?.onLine!==false;
+  function invalidate(message='Comprobando los datos compartidos…'){
+    lastVerified=0;
+    if(engine.session()&&!engine.conflict()){$('cloud-top').textContent='Sincronización pendiente';$('cloud-status').textContent=message}
+  }
   const report=(message,conflict)=>{
+    if(message==='Sincronizado'){
+      if(!visible()||!connected())message='Comprobación pendiente al recuperar la página';
+      else lastVerified=Date.now();
+    }else lastVerified=0;
     $('cloud-status').textContent=message;
     if($('cloud-message').textContent==='Comprobando la versión seleccionada…'&&message==='Sincronizado')$('cloud-message').textContent='';
     $('cloud-top').textContent=message==='Sincronizado'?'Sincronizado':message.startsWith('Hay dos')?'Revisar sincronización':message.startsWith('Sin sincronizar')?'Sin sincronizar':message.startsWith('Sin cuenta')?'Conectar dispositivos':'Sincronización pendiente';
@@ -33,7 +43,7 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
     }
     refreshAccount();
   };
-  const engine=createSync(storage,api,{onState,onStatus:report,lock,canPull});
+  const engine=createSync(storage,api,{onState,onVerified,generation:()=>epoch,canCheck:()=>visible()&&connected(),onStatus:report,lock,canPull});
   function refreshAccount(){
     let s=null;try{s=engine.session()}catch{$('cloud-message').textContent='Sesión local no reconocida.'}
     $('cloud-login').hidden=!!s;
@@ -41,7 +51,7 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
     $('cloud-account').textContent=s?.user?.email??'';
   }
   async function cycle(choice){
-    if(blocked()||authBusy)return false;
+    if(blocked()||authBusy||!visible()||!connected())return false;
     if(choice&&engine.isBusy())$('cloud-message').textContent='Comprobando la versión seleccionada…';
     const result=await engine.cycle(choice);
     return result;
@@ -85,11 +95,23 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
       try{await cycle()}finally{initializing=false;onReady()}
     }else onReady();
   }
-  window.addEventListener('focus',()=>{if(engine.session())cycle()});
-  window.addEventListener('online',()=>{if(engine.session())cycle()});
-  window.addEventListener('storage',e=>{if([SESSION,META].includes(e.key))refreshAccount();if(e.key==='reboot:state:v1')queue()});
-  document.addEventListener?.('visibilitychange',()=>{if(!document.hidden&&engine.session())cycle()});
-  // Integrate with the existing timer to avoid a second recurring timer.
-  let last=0;
-  return {queue,start,reveal,hasSession:()=>!!engine.session(),initializing:()=>initializing,poll(now){if(now-last>=5000){last=now;if(engine.session())cycle()}}};
+  function pause(){epoch++;invalidate('Comprobación pendiente al recuperar la página')}
+  function resume(){
+    if(!visible()||!engine.session())return;
+    epoch++;invalidate();
+    last=Date.now();cycle();
+  }
+  window.addEventListener('focus',resume);
+  window.addEventListener('online',resume);
+  window.addEventListener('offline',()=>{epoch++;invalidate('Sin conexión · cambios locales conservados')});
+  window.addEventListener('pagehide',()=>{suspended=true;pause()});
+  window.addEventListener('pageshow',()=>{suspended=false;resume()});
+  window.addEventListener('storage',e=>{if(e.key===SESSION){refreshAccount();if(!engine.session())report('Sin cuenta · datos locales');else resume()}if(e.key===META)invalidate();if(e.key==='reboot:state:v1')queue()});
+  document.addEventListener?.('visibilitychange',()=>{if(document.hidden)pause();else resume()});
+  // Integrate with the existing timer: check revisions, not whole histories.
+  return {queue,start,reveal,hasSession:()=>!!engine.session(),initializing:()=>initializing,poll(now){
+    if(!engine.session()||!visible()||!connected())return;
+    if(lastVerified&&(now<lastVerified||now-lastVerified>15000))invalidate();
+    if(now<last||now-last>=5000){last=now;cycle()}
+  }};
 }

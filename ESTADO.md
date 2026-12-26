@@ -1,5 +1,6 @@
 # Estado
 **Candidata: 0.4.2**. Producción previa 0.4.1.
+- Corrección candidata del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow, pendiente de puerta real CI. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Pendiente de validación Chromium y Supabase real.
 
 - Historial: corregir cualquier realización real, incluso antigua o cronometrada, con otra actividad en curso o un día cerrado. Fecha/hora, acceso a registros anteriores y copia previa. Reevalúa rutinas, dependencias, trabajo y aprendizaje; restaura compromisos y tareas manuales actuales si se conocen los atributos originales, sin duplicados ni conflictos. No inventa datos ni crea deuda pasada.

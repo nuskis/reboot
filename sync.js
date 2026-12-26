@@ -51,7 +51,7 @@ export function backup(storage,reason,local,remote=null){
 }
 export function createApi(url,key,fetcher=fetch){
   const request=async(path,{token,method='GET',body,prefer}={})=>{
-    const response=await fetcher(url+path,{method,headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(prefer?{Prefer:prefer}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined});
+    const response=await fetcher(url+path,{method,cache:'no-store',headers:{apikey:key,...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':'application/json'}:{}),...(prefer?{Prefer:prefer}:{})},...(body?{body:JSON.stringify(body)}:{}),signal:typeof AbortSignal.timeout==='function'?AbortSignal.timeout(12000):undefined});
     const raw=await response.text();let data;try{data=raw?JSON.parse(raw):null}catch{throw Error('Respuesta no reconocida del servidor.')}
     if(!response.ok){const e=Error(data?.msg||data?.message||data?.error_description||'No se pudo conectar.');e.status=response.status;throw e}
     return data;
@@ -68,12 +68,13 @@ export function createApi(url,key,fetcher=fetch){
     signup:(email,password)=>request('/auth/v1/signup',{method:'POST',body:{email,password}}),
     refresh:refresh_token=>request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token}}),
     logout:token=>request('/auth/v1/logout?scope=local',{method:'POST',token}),
+    getRevision:async s=>(await request(path+filter(s.user.id)+'&select=revision',{token:s.access_token}))[0]?.revision??null,
     get:async s=>unpack((await request(path+filter(s.user.id)+'&select=revision,state',{token:s.access_token}))[0]),
     create:async(s,state,receipts)=>unpack((await request(path,{method:'POST',token:s.access_token,prefer:'return=representation',body:{user_id:s.user.id,state:pack(state,receipts),revision:1}}))[0]),
     update:async(s,revision,state,receipts)=>unpack((await request(path+filter(s.user.id)+'&revision=eq.'+revision,{method:'PATCH',token:s.access_token,prefer:'return=representation',body:{state:pack(state,receipts),revision:revision+1,updated_at:new Date().toISOString()}}))[0])
   };
 }
-export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
+export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generation=()=>0,canCheck=()=>true,onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
   let busy=false, conflict=null, pending=false, pendingChoice=null;
   const session=()=>parse(storage,SESSION),meta=()=>parse(storage,META);
   function setSession(s){
@@ -99,16 +100,44 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
   function checkOwner(s,m){
     if(m?.owner&&m.owner!==s.user.id)throw Error('Este navegador está vinculado a otra cuenta de Reboot. Usa esa cuenta para proteger sus datos.');
   }
+  function verified(epoch){
+    if(epoch!==generation()){onStatus('Comprobación pendiente al recuperar la página');return false}
+    const current=read(storage),base=meta()?.base;
+    if(!equal(current,base)){onStatus('Cambios pendientes de sincronizar');return true}
+    // Acknowledgement is not enough: a suspended page can have stale memory
+    // even when its persisted snapshot matches the server exactly.
+    if(onVerified(current)===false||!equal(read(storage),base)){
+      onStatus('Actualización pendiente de mostrar');return false;
+    }
+    onStatus('Sincronizado');return true;
+  }
   async function cycle(choice=null,expected=choice?conflict:null){
     // A user click during a poll must not disappear. Capture the precise
     // displayed versions now; a later revision still requires fresh consent.
     if(busy){if(choice&&expected)pendingChoice={choice,expected};else pending=true;return false}busy=true;
     try{return await lock(async()=>{
+      if(!canCheck())return false;
+      const epoch=generation();
       let s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
       let m=meta();checkOwner(s,m);
       let remote;
-      try{remote=await api.get(s)}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);remote=await api.get(s)}
-      if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
+      const assertCurrent=()=>{
+        if(session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token)throw Error('La sesión ha cambiado; se volverá a comprobar.');
+        if(epoch!==generation()||!equal(meta(),m)){pending=true;throw Error('Comprobación obsoleta; se volverá a comprobar.')}
+      };
+      const download=async()=>{
+        // Only a clean, known base can use the inexpensive revision probe.
+        if(!choice&&!conflict&&m?.revision&&!m.flight&&api.getRevision&&equal(read(storage),m.base)){
+          const revision=await api.getRevision(s);assertCurrent();
+          if(revision===m.revision&&equal(read(storage),m.base))return {unchanged:true};
+        }
+        remote=await api.get(s);assertCurrent();
+        if(remote&&m?.revision&&remote.revision<m.revision)throw Error('Respuesta remota anterior a la revisión confirmada.');
+        return {unchanged:false};
+      };
+      let result;
+      try{result=await download()}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);result=await download()}
+      if(result.unchanged)return verified(epoch);
       let local=read(storage);
       if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id,device:crypto.randomUUID()};storage.setItem(META,JSON.stringify(m))}
       // A response may be lost after the database committed it. Recover the
@@ -147,11 +176,11 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
         storage.setItem(META,JSON.stringify({...m,device,flight:{id,state:local,revision:(remote?.revision??0)+1}}));
         const saved=d==='create'?await api.create(s,local,receipts):await api.update(s,remote.revision,local,receipts);
         if(!saved){onStatus('Otro dispositivo ha actualizado los datos. Se comprobará de nuevo.');return false}
-        if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
+        if(session()?.user?.id!==s.user.id||meta()?.flight?.id!==id)throw Error('La sesión o el envío ha cambiado; se volverá a comprobar.');
         ack(s.user.id,saved);
         // Changes made during the request remain local and will be sent in the next cycle.
       }
-      onStatus(equal(read(storage),meta()?.base)?'Sincronizado':'Cambios pendientes de sincronizar');return true;
+      return verified(epoch);
     })}catch(e){onStatus('Sin sincronizar · '+e.message);return false}finally{busy=false;const queued=pendingChoice;pendingChoice=null;if(queued){pending=false;queueMicrotask(()=>cycle(queued.choice,queued.expected))}else if(pending){pending=false;queueMicrotask(()=>cycle())}}
   }
   return {cycle,session,conflict:()=>conflict,isBusy:()=>busy,

@@ -182,3 +182,33 @@ test('una elección en cola no autoriza una versión compartida que cambió dura
  const z=change(x,'preferences',{energy:'low'},at);write(a.local,z);await a.engine.cycle();release();await check;
  await new Promise(r=>setTimeout(r,30));assert.deepEqual(read(b.local),y);assert.deepEqual(f.remote().state,z);assert.ok(b.conflict());
 });
+
+test('revisión remota ligera confirma también la pantalla; cambios descargan el estado completo',async()=>{
+ const f=fixtures(),a=f.device(),rendered=[];let full=0,probes=0;
+ const get=f.api.get;f.api.get=async(...args)=>{full++;return get(...args)};
+ f.api.getRevision=async()=>{probes++;return f.remote()?.revision??null};
+ const b=f.device({onVerified:s=>rendered.push(structuredClone(s))});
+ write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const rest=change(read(a.local),'chooseRest',{executionId:'rest'},at);
+ write(a.local,rest);await a.engine.cycle();await b.engine.cycle();
+ const shower=change(change(rest,'finish',{},at+60000),'start',{id:rest.tasks.find(t=>t.catalogKey==='shower').id,executionId:'shower'},at+60000);
+ write(a.local,shower);await a.engine.cycle();await b.engine.cycle();
+ const count=full;await b.engine.cycle();assert.equal(full,count);assert.ok(probes>0);
+ assert.deepEqual(rendered.at(-1),shower);assert.equal(b.status(),'Sincronizado');
+});
+test('respuesta iniciada antes de suspensión no se adopta ni confirma; se reconsulta',async()=>{
+ const f=fixtures(),a=f.device();let epoch=0,release,started;
+ const b=f.device({generation:()=>epoch});
+ write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const next=change(context(),'routineStep',{key:'am-blinds',operation:'done'},at);write(a.local,next);await a.engine.cycle();
+ const get=f.api.get;let once=true;
+ f.api.get=async(...args)=>{const response=await get(...args);if(once){once=false;await new Promise(r=>{release=r;started=true})}return response};
+ const pending=b.engine.cycle();while(!started)await new Promise(r=>setTimeout(r,1));epoch++;release();
+ assert.equal(await pending,false);
+ for(let i=0;i<30&&b.status()!=='Sincronizado';i++)await new Promise(r=>setTimeout(r,5));
+ assert.equal(b.status(),'Sincronizado');assert.deepEqual(read(b.local),next);
+});
+test('GET de revisión no usa caché y consulta exclusivamente la cuenta activa',async()=>{
+ let called;const api=createApi('https://example.invalid','public',async(url,opts)=>{called={url,opts};return {ok:true,text:async()=> '[{"revision":7}]'}});
+ assert.equal(await api.getRevision(session),7);assert.match(called.url,/user_id=eq.test-user&select=revision$/);assert.equal(called.opts.cache,'no-store');
+});

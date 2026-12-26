@@ -1,6 +1,6 @@
-import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig} from './routines.js?v=0.3.11';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.11';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.11';
+import {routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig} from './routines.js?v=0.3.12';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext} from './core.js?v=0.3.12';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.3.12';
 const $=id=>document.getElementById(id);
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null;
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -17,7 +17,7 @@ function run(action,data={}){
     const latest=read(localStorage),targetActions=['start','done','defer','tomorrow','exclude','edit','omit'];
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     const next=change(latest,action,data);write(localStorage,next);state=next;menuOpen=false;$('dialog-error').textContent='';
-    $('notice').textContent=({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
+    $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
     render();return true;
   }catch(e){$('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;}
 }
@@ -37,13 +37,16 @@ function render(){
   forecast=schedule(state,now);
   shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
   const t=shown?.task,night=nightMode(state,now),sleep=t?.catalogKey==='sleep'||night&&!t&&!closed&&now>=sleepRecommendation(state,now)&&!state.tasks.some(x=>x.fixedStart!=null&&x.fixedEnd>now&&day(x.fixedStart)===day(now));
+  // Only the current individual step is actionable, never the whole forecast block.
+  const readySteps=!active&&t&&isRoutineAnchor(t.catalogKey)?blockSteps(state,t.catalogKey,now).filter(x=>x.applicable&&x.automatic&&x.status==='pending'):[];
+  const currentStep=shown?.routineSteps?.find(d=>readySteps.some(x=>x.id===d.id));
   const date=new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(now));
   $('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);$('now').textContent=time(now);
   $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+(c.train?'Entreno':'Sin entreno'):'Responde tres preguntas para organizar tu día.';
   $('context-edit').textContent=c?'Editar día':'Configurar día';$('context-edit').disabled=blocked;
   $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':night?'MODO NOCHE':'AHORA';
-  $('activity-title').textContent=sleep?'Acostarse':state.active?.routineStep?stepDefinition(state.active.routineStep)?.name:t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
-  $('duration').textContent=sleep?'Puedes terminar el día cuando quieras.':t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(shown.seconds)+' · Hasta las '+time(shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
+  $('activity-title').textContent=sleep?'Acostarse':state.active?.routineStep?stepDefinition(state.active.routineStep)?.name:currentStep?.name||t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
+  $('duration').textContent=sleep?'Puedes terminar el día cuando quieras.':t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(currentStep?.seconds??shown.seconds)+' · Hasta las '+time(currentStep?now+currentStep.seconds*1000:shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
   $('timer').hidden=!active;$('more').hidden=!t||sleep;$('more').setAttribute('aria-expanded',String(menuOpen));
   $('actions').replaceChildren();$('menu').replaceChildren();$('menu').hidden=!menuOpen||!t||sleep;
   if(sleep&&!active){
@@ -54,10 +57,14 @@ function render(){
     $('actions').append(button('Terminar',()=>run('finish')));
     if(t.fixedStart==null)$('menu').append(button('Guardar avance parcial',()=>run('partial')));$('menu').append(button('Cancelar',()=>open('cancel',t)));
     timer();
+  }else if(currentStep){
+    const period=anchorKey(t.catalogKey)==='nightcare'?'night':'morning',group=stepDefinition(currentStep.id).group;
+    const stepAction=operation=>run('routineStep',{key:currentStep.id,operation});
+    $('actions').append(button('Empezar',()=>stepAction('start')),button('Marcar como hecha',()=>stepAction('done'),'outline'));
+    $('menu').append(button('Abrir rutina',()=>open('personalRoutine',{period,group})),button('Aplazar paso',()=>stepAction('defer')),button('Omitir paso hoy',()=>stepAction('omit')));
   }else if(t&&isRoutineAnchor(t.catalogKey)&&blockSteps(state,t.catalogKey,now).some(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status))){
     const period=anchorKey(t.catalogKey)==='nightcare'?'night':'morning';
     $('actions').append(button('Abrir rutina',()=>open('personalRoutine',{period,group:anchorKey(t.catalogKey)==='care'?'dress':period==='night'?'close':'wake'})));
-    $('menu').append(button('Aplazar bloque',()=>run('defer',{id:t.routineAnchorId??t.id})),button('Omitir bloque hoy',()=>run('omit',{id:t.routineAnchorId??t.id})));
   }else if(t){
     $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Marcar como hecha',()=>run('done',{id:t.id,segmentSeconds:shown.seconds}),'outline'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));

@@ -27,3 +27,5 @@
 - Desde 0.3.10, respetar exactamente los 55 pasos seleccionados de rutinas personales, más el cierre derivado de ventanas. Nunca marcar pasos individuales al resolver un bloque, inferir tratamientos o crear deuda de hábitos. Las frecuencias y duraciones son orientativas y configurables por ubicación; proteger comida, entreno, compromisos y sueño.
 
 - Desde 0.3.11, separar fases matinales solo en previsión; preservar IDs y registros reales. Priorizar persianas, apertura de ventanas y baño; la ventilación es espera concurrente con cierre dependiente. Aprender únicamente el orden de pasos intercambiables dentro de cada fase y ubicación.
+
+- Los pasos de rutina que aparecen como actividad actual deben ofrecer los mismos controles directos que las demás actividades, con registro individual y sin completar el bloque.

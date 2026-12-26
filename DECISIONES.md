@@ -170,3 +170,6 @@ Parámetros iniciales técnicos: duraciones orientativas por paso, mediana tras 
 - Ventilar es abrir ventanas (1 min orientativo); la espera de 5 min transcurre en paralelo y el cierre exige apertura real. Evitar abrir si no hay hueco para cerrar antes del siguiente compromiso reservado. Priorizar hábitos breves, incluso con energía baja; no inventar obligaciones de animales o vivienda.
 - Fases no persistentes de los mismos 55 pasos, sin nuevas actividades; conservar IDs e historial. Aprender orden de pasos intercambiables dentro de la misma fase y ubicación tras tres días registrados, sin cambiar dependencias ni el inicio confirmado. Mantener el café independiente; agenda/mensajes pueden registrarse como hechos si se realizan durante él.
 - El botón de mañana no presentaba un defecto confirmado: la incidencia se debía a falta de conexión; no se modifica su funcionalidad.
+
+## 0.3.12 — corrección de interfaz
+El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, marcar como hecho, aplazar u omitir individualmente); abrir la rutina completa es opcional, nunca necesario para registrar el paso. La duración mostrada corresponde al paso y no al bloque. No se modifica la planificación.

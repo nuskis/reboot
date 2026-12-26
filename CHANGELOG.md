@@ -1,4 +1,7 @@
 # Cambios
+## 0.3.12 — marcado directo de rutinas
+- Cada paso actual muestra su nombre, duración y controles Empezar / Marcar como hecha; aplazar y omitir afectan solo al paso. La rutina completa sigue accesible.
+- Regresión UI: persianas, ventilación, baño, aplazamiento, omisión y cuidado nocturno sin marcar el bloque completo. Datos y reglas sin cambios.
 ## 0.3.11 — secuencia matinal natural
 - Persianas y ventilación al despertar, baño y acciones próximas; espera de ventilación concurrente, cierre dependiente, café independiente y desayuno seguido de dientes.
 - Fases de previsión de los mismos pasos, aprendizaje de orden en fases compatibles por ubicación; protección de trabajo, compromisos, gimnasio, pole y energía. Corregida asociación errónea de registros sin clave de catálogo.

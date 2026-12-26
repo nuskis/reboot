@@ -43,17 +43,17 @@ try {
   await p.clock.install({time:new Date('2026-12-26T08:21:00+01:00')});
   await p.goto(process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/');
   await login(p);
+  if(p===b&&await p.locator('#dialog').isVisible())await p.locator('#close').click();
  }
  const auth=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:session:v1')).access_token);
  assert.notEqual(await auth(a),await auth(b));
- await a.locator('#context-edit').click();
+ if(!await a.locator('#dialog').isVisible())await a.locator('#context-edit').click();
  const context=a.locator('#fields select');
  await context.nth(0).selectOption('valladolid');await context.nth(1).selectOption('no');await context.nth(2).selectOption('no');
  await a.getByRole('button',{name:'Guardar día'}).click();await signed(a);
  await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
- await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
- assert.match(await b.locator('#activity-title').innerText(),/ventilar/i);
+ await b.waitForFunction(()=>/ventilar/i.test(document.querySelector('#activity-title').textContent));
  await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
  await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.active?.routineStep==='am-bathroom');

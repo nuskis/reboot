@@ -22,5 +22,42 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2
           npx playwright install --with-deps chromium
-      - name: Comprobar ejecución de Chromium
-        run: node --input-type=module -e "import {chromium} from 'playwright'; const b=await chromium.launch(); const a=await b.newContext(); const c=await b.newContext(); await a.newPage(); await c.newPage(); await b.close();"
+      - uses: actions/checkout@v4
+        with:
+          ref: 16bfe301db971f2ce077cf72affeb8146911cfca
+          path: legacy
+          persist-credentials: false
+      - name: UI funcional Chromium
+        run: |
+          python3 -m http.server 8765 & 
+          node tests/ui-browser.mjs
+  live:
+    if: github.ref == 'refs/heads/candidate/0.4.0'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    permissions:
+      contents: read
+      statuses: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Preparar Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2 bcryptjs@3.0.3
+          npx playwright install --with-deps chromium
+      - name: Cuenta sintética de un solo uso
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REBOOT_TEST_ACCOUNT_FILE: ${{ runner.temp }}/reboot-fixture.json
+        run: node tests/fixture-request.mjs
+      - name: Dos navegadores contra Supabase real
+        env:
+          REBOOT_TEST_ACCOUNT_FILE: ${{ runner.temp }}/reboot-fixture.json
+        run: |
+          python3 -m http.server 8765 &
+          node tests/sync-browser.mjs
+      - name: Eliminar archivo local de credenciales
+        if: always()
+        run: rm -f "${{ runner.temp }}/reboot-fixture.json"

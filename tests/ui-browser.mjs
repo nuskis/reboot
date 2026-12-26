@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const browser=await chromium.launch();
+const url=process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/';
+const date='2026-12-26';
+const errors=[];
+try {
+ const c=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Europe/Madrid'});
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));
+ await p.clock.install({time:new Date(date+'T08:21:00+01:00')});
+ await p.goto(url);
+ const click=async (name,scope=p)=>scope.getByRole('button',{name,exact:true}).click();
+ const dlg=p.locator('#dialog'),field=name=>dlg.getByLabel(name,{exact:true});
+ const state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ const title=async expected=>p.waitForFunction(expected=>document.querySelector('#activity-title').textContent===expected,expected);
+ const context=async (loc,work='no',train='no')=>{
+  if(!await dlg.isVisible())await p.locator('#context-edit').click();
+  await field('¿Dónde estás?').selectOption(loc);await field('¿Trabajas hoy?').selectOption(work);await field('¿Entrenas hoy?').selectOption(train);
+  await click('Guardar día',dlg);await dlg.waitFor({state:'hidden'});
+ };
+ await context('valladolid');
+ await title('Abrir persianas');await click('Marcar como hecha',p.locator('#actions'));
+ await title('Abrir ventanas para ventilar');await click('Marcar como hecha',p.locator('#actions'));
+ await title('Ir al baño');await click('Empezar',p.locator('#actions'));
+ await p.locator('#timer').waitFor({state:'visible'});await p.clock.fastForward(120000);
+ await click('Terminar',p.locator('#actions'));await title('Beber un vaso de agua');
+ assert.equal((await state()).history.filter(x=>x.routineKey==='am-bathroom'&&x.status==='done').length,1);
+ await p.locator('#more').click();await click('Omitir paso hoy',p.locator('#menu'));await title('Lavarse la cara');
+ await p.locator('#more').click();await click('Aplazar paso',p.locator('#menu'));
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-face'&&h.status==='deferred'));
+ await p.locator('#morning-routine').click();await click('Configurar frecuencia',dlg);
+ const selects=dlg.locator('select');await selects.nth(0).selectOption('valladolid');await selects.nth(1).selectOption('am-serum');await selects.nth(2).selectOption('3');
+ await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).preferences.personalRoutines.valladolid['am-serum']===3);await p.locator('#close').click();
+ await p.locator('#add').click();await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
+ assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
+ await p.locator('#settings').click();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).preferences.energy[date],'low');
+ await p.locator('#prepare-tomorrow').click();const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
+ await p.locator('#dialog-actions').getByRole('button').first().click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
+ assert.equal((await state()).contexts['2026-12-27'].location,'mataro');
+ await click('+ Compromiso de mañana',dlg);await field('Nombre').fill('Cita mañana');await field('Inicio').fill('11:00');await field('Fin').fill('12:00');await click('Guardar plan',dlg);await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');
+ assert((await state()).tasks.some(t=>t.name==='Cita mañana'&&t.date==='2026-12-27'));
+ await p.locator('#close').click();await p.reload();assert.equal((await state()).preferences.wake.default,420);
+ await p.clock.setSystemTime(new Date(date+'T22:16:00+01:00'));await p.clock.fastForward(16000);
+ await p.locator('#night-routine').click();await dlg.waitFor({state:'visible'});assert.match(await p.locator('#dialog-title').innerText(),/Rutina de noche/);await p.locator('#close').click();
+ await p.clock.setSystemTime(new Date('2026-12-27T09:30:00+01:00'));await p.clock.fastForward(16000);
+ await p.waitForFunction(()=>/Mataró/.test(document.querySelector('#context-summary').textContent));assert(!await dlg.isVisible());
+ assert((await state()).tasks.some(t=>t.name==='Cita mañana'));
+ // Old and new clients read the same schema; browser must preserve persisted history after reload.
+ assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
+ // Reversible migration: previous production client, same storage, then candidate again.
+ const before=await state();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.3.15',{exact:true}).waitFor();
+ assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
+ await p.locator('#settings').click();await field('Energía hoy').selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ await p.goto(url);await p.getByText('Reboot 0.4.0',{exact:true}).waitFor();
+ const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
+ assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
+ assert(after.tasks.some(t=>t.name==='Cita mañana'));
+ // Same-origin tabs: the second completion may not duplicate the first.
+ const tab=await c.newPage();tab.on('pageerror',e=>errors.push(e.message));await tab.clock.install({time:new Date('2026-12-27T09:30:18+01:00')});await tab.goto(url);
+ await Promise.allSettled([p.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click(),tab.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click()]);
+ const result=await state();const done=result.history.filter(h=>h.routineKey&&h.routineDate==='2026-12-27'&&h.status==='done');
+ assert.equal(new Set(done.map(h=>h.routineKey)).size,done.length);
+ assert.deepEqual(errors,[]);
+ console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
+} finally {await browser.close();}

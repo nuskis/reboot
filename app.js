@@ -12,7 +12,7 @@ const time=at=>new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2
 const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const parseTime=v=>v?Number(v.split(':')[0])*60+Number(v.split(':')[1]):null;
 const timestamp=(v,offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);const m=parseTime(v);return m==null?NaN:d.setHours(0,m,0,0)};
-const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.disabled=blocked;b.addEventListener('click',fn);return b};
+const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.disabled=blocked;b.addEventListener('click',()=>{const snapshot=state;const invoke=()=>{if(snapshot!==state&&JSON.stringify(snapshot)!==JSON.stringify(state)){ $('notice').textContent='El estado ha cambiado. Revisa la actividad actual.';return;}fn()};if(globalThis.navigator?.locks)navigator.locks.request('reboot-sync-v1',invoke).catch(e=>{$('notice').textContent=e.message});else invoke()});return b};
 function run(action,data={}){
   if(blocked)return false;
   try{
@@ -240,7 +240,6 @@ function open(action,target){
     const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
     save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',train:train.value==='yes'}));
     if(!cloud?.hasSession())$('dialog-actions').append(button('Conectar dispositivos',()=>{$('dialog').close();cloud?.reveal()},'outline'));
-    if(!cloud?.hasSession())$('dialog-actions').append(button('Conectar datos de otro dispositivo',()=>{$('dialog').close();cloud?.reveal()},'outline small'));
   }else if(action==='plan'){
     const existing=t?.fixedStart!=null&&!!target,fromTomorrow=target?.date===tomorrowDate;
     const name=field('Nombre','text',existing?t.name:'');

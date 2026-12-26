@@ -3,7 +3,7 @@
 - Módulo privado: importación aditiva desde ChatGPT, seguimiento automático/manual, corrección, estados, periodos y evolución, filtros y jerarquía.
 - Prioridad determinista y recordatorios opcionales sin deuda; Hoy conserva su navegación y no incorpora indicadores permanentes.
 - Buzón Supabase RLS independiente, datos opcionales del esquema 1 y CAS existente; sin metas personales en código, IA ni servicios adicionales.
-- Candidata: puerta de publicación pendiente de pruebas críticas.
+- 176/176 pruebas Node, dos suites Chromium, reversión y dos navegadores reales con Supabase: [52014588261](https://github.com/nuskis/reboot/actions/runs/52014588261). Corregidas interacciones del contexto diario; tres cuentas sintéticas eliminadas sin restos.
 
 ## 0.5.0 — navegación modular y recuperación segura
 - Hoy y Mi espacio; actividad actual y dos próximas, acciones prioritarias, botón + y planificación completa. Historial, Ajustes y Cuenta separados; sin módulos futuros vacíos.

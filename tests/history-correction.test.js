@@ -48,15 +48,26 @@ test('corrección de ventilación quita solo dependencia generada; no toca regis
  const n=at();let s=ctx(n);s=change(s,'record',{key:'air:valladolid'},n);const h=s.history.find(x=>x.catalogKey==='air:valladolid');
  assert(s.tasks.some(t=>t.catalogKey==='close-window:valladolid'));s=undo(s,h,n+1000);assert(!s.tasks.some(t=>t.catalogKey==='close-window:valladolid'));assert(s.tasks.some(t=>t.catalogKey==='air:valladolid'));
 });
-test('corrección concurrente con preferencia compatible conserva ambas; realización concurrente requiere conflicto',()=>{
+test('corrección concurrente con preferencia compatible conserva ambas; realización independiente se combina y la dependiente requiere conflicto',()=>{
  const n=at();let base=change(ctx(n),'record',{key:'shower'},n);const h=base.history.find(h=>h.catalogKey==='shower');
  const l=undo(base,h,n+1000),r=change(base,'preferences',{energy:'low'},n+1000);
  const merged=mergeConcurrent(base,l,r);assert(merged);assert.equal(merged.preferences.energy[day(n)],'low');assert(!merged.history.some(h=>h.catalogKey==='shower'));assert(merged.tasks.some(t=>t.catalogKey==='shower'));
- const concurrent=change(base,'routineStep',{key:'am-blinds',operation:'done'},n+1000);assert.equal(mergeConcurrent(base,l,concurrent),null);
+ const concurrent=change(base,'routineStep',{key:'am-blinds',operation:'done'},n+1000);
+ const both=mergeConcurrent(base,l,concurrent);assert(both);assert(both.history.some(h=>h.routineKey==='am-blinds'));assert(!both.history.some(h=>h.catalogKey==='shower'));
+ const dependent=change(base,'routineStep',{key:'am-outfit',operation:'done'},n+1000);let why='';assert.equal(mergeConcurrent(base,l,dependent,r=>why=r),null);assert.match(why,/corrección/);
  assert(mergeConcurrent(base,l,l)); 
 });
 test('registro manual exacto recupera avance previo y duración planificada, no la duración medida',()=>{
  const n=at();let s=change(initial(),'add',{name:'Manual',minutes:30},n);let t=s.tasks[0];s=change(s,'start',{id:t.id},n);s=change(s,'partial',{},n+60000);
  t=structuredClone(s.tasks[0]);s=change(s,'done',{id:t.id},t.ready);const h=s.history.at(-1);
  s=undo(s,h,t.ready+1000);assert.deepEqual(s.tasks[0],t);assert(s.history.some(h=>h.status==='partial'&&h.seconds===60));
+});
+
+test('corrección y lectura independientes convergen en ambos órdenes; dependencia ventilación-cierre no',()=>{
+ const n=at(),base=change(ctx(n),'record',{key:'shower'},n),h=base.history.find(h=>h.catalogKey==='shower');
+ const l=undo(base,h,n+1000),r=change(base,'record',{key:'reading'},n+2000);
+ for(const [a,b] of [[l,r],[r,l]]){const m=mergeConcurrent(base,a,b);assert(m);assert(!m.history.some(h=>h.catalogKey==='shower'));assert(m.history.some(h=>h.catalogKey==='reading'));assert(m.tasks.some(t=>t.catalogKey==='shower'));}
+ const air=change(ctx(n),'record',{key:'air:valladolid'},n),row=air.history.find(h=>h.catalogKey==='air:valladolid');
+ const a=undo(air,row,n+1000),b=change(air,'record',{key:'close-window:valladolid'},n+360000);
+ assert.equal(mergeConcurrent(air,a,b),null);
 });

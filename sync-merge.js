@@ -1,7 +1,7 @@
 // Three-way merge of snapshots with a known common ancestor. Never guess a
 // resolution when identities, a timer, or a real decision are ambiguous.
-import {definition,intentional} from './catalog.js?v=0.4.1';
-import {isRoutineAnchor} from './routines.js?v=0.4.1';
+import {definition,intentional} from './catalog.js?v=0.4.2';
+import {isRoutineAnchor} from './routines.js?v=0.4.2';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const fail=()=>{throw Error('Cambios incompatibles')};
@@ -24,7 +24,28 @@ const taskMap=s=>new Map(s.tasks.map(t=>[t.id,t]));
 const sameRoutine=(a,b)=>a.routineKey&&a.routineKey===b.routineKey&&a.routineDate===b.routineDate&&a.location===b.location;
 const plainDone=h=>h.status==='done'&&h.seconds==null&&!h.reason;
 const sameRecord=(a,b)=>sameRoutine(a,b)||a.id===b.id&&!a.routineKey&&!b.routineKey;
-export function mergeConcurrent(base,local,remote){
+// A conservative set of independent effects, not a general guess about
+// historical records. Morning hygiene/coffee and shower/dressing are separate
+// except for their actual explicit dependencies; keep all other routine steps
+// in the same family. A hobby is independent only if it has no dependency.
+const wakeSteps=new Set(['am-blinds','am-water','am-bathroom','am-face','am-brush','am-teeth']);
+const showers=new Set(['shower','gym-late-shower','pole-before-shower','pole-shower']);
+function effect(h){
+ const key=h.catalogKey,d=definition(key);
+ if(h.tripId||h.trip||h.sport||h.prepareFor||h.task?.tripId||h.task?.sport||h.task?.prepareFor)return null;
+ if(wakeSteps.has(h.routineKey)||h.reason==='routine-resolved'&&key==='morning-wash')return 'wake';
+ if(showers.has(key))return 'shower';
+ if(d?.hobby&&!d.after&&!d.dependent&&!d.prepFor&&!d.requires)return 'hobby:'+key;
+ if(!key&&!h.routineKey&&h.task&&h.task.id===h.id&&!h.task.catalogKey)return 'manual:'+h.id;
+ return null;
+}
+function independent(a,b){
+ if(a.id===b.id||sameRoutine(a,b))return false;
+ if(a.status!=='done'||b.status!=='done')return false;
+ const x=effect(a),y=effect(b);
+ return !!x&&!!y&&x!==y;
+}
+export function mergeConcurrent(base,local,remote,report=()=>{}){
  try{
   if(![base,local,remote].every(s=>s?.schema===1&&Number.isSafeInteger(s.nextId)))return null;
   // A correction removes exact existing completions, leaving all other records
@@ -40,9 +61,12 @@ export function mergeConcurrent(base,local,remote){
    return {removed,added:history.slice(i)};
   };
   const ls=split(local.history),rs=split(remote.history);
-  // A substantive concurrent realization can depend on the corrected record.
-  // Keep both versions for explicit resolution rather than assume independence.
-  if(ls.removed.length&&rs.added.length||rs.removed.length&&ls.added.length)return null;
+  // Check every removed record against every other-device realization.
+  // Never infer independence for unknown or potentially dependent effects.
+  if(ls.removed.some(i=>rs.added.some(h=>!independent(base.history[i],h)))||
+     rs.removed.some(i=>ls.added.some(h=>!independent(base.history[i],h)))){
+   report('Una corrección coincide con otro registro que podría depender de ella.');return null;
+  }
   const removed=new Set([...ls.removed,...rs.removed]);
   const retained=base.history.filter((_,i)=>!removed.has(i));
   const b=taskMap(base),r=taskMap(remote),l=structuredClone(local),ids=new Map();
@@ -98,5 +122,5 @@ export function mergeConcurrent(base,local,remote){
   const changedClosed=!equal(result.closed,base.closed);
   if(changedClosed&&(!equal(local.closed,base.closed)&&(rh.length||rs.removed.length)||!equal(remote.closed,base.closed)&&(lh.length||ls.removed.length)))return null;
   return result;
- }catch{return null;}
+ }catch{report('Cambios incompatibles en actividades, preferencias o planificación.');return null;}
 }

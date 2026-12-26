@@ -1,5 +1,7 @@
 # Estado
-**Versión: 0.4.1**. Candidata validada para producción en https://nuskis.github.io/reboot/
+**Candidata: 0.4.2**. Producción previa 0.4.1.
+- Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Pendiente de validación Chromium y Supabase real.
+
 - Historial: corregir cualquier realización real, incluso antigua o cronometrada, con otra actividad en curso o un día cerrado. Fecha/hora, acceso a registros anteriores y copia previa. Reevalúa rutinas, dependencias, trabajo y aprendizaje; restaura compromisos y tareas manuales actuales si se conocen los atributos originales, sin duplicados ni conflictos. No inventa datos ni crea deuda pasada.
 - Sincronización: conserva el esquema JSON 1, tabla y RLS de 0.3.15, sin modificaciones de Supabase. Fusión conservadora desde ancestro común, recibos CAS y protección de IDs; correcciones concurrentes compatibles se combinan, las incompatibles requieren elección. Se mantienen los cronómetros, 55 pasos, preferencias, compromisos, aprendizaje e historial restante.
 - **Puerta funcional superada:** [51930851010](https://github.com/nuskis/reboot/actions/runs/51930851010), candidata 68b5007fbaeccf77e4978e04bdc8fd935151a9b1. 160/160 pruebas Node, dos suites UI Chromium (incluida reversión local 0.4.1 → 0.4.0 → 0.4.1, historial antiguo paginado y cronómetro activo), dos contextos Chromium independientes contra Supabase real (autenticación, corrección cruzada de ducha durante otro cronómetro, fin remoto, preferencias offline, reconexión, recarga y cierre de sesión). Cuenta sintética eliminada: cero usuarios, identidades, estados y sesiones.

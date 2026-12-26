@@ -34,12 +34,17 @@ try {
  await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.personalRoutines?.valladolid?.['am-serum']===3);await p.locator('#close').click();
  await p.locator('#add').click();await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
+ for(const id of ['commitments','pending','proposals','history'])assert.equal(await p.locator('#'+id+'-section').getAttribute('open'),null);
+ await p.locator('#commitments-section summary').click();assert.match(await p.locator('#commitments').innerText(),/Cita sintética/);
+ await p.locator('#proposals-section summary').click();assert.equal(await p.locator('#history-section').getAttribute('open'),null);
+ assert.match(await p.locator('#proposals').innerText(),/Propuesta/);assert.doesNotMatch(await p.locator('#proposals').innerText(),/Cita sintética/);
+ await p.locator('#commitments-section summary').click();await p.locator('#proposals-section summary').click();
  await p.locator('#settings').click();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
  assert.equal((await state()).preferences.energy[date],'low');
  // Correct an accidental shower completion through the real history control.
  await p.locator('#record').click();await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
- await p.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await p.getByText('Historial',{exact:true}).click();
  await click('Deshacer registro',p.locator('#history .row').filter({hasText:'Ducharse'}));
  await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  assert((await state()).tasks.some(t=>t.catalogKey==='shower'));
@@ -60,10 +65,10 @@ try {
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  // Reversible migration: previous production client, same storage, then candidate again.
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.0',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.4.1',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.4.1',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.4.2',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));
@@ -77,7 +82,7 @@ try {
  await old.addInitScript(s=>{if(!localStorage.getItem('reboot:state:v1'))localStorage.setItem('reboot:state:v1',JSON.stringify(s))},legacySeed);
  await legacyPage.goto(url);
  if(await legacyPage.locator('#dialog').isVisible())await legacyPage.locator('#close').click();
- await legacyPage.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await legacyPage.getByText('Historial',{exact:true}).click();
  await click('Ver más historial',legacyPage.locator('#history'));
  await click('Deshacer registro',legacyPage.locator('#history .row').filter({hasText:'Ducharse'}));
  await legacyPage.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));

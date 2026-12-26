@@ -200,3 +200,7 @@ El paso de rutina actual debe ser accionable en la tarjeta principal (empezar, m
 ## 0.4.1 — corrección general del historial
 - Sustituye la restricción de ducha de 0.4.0: cualquier realización real, incluso anterior a la actualización, puede corregirse desde su fila del historial, con fecha/hora y acceso a registros anteriores. El resumen técnico de rutina no es una realización individual.
 - Preservar cronómetros ajenos, avances, preferencias y registros reales; invalidar resúmenes derivados y reevaluar catálogo/dependencias. No reabrir días ni crear deuda pasada; descontar trabajo falsamente registrado. Restaurar planes de hoy únicamente con atributos originales suficientes y sin conflicto; no inventar duración prevista a partir de duración medida. Copia local previa; fusión conservadora de correcciones y cambios compatibles, conflicto explícito cuando no es seguro.
+
+## 0.4.2 — interfaz y divergencias
+- Compromisos, pendientes reales, posibles actividades e historial como desplegables independientes. Horas estimadas señaladas, propuestas no convertidas en obligaciones; conservar reglas de planificación y controles. Mensajes breves.
+- Diagnóstico de 0.4.1: el aviso de revisión podía dispararse al combinar cualquier corrección y nuevo registro concurrente; admitir únicamente efectos independientes conocidos (higiene básica, familia ducha, aficiones sin dependencias y planes manuales identificados sin dependencias). Mantener conflictos genuinos y copias, mostrar motivo y diferencias. Sin inspeccionar datos personales ni modificar Supabase.

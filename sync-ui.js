@@ -1,6 +1,6 @@
-import {createApi,createSync,BACKUPS,SESSION,META} from './sync.js?v=0.4.1';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.1';
-import {read} from './core.js?v=0.4.1';
+import {createApi,createSync,BACKUPS,SESSION,META,equal} from './sync.js?v=0.4.2';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.2';
+import {read} from './core.js?v=0.4.2';
 
 export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -13,8 +13,21 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
     $('cloud-conflict').hidden=!conflict;
     if(conflict){
       $('cloud-panel').open=true;
-      const describe=s=>s?'registros: '+s.history.length+' · '+(s.active?'actividad en curso':'sin actividad en curso'):'sin versión compartida';
-      $('cloud-conflict-text').textContent='Este dispositivo: '+describe(conflict.local)+'. Compartida: '+describe(conflict.remote?.state)+'.';
+      const describe=s=>{
+        if(!s)return 'sin versión compartida';
+        if(!conflict.base)return s.history.length+' registros · '+(s.active?'actividad en curso':'sin actividad en curso');
+        const base=conflict.base;
+        const names=(records,other)=>{
+          const key=h=>[h.id,h.at,h.status,h.routineKey].join('|'),index=new Map();
+          for(const h of other){const k=key(h);if(!index.has(k))index.set(k,[]);index.get(k).push(h)}
+          return records.filter(h=>h.reason!=='routine-resolved'&&h.reason!=='reassess'&&!index.get(key(h))?.some(x=>equal(x,h)));
+        };
+        const added=names(s.history,base.history),removed=names(base.history,s.history);
+        const short=rows=>rows.slice(-3).map(h=>h.name).join(', ')+(rows.length>3?' y '+(rows.length-3)+' más':'');
+        const changes=[added.length?'registros nuevos: '+short(added):'',removed.length?'registros corregidos: '+short(removed):'',!equal(s.active,base.active)?'cronómetro modificado':'',!equal(s.preferences,base.preferences)?'preferencias modificadas':'',!equal(s.contexts,base.contexts)?'contexto modificado':'',!equal(s.tasks,base.tasks)?'plan modificado':'',!equal(s.closed,base.closed)?'cierre de día modificado':'',!equal(s.excluded,base.excluded)?'exclusiones modificadas':''].filter(Boolean);
+        return changes.join(' · ')||'sin cambios relevantes';
+      };
+      $('cloud-conflict-text').textContent=(conflict.reason||'Existen cambios incompatibles.')+' Este dispositivo: '+describe(conflict.local)+'. Compartida: '+describe(conflict.remote?.state)+'.';
       $('cloud-use-remote').hidden=!conflict.remote;
     }
     refreshAccount();

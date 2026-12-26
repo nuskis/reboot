@@ -1,4 +1,6 @@
 # Cambios
+## 0.4.2 — claridad de la interfaz y sincronización
+- Cuatro desplegables independientes, horas estimadas diferenciadas de compromisos, mensajes breves. Correcciones de historial y realizaciones concurrentes conocidas como independientes se combinan sin descartar registros. Conflictos legítimos siguen visibles con motivo, diferencias y copias.
 ## 0.4.1 — corregir realizaciones accidentales
 - Deshacer desde cualquier realización real del historial con fecha y acceso a registros antiguos, incluso durante otro cronómetro o con el día cerrado. Copia previa, reevaluación de rutinas/dependencias y trabajo, recuperación exacta de planes compatibles; sin inventar datos históricos ni generar deuda. Fusión conservadora de correcciones con cambios compatibles. 160/160 pruebas y puertas Chromium UI, reversión y Supabase real superadas (51930851010); cuenta sintética eliminada sin restos.
 ## 0.4.0 — estabilización integral

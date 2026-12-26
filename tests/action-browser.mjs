@@ -33,8 +33,8 @@ try {
  assert((await state()).history.some(h=>h.name==='Final'&&h.status==='cancelled'));
  // Real fixed-plan editing and removal from the pending list.
  await p.locator('#add').click();await dlg.getByLabel('Nombre',{exact:true}).fill('Compromiso sintético');await dlg.getByLabel('Inicio',{exact:true}).fill('17:00');await dlg.getByLabel('Fin',{exact:true}).fill('17:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
- await p.getByText('Actividades pendientes e historial',{exact:true}).click();
- const fixed=p.locator('#pending .plan-row').filter({hasText:'Compromiso sintético'});await click('Editar',fixed);await dlg.getByLabel('Fin',{exact:true}).fill('17:45');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
+ await p.getByText('Compromisos',{exact:true}).click();
+ const fixed=p.locator('#commitments .plan-row').filter({hasText:'Compromiso sintético'});await click('Editar',fixed);await dlg.getByLabel('Fin',{exact:true}).fill('17:45');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  const t=(await state()).tasks.find(t=>t.name==='Compromiso sintético');assert.equal(t.fixedEnd-t.fixedStart,45*60000);
  await click('Quitar',fixed);await click('Quitar compromiso',dlg);await dlg.waitFor({state:'hidden'});assert(!(await state()).tasks.some(t=>t.name==='Compromiso sintético'));
  await p.locator('#context-edit').click();await dlg.locator('select').nth(0).selectOption('other');await dlg.locator('select').nth(1).selectOption('no');await dlg.locator('select').nth(2).selectOption('no');await click('Guardar día',dlg);await dlg.waitFor({state:'hidden'});

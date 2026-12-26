@@ -1,6 +1,6 @@
-import {KEY,initial,read,refresh} from './core.js?v=0.4.1';
-import {mergeConcurrent} from './sync-merge.js?v=0.4.1';
-import {definition} from './catalog.js?v=0.4.1';
+import {KEY,initial,read,refresh} from './core.js?v=0.4.2';
+import {mergeConcurrent} from './sync-merge.js?v=0.4.2';
+import {definition} from './catalog.js?v=0.4.2';
 
 export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
@@ -114,9 +114,9 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
       if(m.flight&&remote&&(remote.receipts?.[m.device]===m.flight.id||equal(remote.state,m.flight.state))){
         ack(s.user.id,{revision:m.flight.revision,state:m.flight.state});m=meta();
       }
-      let d=decision(local,m,remote);
+      let d=decision(local,m,remote),reason=!remote?'No se encuentra la versión compartida.':!m.revision?'No hay una versión común conocida de ambos dispositivos.':'Hay cambios incompatibles que no se pueden combinar sin riesgo.';
       if(!choice&&d==='conflict'&&remote&&m.revision&&valid(m.base)){
-        const merged=mergeConcurrent(m.base,local,remote.state);
+        const merged=mergeConcurrent(m.base,local,remote.state,message=>{reason=message});
         if(merged){
           if(!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla');return false}
           backup(storage,'antes de combinar cambios',local,remote.state);
@@ -133,7 +133,7 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
         if(!conflict||!equal(conflict.local,local)||!equal(conflict.remote,remote)){choice=null}
         else {backup(storage,'resolución de conflicto',local,remote?.state??null);d=choice==='cloud'&&remote?'pull':choice==='local'?(remote?'push':'create'):d}
       }
-      if(d==='conflict'){backup(storage,'conflicto detectado',local,remote?.state??null);conflict={local,remote};onStatus('Hay dos versiones distintas. Elige cuál conservar; ambas se guardarán.',conflict);return false}
+      if(d==='conflict'){backup(storage,'conflicto detectado',local,remote?.state??null);conflict={local,remote,reason,base:m.base??null};onStatus('Hay dos versiones distintas. Revisa los cambios antes de elegir.',conflict);return false}
       if(d==='pull'&&!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla',conflict);return false}
       conflict=null;
       if(d==='pull')pull(s.user.id,local,remote);

@@ -40,3 +40,5 @@
 - Las pruebas de navegador deben accionar controles reales, esperar la persistencia efectiva y la convergencia de ambos estados (no basta el indicador de sincronización). No convertir ajustes predeterminados intactos en decisiones concurrentes. Para corregir registros, conservar copia antes de modificar el historial y no alterar registros distintos de la realización corregida ni sus resúmenes derivados.
 
 - Las correcciones del historial deben cubrir cualquier realización real, registros antiguos, cronómetros activos y días cerrados. No reconstruir atributos desconocidos; verificar restauración, dependencias, aprendizaje, sincronización y acceso visual al registro real.
+
+- No confundir una divergencia de versiones con un fallo de conectividad. Verificar cambios concurrentes positivos y negativos; solo combinar efectos demostrablemente independientes, mostrar motivo/diferencias y proteger ambas versiones cuando no sea seguro. Mantener compromisos y propuestas diferenciados.

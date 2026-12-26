@@ -69,13 +69,24 @@ try {
  await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).active);
  const running=(await state(a)).active;
- await b.getByText('Actividades pendientes e historial',{exact:true}).click();
+ await b.getByText('Historial',{exact:true}).click();
  await b.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
  await signed(b);await refresh(a);
  for(const p of [a,b]){await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower'&&h.status==='done')&&s.tasks.some(t=>t.catalogKey==='shower')});assert.deepEqual((await state(p)).active,running);}
  await a.getByRole('button',{name:'Terminar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
- // Independent offline preference edits. The other browser stays connected.
+ // Reproduce the 0.4.1 false conflict: offline correction vs independent realization.
+ const register=async(p,key)=>{await p.locator('#record').click();await p.locator('#fields').getByLabel('Actividad').selectOption(key);await p.getByRole('button',{name:'Registrar como hecha',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
+ await register(a,'shower');await signed(a);await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
+ await mobile.setOffline(true);
+ await a.locator('#history-section summary').click();
+ await a.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
+ await awaitState(a,()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'));
+ await register(b,'reading');await signed(b);
+ await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
+ for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower')&&s.history.some(h=>h.catalogKey==='reading')&&s.tasks.some(t=>t.catalogKey==='shower')});
+  // Independent offline preference edits. The other browser stays connected.
  await mobile.setOffline(true);
  await a.locator('#settings').click();await a.locator('#fields select').first().selectOption('low');
  await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
@@ -84,6 +95,17 @@ try {
  await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
  for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s?.preferences?.energy?.['2026-12-26']==='low'&&s?.preferences?.wake?.default===420});
  for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
+ // A genuine incompatible preference edit is NOT silently overwritten.
+ await mobile.setOffline(true);
+ const energy=async(p,value)=>{await p.locator('#settings').click();await p.locator('#fields').getByLabel('Energía hoy').selectOption(value);await p.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
+ await energy(a,'normal');await energy(b,'high');await signed(b);
+ await mobile.setOffline(false);await refresh(a);
+ await a.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
+ assert.match(await a.locator('#cloud-conflict-text').innerText(),/preferencias modificadas/);
+ assert.equal((await state(a)).preferences.energy['2026-12-26'],'normal');assert.equal((await state(b)).preferences.energy['2026-12-26'],'high');
+ assert(await a.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.energy['2026-12-26']==='normal'&&x.remote.preferences.energy['2026-12-26']==='high')));
+ await a.locator('#cloud-use-remote').click();await signed(a);
+ assert.equal((await state(a)).preferences.energy['2026-12-26'],'high');
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, corrección de ducha durante otro cronómetro, offline, preferencias concurrentes y recarga.');

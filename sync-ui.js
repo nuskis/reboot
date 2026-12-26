@@ -1,6 +1,6 @@
-import {createApi,createSync,BACKUPS,SESSION,META} from './sync.js?v=0.3.15';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.3.15';
-import {read} from './core.js?v=0.3.15';
+import {createApi,createSync,BACKUPS,SESSION,META} from './sync.js?v=0.4.0';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.4.0';
+import {read} from './core.js?v=0.4.0';
 
 export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -32,7 +32,7 @@ export function mountCloud({storage,blocked,onState,canPull,onReady=()=>{}}){
     const result=await engine.cycle(choice);
     return result;
   }
-  function queue(){if(!engine.session())return;clearTimeout(timer);timer=setTimeout(()=>cycle(),150)}
+  function queue(){if(!engine.session())return;if(!engine.conflict()){$('cloud-top').textContent='Sincronización pendiente';$('cloud-status').textContent='Cambios pendientes de sincronizar'}clearTimeout(timer);timer=setTimeout(()=>cycle(),150)}
   async function authenticate(signup){
     if(authBusy||blocked()||!$('cloud-login').reportValidity())return;
     authBusy=true;

@@ -8,7 +8,7 @@ const storage=()=>{const m=new Map();return {getItem:k=>m.get(k)??null,setItem:(
 function fixtures(){
  let remote=null,offline=false;
  const copy=x=>structuredClone(x);
- const api={login:async()=>session,get:async()=>{if(offline)throw Error('offline');return copy(remote)},create:async(s,state)=>{if(remote)throw Error('duplicate');return remote={revision:1,state:copy(state)}},update:async(s,r,state)=>remote?.revision===r?(remote={revision:r+1,state:copy(state)}):null,logout:async()=>{}};
+ const api={login:async()=>session,get:async()=>{if(offline)throw Error('offline');return copy(remote)},create:async(s,state,receipts)=>{if(remote)throw Error('duplicate');return remote={revision:1,state:copy(state),receipts:copy(receipts)}},update:async(s,r,state,receipts)=>remote?.revision===r?(remote={revision:r+1,state:copy(state),receipts:copy(receipts)}):null,logout:async()=>{}};
  const device=(opts={})=>{const local=storage();local.setItem(SESSION,JSON.stringify(session));let status='',conflict=null;const engine=createSync(local,api,{onStatus:(s,c)=>{status=s;conflict=c},...opts});return {local,engine,status:()=>status,conflict:()=>conflict}};
  return {api,device,offline:v=>{offline=v},remote:()=>remote};
 }
@@ -44,7 +44,7 @@ test('offline conserva cambios, los envía al recuperar conexión',async()=>{
 test('ediciones concurrentes: no sobrescritura, elección obsoleta no se aplica',async()=>{
  const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
  const x=change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at);
- const y=change(read(b.local),'routineStep',{key:'am-bathroom',operation:'done'},at);
+ const y=change(read(b.local),'routineStep',{key:'am-blinds',operation:'omit'},at);
  write(a.local,x);write(b.local,y);await a.engine.cycle();await b.engine.cycle();assert.ok(b.conflict());
  const z=change(x,'preferences',{energy:'low'},at);write(a.local,z);await a.engine.cycle();
  await b.engine.cycle('local');assert.deepEqual(f.remote().state,z);assert.deepEqual(read(b.local),y);
@@ -106,4 +106,50 @@ test('cambio de día simultáneo: recalcular sin acciones reales no es una diver
  assert.equal(decision(a,{revision:1,base},{revision:2,state:b}),'pull');
  const real=change(a,'routineStep',{key:'am-blinds',operation:'done'},next);
  assert.equal(decision(real,{revision:1,base},{revision:2,state:b}),'push');
+});
+
+test('ediciones compatibles offline de dos pasos se fusionan sin duplicados',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ write(a.local,change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at));
+ write(b.local,change(read(b.local),'routineStep',{key:'am-bathroom',operation:'done'},at+1000));
+ await a.engine.cycle();assert.equal(await b.engine.cycle(),true);await a.engine.cycle();
+ assert.deepEqual(read(a.local),read(b.local));const h=read(a.local).history;
+ assert.equal(h.filter(x=>x.routineKey==='am-blinds').length,1);assert.equal(h.filter(x=>x.routineKey==='am-bathroom').length,1);
+ assert.equal(new Set(h.map(x=>x.id)).size,h.length);
+});
+test('respuesta perdida después del commit y cambio posterior desde otro dispositivo',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ const x=change(read(a.local),'routineStep',{key:'am-blinds',operation:'done'},at);
+ write(a.local,x);const update=f.api.update;f.api.update=async(...args)=>{await update(...args);throw Error('respuesta perdida')};
+ assert.equal(await a.engine.cycle(),false);f.api.update=update;
+ await b.engine.cycle();write(b.local,change(read(b.local),'preferences',{energy:'low'},at));await b.engine.cycle();
+ write(a.local,change(read(a.local),'routineStep',{key:'am-bathroom',operation:'done'},at+1000));
+ assert.equal(await a.engine.cycle(),true);await b.engine.cycle();
+ const s=read(b.local);assert.equal(s.preferences.energy[day(at)],'low');assert.equal(s.history.filter(h=>h.routineKey==='am-blinds').length,1);assert.equal(s.history.filter(h=>h.routineKey==='am-bathroom').length,1);
+});
+test('planes independientes con IDs coincidentes se conservan; planes solapados requieren decisión',async()=>{
+ for(const overlap of [false,true]){
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ write(a.local,change(read(a.local),'plan',{name:'A',start:at+3600000,end:at+7200000},at));
+ write(b.local,change(read(b.local),'plan',{name:'B',start:at+(overlap?4000000:7200000),end:at+10800000},at));
+ await a.engine.cycle();assert.equal(await b.engine.cycle(),!overlap);
+ if(!overlap){const p=f.remote().state.tasks.filter(t=>t.fixedStart!=null);assert.equal(p.length,2);assert.notEqual(p[0].id,p[1].id)}else assert.ok(b.conflict());
+ }
+});
+test('dos cronómetros distintos no se combinan silenciosamente',async()=>{
+ const f=fixtures(),a=f.device(),b=f.device();write(a.local,context());await a.engine.cycle();await b.engine.cycle();
+ write(a.local,change(read(a.local),'routineStep',{key:'am-blinds',operation:'start',executionId:'a'},at));
+ write(b.local,change(read(b.local),'routineStep',{key:'am-bathroom',operation:'start',executionId:'b'},at));
+ await a.engine.cycle();assert.equal(await b.engine.cycle(),false);assert.ok(b.conflict());assert.equal(read(b.local).active.executionId,'b');
+});
+test('acción de cronómetro obsoleta no termina una ejecución posterior',()=>{
+ let s=context();s=change(s,'routineStep',{key:'am-blinds',operation:'start',executionId:'a'},at);const old=s.active;
+ s=change(s,'finish',{expectedActive:old},at+1000);s=change(s,'routineStep',{key:'am-bathroom',operation:'start',executionId:'b'},at+2000);
+ assert.throws(()=>change(s,'finish',{expectedActive:old},at+3000),/cronómetro ha cambiado/);assert.equal(s.active.executionId,'b');
+});
+test('registro de trabajo exige minutos reales y no usa tiempo estimado',()=>{
+ const s=change(initial(),'context',{location:'other',work:true,train:false},at);
+ assert.throws(()=>change(s,'record',{key:'work'},at),/minutos reales/);
+ const n=change(s,'record',{key:'work',minutes:17},at);
+ assert.equal(n.history.findLast(h=>h.catalogKey==='work').seconds,1020);
 });

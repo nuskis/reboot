@@ -42,7 +42,7 @@ test('modo noche tras cuidado real o previsto, con comida y compromisos respetad
 test('descanso no rellena una mañana sin esfuerzo; después de trabajo y con energía baja sí',()=>{
  let now=at(9),s=setup(now,'other',false,false);
  assert.notEqual(rows(s,now)[0].task.catalogKey,'rest');
- s=setup(now,'other',true,false);s=record(s,'work',now);
+ s=setup(now,'other',true,false);s=change(s,'record',{key:'work',minutes:50},now);
  assert.ok(entry(s,'rest',now));
  s=change(s,'preferences',{energy:'low'},now);assert.ok(entry(s,'rest',now));
 });
@@ -74,7 +74,7 @@ test('previsión pura no destruye estado, avances, aplazamientos ni actividad en
 });
 test('descanso laboral protege el siguiente tramo de actividades exigentes y no acumula trabajo antiguo',()=>{
  let now=at(9),s=setup(now,'valladolid',true,false);
- s=change(s,'preferences',{energy:'low'},now);s=record(s,'work',now);
+ s=change(s,'preferences',{energy:'low'},now);s=change(s,'record',{key:'work',minutes:50},now);
  assert.ok(rows(s,now).filter(x=>x.start<now+20*min).every(x=>!['required','goal','maintenance'].includes(definition(x.task.catalogKey)?.priority)));
  const old=get(s,'work').id;
  s=setup(at(9,0,26),'valladolid',true,false,s);

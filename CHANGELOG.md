@@ -1,4 +1,8 @@
 # Cambios
+## 0.4.0 — candidata, NO publicada
+- Combinación conservadora desde ancestro común, remapeo de identificadores nuevos, recibo atómico por envío y recuperación de respuesta perdida. Conflictos incompatibles mantienen copias.
+- Validación de identidad del cronómetro, duración real explícita para trabajo sin cronometrar, protección de formulario obsoleto y estado de sincronización pendiente inmediato. Historial visual sin reconstrucción periódica innecesaria; acceso a conectar desde contexto inicial.
+- 148 pruebas automatizadas y dos sesiones REST reales aprobadas; cuenta sintética eliminada. Bloqueada prueba en dos navegadores reales por ausencia de Chromium y descarga 403. No se actualiza main, ni esquema Supabase, ni producción.
 ## 0.3.15 — auditoría de sincronización
 - Eliminado el conflicto artificial al conectar un dispositivo con planificación generada compatible y al recalcular el mismo estado común. Copias y conflictos reales protegidos.
 - Estado visible, recuperación antes de configurar día, polling de 5 s, visibilidad, renovación de sesión y espera hasta cerrar formularios.

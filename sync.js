@@ -1,5 +1,6 @@
-import {KEY,initial,read,refresh} from './core.js?v=0.3.15';
-import {definition} from './catalog.js?v=0.3.15';
+import {KEY,initial,read,refresh} from './core.js?v=0.4.0';
+import {mergeConcurrent} from './sync-merge.js?v=0.4.0';
+import {definition} from './catalog.js?v=0.4.0';
 
 export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
@@ -55,6 +56,11 @@ export function createApi(url,key,fetcher=fetch){
     if(!response.ok){const e=Error(data?.msg||data?.message||data?.error_description||'No se pudo conectar.');e.status=response.status;throw e}
     return data;
   };
+  // Receipts travel atomically with the state under the existing revision CAS.
+  // Keep the application state schema unchanged; old clients preserve this
+  // reserved field, and a rollback can still read the snapshot.
+  const unpack=row=>{if(!row)return null;const {_rebootSync,...state}=row.state;return {...row,state,receipts:_rebootSync?.receipts??{}}};
+  const pack=(state,receipts)=>receipts?{...state,_rebootSync:{receipts}}:state;
   const path='/rest/v1/reboot_state';
   const filter=id=>'?user_id=eq.'+encodeURIComponent(id);
   return {
@@ -62,9 +68,9 @@ export function createApi(url,key,fetcher=fetch){
     signup:(email,password)=>request('/auth/v1/signup',{method:'POST',body:{email,password}}),
     refresh:refresh_token=>request('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token}}),
     logout:token=>request('/auth/v1/logout?scope=local',{method:'POST',token}),
-    get:async s=>(await request(path+filter(s.user.id)+'&select=revision,state',{token:s.access_token}))[0]??null,
-    create:async(s,state)=>(await request(path,{method:'POST',token:s.access_token,prefer:'return=representation',body:{user_id:s.user.id,state,revision:1}}))[0],
-    update:async(s,revision,state)=>(await request(path+filter(s.user.id)+'&revision=eq.'+revision,{method:'PATCH',token:s.access_token,prefer:'return=representation',body:{state,revision:revision+1,updated_at:new Date().toISOString()}}))[0]??null
+    get:async s=>unpack((await request(path+filter(s.user.id)+'&select=revision,state',{token:s.access_token}))[0]),
+    create:async(s,state,receipts)=>unpack((await request(path,{method:'POST',token:s.access_token,prefer:'return=representation',body:{user_id:s.user.id,state:pack(state,receipts),revision:1}}))[0]),
+    update:async(s,revision,state,receipts)=>unpack((await request(path+filter(s.user.id)+'&revision=eq.'+revision,{method:'PATCH',token:s.access_token,prefer:'return=representation',body:{state:pack(state,receipts),revision:revision+1,updated_at:new Date().toISOString()}}))[0])
   };
 }
 export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
@@ -83,7 +89,7 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
   }
   function ack(owner,remote){
     if(!remote||!valid(remote.state)||!Number.isSafeInteger(remote.revision))throw Error('Respuesta de sincronización inválida.');
-    storage.setItem(META,JSON.stringify({owner,revision:remote.revision,base:remote.state}));
+    storage.setItem(META,JSON.stringify({owner,revision:remote.revision,base:remote.state,device:meta()?.device??crypto.randomUUID()}));
   }
   function pull(owner,local,remote){
     // Backup before overwriting, including a divergent first device snapshot.
@@ -101,9 +107,27 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
       let remote;
       try{remote=await api.get(s)}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);remote=await api.get(s)}
       if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
-      const local=read(storage);
-      if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id};storage.setItem(META,JSON.stringify(m))}
+      let local=read(storage);
+      if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id,device:crypto.randomUUID()};storage.setItem(META,JSON.stringify(m))}
+      // A response may be lost after the database committed it. Recover the
+      // acknowledged base from the durable in-flight snapshot before merging.
+      if(m.flight&&remote&&(remote.receipts?.[m.device]===m.flight.id||equal(remote.state,m.flight.state))){
+        ack(s.user.id,{revision:m.flight.revision,state:m.flight.state});m=meta();
+      }
       let d=decision(local,m,remote);
+      if(!choice&&d==='conflict'&&remote&&m.revision&&valid(m.base)){
+        const merged=mergeConcurrent(m.base,local,remote.state);
+        if(merged){
+          if(!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla');return false}
+          backup(storage,'antes de combinar cambios',local,remote.state);
+          // Persist the merged state before the request. If interrupted, the
+          // old or new common base can be recovered without losing local data.
+          storage.setItem(KEY,JSON.stringify(merged));
+          ack(s.user.id,remote);m=meta();local=merged;
+          onState();local=read(storage);
+          d=equal(local,remote.state)?'ack':'push';
+        }
+      }
       if(choice){
         // A choice applies only to the exact versions shown; a newer edit requires new review.
         if(!conflict||!equal(conflict.local,local)||!equal(conflict.remote,remote)){choice=null}
@@ -116,7 +140,10 @@ export function createSync(storage,api,{onState=()=>{},onStatus=()=>{},lock=fn=>
       else if(d==='ack')ack(s.user.id,remote);
       else {
         if(d==='push'&&remote.revision!==m.revision)backup(storage,'recalculo remoto previo',local,remote.state);
-        const saved=d==='create'?await api.create(s,local):await api.update(s,remote.revision,local);
+        const device=m.device??crypto.randomUUID(),id=crypto.randomUUID();
+        const receipts={...(remote?.receipts??{}),[device]:id};
+        storage.setItem(META,JSON.stringify({...m,device,flight:{id,state:local,revision:(remote?.revision??0)+1}}));
+        const saved=d==='create'?await api.create(s,local,receipts):await api.update(s,remote.revision,local,receipts);
         if(!saved){onStatus('Otro dispositivo ha actualizado los datos. Se comprobará de nuevo.');return false}
         if(session()?.user?.id!==s.user.id)throw Error('La sesión ha cambiado; se volverá a comprobar.');
         ack(s.user.id,saved);

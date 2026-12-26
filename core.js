@@ -1,9 +1,9 @@
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.3.15';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.3.15';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.3.15';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.4.0';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.4.0';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.4.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.3.15';
+export const VERSION = '0.4.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -194,6 +194,11 @@ export function change(state, action, data = {}, now = Date.now()) {
   }
   if(action!=='start'&&typeof data.id==='string'&&data.id.startsWith('routine:')){const id=Number(data.id.split(':')[1]);if(s.tasks.some(t=>t.id===id&&isRoutineAnchor(t.catalogKey)))data={...data,id};}
   const a = s.active;
+  const timerActions=['finish','partial','cancelToday','cancelReplan','cancelTomorrow'];
+  if(timerActions.includes(action)&&data.expectedActive){
+    const e=data.expectedActive;
+    if(!a||e.id!==a.id||e.started!==a.started||e.routineStep!==a.routineStep||e.executionId!==a.executionId)throw Error('El cronómetro ha cambiado. Revisa la actividad en curso.');
+  }
   const target = a ? s.tasks.find(t=>t.id===a.id) : data.id!=null?s.tasks.find(t=>t.id===data.id):available(s, now)[0];
   const remove = id => {s.tasks = s.tasks.filter(t=>t.id!==id)};
   const move = (t, date = day(now), ready = now) => { remove(t.id); s.tasks.push({...t,dueSince:t.dueSince||t.date,date,ready}); };
@@ -279,7 +284,7 @@ export function change(state, action, data = {}, now = Date.now()) {
   if(action==='start'&&typeof data.id==='string'&&data.id.startsWith('routine:')){
     const r=schedule(s,now).find(x=>x.task.id===data.id&&x.start<=now&&x.end>now);
     if(!r?.routineSteps?.length)throw Error('El paso ya no está disponible.');
-    return change(s,'routineStep',{key:r.routineSteps[0].id,operation:'start'},now);
+    return change(s,'routineStep',{key:r.routineSteps[0].id,operation:'start',executionId:data.executionId},now);
   }
   if(action==='routineStep'||a?.routineStep&&['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)){
     const finishing=action!=='routineStep',id=finishing?a.routineStep:data.key,d=stepDefinition(id);
@@ -296,7 +301,7 @@ export function change(state, action, data = {}, now = Date.now()) {
       const next=s.tasks.filter(x=>x.fixedStart!=null&&x.fixedEnd>now&&x.date===day(now)).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
       if(!activityFits(s,{...t,...(urgentBathroom?{ready:now}:{}),seconds:st.seconds,customDuration:true},now,now,false)||now+st.seconds*1000>Math.min(sleepEnd(s,now),next?.fixedStart??Infinity))throw Error('El paso no cabe ahora sin afectar a un compromiso o al descanso.');
       if(d.after){const pre=routineStepState(s,stepDefinition(d.after),now);if(pre.applicable&&pre.automatic&&['pending','deferred'].includes(pre.status))throw Error('Resuelve primero el paso anterior.');}
-      s.active={id:t.id,started:now,segmentSeconds:st.seconds,routineStep:d.id,routineDate:day(now),routineLocation:context(s,now).location};return s;
+      s.active={id:t.id,started:now,...(data.executionId?{executionId:data.executionId}:{}),segmentSeconds:st.seconds,routineStep:d.id,routineDate:day(now),routineLocation:context(s,now).location};return s;
     }
     const seconds=finishing?elapsed(s,now):data.minutes==null?null:Number(data.minutes)*60;
     if(seconds!=null&&(!Number.isFinite(seconds)||seconds<0||seconds>7200))throw Error('Duración de paso no válida.');
@@ -390,7 +395,7 @@ export function change(state, action, data = {}, now = Date.now()) {
     let t=s.tasks.find(t=>t.catalogKey==='rest'&&t.date<=day(now));
     if(!t){t={id:s.nextId++,catalogKey:'rest',name:definition('rest').name,date:day(now),ready:now,seconds:minutes*60};s.tasks.push(t);}
     else{t.seconds=minutes*60;t.ready=now;}
-    s.active={id:t.id,started:now};return s;
+    s.active={id:t.id,started:now,...(data.executionId?{executionId:data.executionId}:{})};return s;
   }
   if(action==='record'){
     const entry=definition(data.key);if(!entry||entry.location&&context(s,now)?.location!==entry.location)throw Error('Actividad no disponible en esta ubicación.');
@@ -398,7 +403,7 @@ export function change(state, action, data = {}, now = Date.now()) {
     if(entry.key.startsWith('close-window:')&&!existing)throw Error('Registra primero la ventilación pendiente de cerrar.');
     if(existing&&existing.id===a?.id)throw Error('Termina primero esa actividad.');
     const t=existing??{id:s.nextId++,name:entry.name,catalogKey:entry.key,location:entry.location};
-    if(entry.key==='work'){const seconds=Math.min(existing?.seconds??50*60,50*60);log(t,'done',seconds);if(existing){if(existing.seconds>seconds)move({...existing,seconds:existing.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(existing.id);}}else{log(t,'done',null);if(existing)remove(existing.id);}
+    if(entry.key==='work'){const seconds=Number(data.minutes)*60;if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(t,'done',seconds);if(existing){if(existing.seconds>seconds)move({...existing,seconds:existing.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(existing.id);}}else{log(t,'done',null);if(existing)remove(existing.id);}
     // Recording a meal also makes its optional preparation redundant, not completed.
     s.tasks=s.tasks.filter(t=>t.id===a?.id||definition(t.catalogKey)?.prepFor!==entry.key);
     return refresh(s,now);
@@ -416,14 +421,14 @@ export function change(state, action, data = {}, now = Date.now()) {
         const prior=s.history.findLast(h=>h.catalogKey===d.after&&h.status==='done');
         if(!prior||now<prior.at+d.gap*MIN)throw Error('Todavía no ha terminado la fase anterior o su tiempo de espera.');
       }
-      if(isPrep(target)&&!schedule(s,now).some(x=>x.task.id===target.id&&x.start<=now))throw Error('El preparativo no cabe ahora sin afectar al descanso.'); if(!activityFits(s,target,now,now,false))throw Error('Esta actividad queda fuera de su franja horaria.'); if(target.fixedStart!=null&&now<target.fixedStart)throw Error('Este compromiso aún no empieza.'); if(data.plannedSeconds&&Number.isFinite(data.plannedSeconds)&&data.plannedSeconds>0){target.seconds=Math.round(data.plannedSeconds);if(data.partial)target.partial=true;} s.active={id:target.id,started:now,...(data.segmentSeconds?{segmentSeconds:data.segmentSeconds}:{})}; break;}
-    case 'done': if(target.fixedStart!=null&&now<target.fixedStart)throw Error('El compromiso todavía no empieza.');if(target.catalogKey==='work'){const seconds=Math.min(target.seconds,Math.max(1,Math.min(50*60,Number(data.segmentSeconds)||50*60)));log(target,'done',seconds);if(seconds<target.seconds)move({...target,seconds:target.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(target.id);}else{log(target,'done',null);remove(target.id);}break;
+      if(isPrep(target)&&!schedule(s,now).some(x=>x.task.id===target.id&&x.start<=now))throw Error('El preparativo no cabe ahora sin afectar al descanso.'); if(!activityFits(s,target,now,now,false))throw Error('Esta actividad queda fuera de su franja horaria.'); if(target.fixedStart!=null&&now<target.fixedStart)throw Error('Este compromiso aún no empieza.'); if(data.plannedSeconds&&Number.isFinite(data.plannedSeconds)&&data.plannedSeconds>0){target.seconds=Math.round(data.plannedSeconds);if(data.partial)target.partial=true;} s.active={id:target.id,started:now,...(data.executionId?{executionId:data.executionId}:{}),...(data.segmentSeconds?{segmentSeconds:data.segmentSeconds}:{})}; break;}
+    case 'done': if(target.fixedStart!=null&&now<target.fixedStart)throw Error('El compromiso todavía no empieza.');if(target.catalogKey==='work'){const seconds=Number(data.minutes!=null?data.minutes*60:data.segmentSeconds);if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(target,'done',seconds);if(seconds<target.seconds)move({...target,seconds:target.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(target.id);}else{log(target,'done',null);remove(target.id);}break;
     case 'finish': {const spent=elapsed(s,now); if(a.segmentSeconds&&a.segmentSeconds<target.seconds&&spent<target.seconds){log(target,'partial',spent);move({...target,partial:true,seconds:target.seconds-spent},day(now),now+(target.catalogKey==='work'?breakMinutes(s,now):15)*MIN);}else{log(target,'done',spent);remove(target.id);}s.active=null;break;}
     case 'partial': {
       if(target.fixedStart!=null)throw Error('Finaliza el compromiso o cancélalo.');
       const spent=elapsed(s,now);
       if(spent>=target.seconds) {log(target,'done',spent);remove(target.id);}
-      else {log(target,'partial',spent);move({...target,partial:true,seconds:target.seconds-spent},day(now),now+15*60*1000);}
+      else {log(target,'partial',spent);move({...target,partial:true,seconds:target.seconds-spent},day(now),now+(target.catalogKey==='work'?breakMinutes(s,now):15)*MIN);}
       s.active=null; break;
     }
     case 'defer': {
@@ -454,6 +459,9 @@ export function read(storage) {
   if(!raw) return initial();
   const s=JSON.parse(raw);
   if(s.schema!==1 || !Array.isArray(s.tasks)||!Array.isArray(s.history)||!Array.isArray(s.excluded)||!Number.isInteger(s.nextId)) throw Error('No se reconoce el almacenamiento de Reboot.');
+  // La versión 0.3.15 puede haber guardado el metadato reservado al volver
+  // temporalmente a ella. No se convierte en una preferencia ni en actividad.
+  delete s._rebootSync;
   return s;
 }
 export function write(storage,s) {storage.setItem(KEY,JSON.stringify(s));}

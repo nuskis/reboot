@@ -1,0 +1,77 @@
+// Acceptance gate: a REAL browser, two isolated contexts, real Reboot Auth/REST.
+// No account or password committed. Use only a newly provisioned disposable
+// @example.invalid account; run with a local static server on REBOOT_TEST_URL.
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+import {createRequire} from 'node:module';
+import {createApi} from '../sync.js';
+import {URL,PUBLIC_KEY} from '../sync-config.js';
+const require=createRequire(import.meta.url);
+const {chromium}=require(process.env.REBOOT_PLAYWRIGHT_MODULE||'playwright');
+const browser=await chromium.launch({headless:true,...(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM}:{}),args:['--no-sandbox']});
+try {
+ const file=process.env.REBOOT_TEST_ACCOUNT_FILE;
+ if(!file)throw Error('Falta cuenta sintética exclusiva y autorizada.');
+ const f=JSON.parse(fs.readFileSync(file,'utf8'));
+ assert(f.email.endsWith('@example.invalid'));
+ const api=createApi(URL,PUBLIC_KEY),probe=await api.login(f.email,f.password);
+ assert.equal(probe.user.id,f.uid);assert.equal(await api.get(probe),null,'La cuenta de pruebas no está vacía');await api.logout(probe.access_token);
+ const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,timezoneId:'Europe/Madrid'});
+ const desktop=await browser.newContext({viewport:{width:1440,height:900},timezoneId:'Europe/Madrid'});
+ const [a,b]=await Promise.all([mobile.newPage(),desktop.newPage()]);
+ const errors=[];for(const p of [a,b])p.on('pageerror',e=>errors.push(e.message));
+ const state=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ const awaitState=(p,fn)=>p.waitForFunction(fn,{},{timeout:20000});
+ const signed=p=>p.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Sincronizado',{}, {timeout:30000});
+ const openCloud=async p=>{
+  const dlg=p.locator('#dialog');
+  if(await dlg.isVisible())await dlg.getByRole('button',{name:'Conectar dispositivos',exact:true}).click();
+  else await p.locator('#cloud-top').click();
+ };
+ const login=async p=>{
+  await openCloud(p);
+  await p.locator('#cloud-email').fill(f.email);
+  await p.locator('#cloud-password').fill(f.password);
+  await p.getByRole('button',{name:'Entrar',exact:true}).click();
+  await signed(p);
+ };
+ const refresh=async p=>{
+  if(await p.locator('#cloud-panel').getAttribute('open')===null)await p.locator('#cloud-top').click();
+  await p.locator('#cloud-retry').click();
+ };
+ for(const p of [a,b]){
+  await p.clock.install({time:new Date('2026-12-26T08:21:00+01:00')});
+  await p.goto(process.env.REBOOT_TEST_URL||'http://127.0.0.1:8765/');
+  await login(p);
+ }
+ const auth=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:session:v1')).access_token);
+ assert.notEqual(await auth(a),await auth(b));
+ await a.locator('#context-edit').click();
+ const context=a.locator('#fields select');
+ await context.nth(0).selectOption('valladolid');await context.nth(1).selectOption('no');await context.nth(2).selectOption('no');
+ await a.getByRole('button',{name:'Guardar día'}).click();await signed(a);
+ await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
+ await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
+ assert.match(await b.locator('#activity-title').innerText(),/ventilar/i);
+ await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
+ await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.active?.routineStep==='am-bathroom');
+ assert.equal((await state(a)).active.executionId,(await state(b)).active.executionId);
+ assert(await b.locator('#timer').isVisible());await b.getByRole('button',{name:'Terminar',exact:true}).click();await signed(b);await refresh(a);
+ await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.active===null);
+ assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-bathroom'&&h.status==='done').length,1);
+ // Independent offline preference edits. The other browser stays connected.
+ await mobile.setOffline(true);
+ await a.locator('#settings').click();await a.locator('#fields select').first().selectOption('low');
+ await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();
+ await b.locator('#settings').click();await b.locator('#fields').getByLabel('Hora habitual de levantarme (opcional)').fill('07:00');
+ await b.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await signed(b);
+ await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
+ for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
+ await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
+ assert.deepEqual(errors,[]);
+ console.log('ACEPTACIÓN: dos contextos Chromium reales, Auth/REST real, persianas, baño, cronómetro, fin remoto, offline, preferencias concurrentes y recarga.');
+ await Promise.all([mobile.close(),desktop.close()]);
+} finally {await browser.close();}

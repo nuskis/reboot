@@ -1,0 +1,85 @@
+// Three-way merge of snapshots with a known common ancestor. Never guess a
+// resolution when identities, a timer, or a real decision are ambiguous.
+import {definition,intentional} from './catalog.js?v=0.4.0';
+import {isRoutineAnchor} from './routines.js?v=0.4.0';
+const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
+export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+const fail=()=>{throw Error('Cambios incompatibles')};
+const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+function field(base,local,remote){
+ if(equal(local,remote))return local;
+ if(equal(local,base))return remote;
+ if(equal(remote,base))return local;
+ if((base===undefined||object(base))&&object(local)&&object(remote)){
+  const out={};for(const k of new Set([...Object.keys(base||{}),...Object.keys(local),...Object.keys(remote)])){
+   const v=field(base?.[k],local[k],remote[k]);if(v!==undefined)out[k]=v;
+  }return out;
+ }return fail();
+}
+const pristine=t=>t&&definition(t.catalogKey)&&!intentional(t)&&t.fixedStart==null&&!t.tripId&&!t.prepareFor;
+const occurrence=t=>[t.catalogKey,t.date,t.location||''].join('|');
+const without=(t,...keys)=>Object.fromEntries(Object.entries(t).filter(([k])=>!keys.includes(k)));
+const atomic=(b,l,r)=>equal(l,r)?l:equal(l,b)?r:equal(r,b)?l:fail();
+const taskMap=s=>new Map(s.tasks.map(t=>[t.id,t]));
+const sameRoutine=(a,b)=>a.routineKey&&a.routineKey===b.routineKey&&a.routineDate===b.routineDate&&a.location===b.location;
+const plainDone=h=>h.status==='done'&&h.seconds==null&&!h.reason;
+const sameRecord=(a,b)=>sameRoutine(a,b)||a.id===b.id&&!a.routineKey&&!b.routineKey;
+export function mergeConcurrent(base,local,remote){
+ try{
+  if(![base,local,remote].every(s=>s?.schema===1&&Number.isSafeInteger(s.nextId)))return null;
+  if(!equal(local.history.slice(0,base.history.length),base.history)||!equal(remote.history.slice(0,base.history.length),base.history))return null;
+  const b=taskMap(base),r=taskMap(remote),l=structuredClone(local),ids=new Map();
+  let next=Math.max(base.nextId,local.nextId,remote.nextId);
+  // New numeric IDs were formerly allocated by both devices from the same
+  // counter. Remap every independently allocated local identity, including
+  // trip references and history, before considering changes to shared rows.
+  const newIds=new Set([...l.tasks,...l.history.slice(base.history.length)].map(t=>t.id).filter(id=>Number.isSafeInteger(id)&&id>=base.nextId));
+  for(const id of newIds)ids.set(id,next++);
+  for(const t of l.tasks){
+   if(!newIds.has(t.id)||!pristine(t)||l.active?.id===t.id)continue;
+   const equivalent=remote.tasks.find(x=>x.id>=base.nextId&&pristine(x)&&remote.active?.id!==x.id&&occurrence(t)===occurrence(x)&&equal(without(t,'id','ready'),without(x,'id','ready')));
+   if(equivalent)ids.set(t.id,equivalent.id);
+  }
+  const remap=t=>{if(!t)return t;const x={...t};for(const k of ['id','tripId'])if(ids.has(x[k]))x[k]=ids.get(x[k]);if(x.closedPrep)x.closedPrep=remap(x.closedPrep);return x};
+  l.tasks=l.tasks.map(t=>{const x=remap(t);const equivalent=r.get(x.id);return equivalent&&t.id>=base.nextId&&pristine(t)&&pristine(equivalent)&&occurrence(t)===occurrence(equivalent)?equivalent:x});
+  l.active=remap(l.active);l.history=[...base.history,...l.history.slice(base.history.length).map(remap)];
+  const lh=l.history.slice(base.history.length),rh=remote.history.slice(base.history.length);
+  // A changed context can invalidate a concurrent action. Preserve both copies
+  // rather than silently reinterpret where or when the action was performed.
+  if(!equal(local.contexts,base.contexts)&&rh.length||!equal(remote.contexts,base.contexts)&&lh.length)return null;
+  const mergedHistory=[...rh];
+  for(const h of lh){
+   const matches=rh.filter(x=>sameRecord(h,x));
+   if(matches.length){if(matches.some(x=>equal(x,h)||plainDone(x)&&plainDone(h)))continue;return null;}
+   mergedHistory.push(h);
+  }
+  const lm=taskMap(l),tasks=[];
+  for(const id of new Set([...b.keys(),...r.keys(),...lm.keys()])){
+   const before=b.get(id),left=lm.get(id),right=r.get(id);let t;
+   // Ready timestamps of the same routine anchor are derived from the
+   // individual steps. A concurrent step completion may change only ready.
+   if(before&&left&&right&&isRoutineAnchor(before.catalogKey)&&equal(without(left,'ready'),without(before,'ready'))&&equal(without(right,'ready'),without(before,'ready')))t={...before,ready:Math.min(left.ready,right.ready)};
+   else if(before&&!left&&right?.deferred&&lh.some(h=>h.id===id&&h.status==='done'&&h.reason!=='routine-resolved')&&equal(without(right,'ready','deferred','dueSince','date'),without(before,'ready','deferred','dueSince','date')))t=undefined;
+   else if(before&&!right&&left?.deferred&&rh.some(h=>h.id===id&&h.status==='done'&&h.reason!=='routine-resolved')&&equal(without(left,'ready','deferred','dueSince','date'),without(before,'ready','deferred','dueSince','date')))t=undefined;
+   else t=atomic(before,left,right);
+   if(t)tasks.push(t);
+  }
+  const active=field(base.active,l.active,remote.active);
+  if(active&&!tasks.some(t=>t.id===active.id))return null;
+  // Do not merge two independent starts, or an edit/removal of the task that
+  // became active on the other device.
+  if(!equal(l.active,base.active)&&!equal(remote.active,base.active)&&!equal(l.active,remote.active))return null;
+  if(active&&base.active?.id!==active.id){const id=active.id;if(l.active?.id===id&&!equal(r.get(id),b.get(id))||remote.active?.id===id&&!equal(lm.get(id),b.get(id)))return null;}
+  // Two independent plans may be individually valid and overlap together.
+  const plans=tasks.filter(t=>t.fixedStart!=null).sort((a,b)=>a.fixedStart-b.fixedStart);
+  if(plans.some((t,i)=>i&&plans[i-1].fixedEnd>t.fixedStart))return null;
+  if(plans.some((t,i)=>t.sport==='pole'&&plans.slice(0,i).some(p=>p.sport==='pole'&&p.date===t.date)))return null;
+  const auto=tasks.filter(t=>t.catalogKey&&!t.tripId&&!t.prepareFor);if(new Set(auto.map(t=>t.catalogKey)).size!==auto.length)return null;
+  const rest=s=>without(s,'nextId','tasks','history','active','excluded');
+  if(!equal(l.excluded,base.excluded)&&rh.length||!equal(remote.excluded,base.excluded)&&lh.length)return null;
+  const result={...field(rest(base),rest(l),rest(remote)),nextId:next,tasks,active,excluded:[...new Set([...remote.excluded,...l.excluded])],history:[...base.history,...mergedHistory.sort((a,b)=>a.at-b.at)]};
+  const changedClosed=!equal(result.closed,base.closed);
+  if(changedClosed&&(!equal(local.closed,base.closed)&&rh.length||!equal(remote.closed,base.closed)&&lh.length))return null;
+  return result;
+ }catch{return null;}
+}

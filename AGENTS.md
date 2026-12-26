@@ -35,3 +35,5 @@
 - El baño de mañana tiene fase propia y es requisito del café automático. Probar huecos cortos, aplazamiento, aprendizaje, previsión y adelanto voluntario; no confundir prioridad con dependencia.
 
 - Sincronización optativa: proyecto Supabase independiente, RLS por cuenta, solo clave publicable en cliente. Conservar almacenamiento original, copias previas y revisión condicional; no aplicar una resolución de conflicto obsoleta ni combinar IDs divergentes. No publicar datos o credenciales; probar dos dispositivos, desconexión y aislamiento antes de cambiar el protocolo.
+
+- 0.4.0: distinguir candidato de versión publicada. La combinación de cambios requiere ancestro conocido, protección de IDs y referencias, verificación de invariantes y prueba de respuesta perdida después de un CAS real. No publicar si faltan dos navegadores independientes contra Reboot real, pruebas de reversión y aceptación de controles críticos. REST y DOM simulado no sustituyen esa puerta. Mantener rama candidata separada de main y documentar las limitaciones sin atribuir pruebas no ejecutadas.

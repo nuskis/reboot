@@ -1,6 +1,6 @@
 # Cambios
 ## 0.4.1 — corregir realizaciones accidentales
-- Deshacer desde cualquier realización real del historial con fecha y acceso a registros antiguos, incluso durante otro cronómetro o con el día cerrado. Copia previa, reevaluación de rutinas/dependencias y trabajo, recuperación exacta de planes compatibles; sin inventar datos históricos ni generar deuda. Fusión conservadora de correcciones con cambios compatibles.
+- Deshacer desde cualquier realización real del historial con fecha y acceso a registros antiguos, incluso durante otro cronómetro o con el día cerrado. Copia previa, reevaluación de rutinas/dependencias y trabajo, recuperación exacta de planes compatibles; sin inventar datos históricos ni generar deuda. Fusión conservadora de correcciones con cambios compatibles. 160/160 pruebas y puertas Chromium UI, reversión y Supabase real superadas (51930851010); cuenta sintética eliminada sin restos.
 ## 0.4.0 — estabilización integral
 - Combinación conservadora desde ancestro común, remapeo de identificadores nuevos, recibo atómico por envío y recuperación de respuesta perdida. Conflictos incompatibles mantienen copias.
 - Validación de identidad del cronómetro, duración real explícita para trabajo sin cronometrar, protección de formulario obsoleto y estado de sincronización pendiente inmediato. Historial visual sin reconstrucción periódica innecesaria; acceso a conectar desde contexto inicial.

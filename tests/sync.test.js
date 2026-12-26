@@ -212,3 +212,13 @@ test('GET de revisión no usa caché y consulta exclusivamente la cuenta activa'
  let called;const api=createApi('https://example.invalid','public',async(url,opts)=>{called={url,opts};return {ok:true,text:async()=> '[{"revision":7}]'}});
  assert.equal(await api.getRevision(session),7);assert.match(called.url,/user_id=eq.test-user&select=revision$/);assert.equal(called.opts.cache,'no-store');
 });
+
+test('cerrar sesión durante una consulta espera y conserva los datos locales',async()=>{
+ const f=fixtures(),a=f.device();write(a.local,context());await a.engine.cycle();
+ let release;const get=f.api.get;
+ f.api.get=async(...args)=>{await new Promise(r=>{release=r});return get(...args)};
+ const poll=a.engine.cycle();while(!release)await new Promise(r=>setTimeout(r,1));
+ const logout=a.engine.logout();release();await poll;await logout;
+ assert.equal(a.local.getItem(SESSION),null);assert.deepEqual(read(a.local),context());
+ assert.match(a.status(),/Sin cuenta/);
+});

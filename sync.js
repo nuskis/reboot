@@ -193,7 +193,9 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       })}finally{busy=false}
     },
     async logout(){
-      if(busy)throw Error('Espera a que termine la sincronización.');
+      // A click must not be discarded just because a periodic GET is running.
+      pending=false;pendingChoice=null;
+      while(busy)await new Promise(resolve=>setTimeout(resolve,25));
       busy=true;
       try{await lock(async()=>{const s=await currentSession();if(s)await api.logout(s.access_token);
         storage.removeItem(SESSION);conflict=null;pending=false;pendingChoice=null;onStatus('Sin cuenta · datos locales conservados');

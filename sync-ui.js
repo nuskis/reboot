@@ -43,7 +43,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
     }
     refreshAccount();
   };
-  const engine=createSync(storage,api,{onState,onVerified,generation:()=>epoch,canCheck:()=>visible()&&connected(),onStatus:report,lock,canPull});
+  const engine=createSync(storage,api,{onState,onVerified,generation:()=>epoch,canCheck:()=>!authBusy&&visible()&&connected(),onStatus:report,lock,canPull});
   function refreshAccount(){
     let s=null;try{s=engine.session()}catch{$('cloud-message').textContent='Sesión local no reconocida.'}
     $('cloud-login').hidden=!!s;
@@ -79,7 +79,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
   $('cloud-retry').onclick=()=>cycle();
   $('cloud-use-remote').onclick=()=>cycle('cloud');
   $('cloud-use-local').onclick=()=>cycle('local');
-  $('cloud-logout').onclick=async()=>{if(authBusy)return;authBusy=true;try{await engine.logout();$('cloud-message').textContent='Sesión cerrada. Los datos de este navegador siguen guardados.'}catch(e){$('cloud-message').textContent=e.message}finally{authBusy=false;refreshAccount()}};
+  $('cloud-logout').onclick=async()=>{if(authBusy)return;authBusy=true;epoch++;invalidate('Cerrando sesión…');try{await engine.logout();$('cloud-message').textContent='Sesión cerrada. Los datos de este navegador siguen guardados.'}catch(e){$('cloud-message').textContent=e.message}finally{authBusy=false;refreshAccount()}};
   $('cloud-backup').onclick=()=>{
     try{
       const data={current:read(storage),backups:JSON.parse(storage.getItem(BACKUPS)??'[]'),conflict:engine.conflict()};

@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.6.0**. Código validado para publicación; despliegue por GitHub Pages desde main.
+**Candidata: 0.6.1**. Producción 0.6.0 hasta superar la validación.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos es el único módulo nuevo; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -15,3 +15,5 @@
 - 0.6.0: Objetivos O1–O23, buzón privado, métricas y conexión determinista. No se han importado propósitos reales.
 
 - **Puerta 0.6.0 superada:** [52014588261](https://github.com/nuskis/reboot/actions/runs/52014588261), código ce969e74b962db9741ed800f9abe2c4535c52bcf. 176/176 Node, Chromium y reversión 0.6.0 → 0.5.0 → 0.6.0 con objetivos conservados; dos navegadores reales contra Supabase, importación única privada, registro móvil/corrección PC, progreso visual y persistente, RLS sin lectura anónima ni escritura autenticada, cronómetros, offline y recuperación. Se corrigieron dos regresiones de apertura del contexto diario antes de publicar. Las tres cuentas sintéticas eliminadas y cero usuarios, identidades, estados, sesiones y lotes asociados comprobados. No se han probado dispositivos físicos ni datos de la usuaria.
+
+- 0.6.1: métricas ampliadas, ventanas laborales privadas y cronómetros simultáneos; pendiente de CI. Sin datos privados en el repositorio.

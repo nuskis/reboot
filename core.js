@@ -1,10 +1,10 @@
-import {goalAction,reminderCandidates} from './goals.js?v=0.6.0';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.6.0';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.6.0';
-import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.6.0';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra} from './goals.js?v=0.6.1';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.6.1';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.6.1';
+import {planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.6.1';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.6.0';
+export const VERSION = '0.6.1';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -85,7 +85,7 @@ export function compatible(s,t,now=Date.now()) {
 }
 export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= day(now) && t.ready <= now && !excluded(s,t) && compatible(s,t,now) && activityFits(s,t,now,now,false));
 export function schedule(s,now=Date.now(),options){
-  const candidates=s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)&&(!options?.onlyHobby||definition(t.catalogKey)?.hobby));
+  const candidates=s.tasks.filter(t=>!(t.catalogKey==='ai'&&!intentional(t)&&workGoalExtra(s,'work-ai',now))&&t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)&&(!options?.onlyHobby||definition(t.catalogKey)?.hobby));
   if(!options?.onlyHobby){
     if(context(s,now)&&!s.closed?.[day(now)])candidates.push(...reminderCandidates(s,now).filter(t=>!excluded(s,t)));
     // Forecast-only dependency nodes. No ID from nextId, task insertion, or
@@ -149,6 +149,7 @@ export function refresh(state,now=Date.now()) {
   for(const entry of CATALOG) {
     const {key,name,minutes,interval,requires,location}=entry;
     if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>d.automatic&&d.status==='deferred'))continue;
+    if(key==='ai'&&workGoalExtra(s,'work-ai',now))continue;
     if(entry.onDemand&&!(key==='professional-learning'&&resourceAvailable(s,entry,c.location))&&!(POLE_KEYS.includes(key)&&poleToday&&key!=='pole-shower')&&!(key==='prep-breakfast'&&s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes'))continue;
     if(entry.supersedes&&s.excluded.includes('catalog:'+entry.supersedes))continue;
     if(entry.prepFor&&s.preferences?.mealPrep?.[day(now)]?.[entry.prepFor]==='no')continue;
@@ -206,6 +207,9 @@ export function change(state, action, data = {}, now = Date.now()) {
   const remove = id => {s.tasks = s.tasks.filter(t=>t.id!==id)};
   const move = (t, date = day(now), ready = now) => { remove(t.id); s.tasks.push({...t,dueSince:t.dueSince||t.date,date,ready}); };
   const log = (t, status, seconds,reason) => s.history.push({name:t.name,id:t.id,status,seconds,at:now,...(reason?{reason}:{}),...(t.prepareFor?{prepareFor:t.prepareFor,prepKind:t.prepKind,prepSource:t.prepSource}:{}),...(t.location?{location:t.location}:{}),...(t.catalogKey?{catalogKey:t.catalogKey}:{}),...(t.sport?{sport:t.sport}:{}),...(t.tripId?{tripId:t.tripId}:{}),...(t.trip?{trip:t.trip,fixedStart:t.fixedStart,fixedEnd:t.fixedEnd}:{}),...(status==='done'&&reason!=='routine-resolved'&&s.tasks.some(x=>x.id===t.id)?{task:structuredClone(t)}:{})});
+  function finishExtra(key,extra){
+    let start=extra.started;while(start<now){const next=new Date(start);next.setHours(24,0,0,0);const end=Math.min(now,next.getTime()),seconds=Math.floor((end-start)/1000);if(seconds>0)s.history.push({id:'extra:'+key+':'+extra.started+':'+start,name:definition(key).name,catalogKey:key,status:'done',seconds,at:end===next.getTime()?end-1:end,location:extra.location,concurrent:true,workExecution:a.executionId??String(a.started)});start=end;}
+  }
   const validate = () => {
     const name=String(data.name??'').trim();
     const minutes=Number(data.minutes);
@@ -446,13 +450,20 @@ export function change(state, action, data = {}, now = Date.now()) {
     });
     return refresh(s,now);
   }
+  if(action==='workExtra'){
+    if(!a||target?.catalogKey!=='work'||!['work-walk','work-ai'].includes(data.key)||data.expectedActive?.executionId!==a.executionId||data.expectedActive?.started!==a.started)throw Error('El bloque de trabajo ha cambiado.');
+    a.extras??={};const old=a.extras[data.key];
+    if(old){if(data.operation!=='stop'||data.expectedStarted!==old.started)throw Error('El cronómetro simultáneo ha cambiado.');finishExtra(data.key,old);delete a.extras[data.key];}
+    else{if(data.key==='work-walk'&&!HOMES.includes(context(s,now)?.location))throw Error('Caminadora no disponible aquí.');if(data.operation!=='start'||!workGoalExtra(s,data.key,now)||!context(s,now)?.work)throw Error('Actividad simultánea no disponible.');a.extras[data.key]={started:now,location:context(s,now)?.location};}
+    return s;
+  }
   if(action==='record'){
-    const entry=definition(data.key);if(!entry||entry.location&&context(s,now)?.location!==entry.location)throw Error('Actividad no disponible en esta ubicación.');
+    const entry=definition(data.key);if(!entry||entry.concurrent||entry.location&&context(s,now)?.location!==entry.location)throw Error('Actividad no disponible en esta ubicación.');
     const existing=s.tasks.find(t=>t.catalogKey===entry.key&&t.date<=day(now));
     if(entry.key.startsWith('close-window:')&&!existing)throw Error('Registra primero la ventilación pendiente de cerrar.');
     if(existing&&existing.id===a?.id)throw Error('Termina primero esa actividad.');
     const t=existing??{id:s.nextId++,name:entry.name,catalogKey:entry.key,location:entry.location};
-    if(entry.key==='work'){const seconds=Number(data.minutes)*60;if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(t,'done',seconds);if(existing){if(existing.seconds>seconds)move({...existing,seconds:existing.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(existing.id);}}else{log(t,'done',null);if(existing)remove(existing.id);}
+    if(entry.key==='work'){const seconds=Number(data.minutes)*60;if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(t,'done',seconds);if(existing){if(existing.seconds>seconds)move({...existing,seconds:existing.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(existing.id);}}else{const measured=durationGoal(s,entry.key,now)&&data.minutes!=null?Number(data.minutes)*60:null;if(measured!==null&&(!Number.isInteger(measured)||measured<=0||measured>86400))throw Error('Indica los minutos reales.');log(t,'done',measured);if(existing)remove(existing.id);}
     // Recording a meal also makes its optional preparation redundant, not completed.
     s.tasks=s.tasks.filter(t=>t.id===a?.id||definition(t.catalogKey)?.prepFor!==entry.key);
     return refresh(s,now);
@@ -462,6 +473,7 @@ export function change(state, action, data = {}, now = Date.now()) {
   if (!target||target.provisional) throw Error('No hay actividad disponible.');
   if (a && !['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)) throw Error('Resuelve primero la actividad en curso.');
   if (!a && ['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)) throw Error('No hay actividad en curso.');
+  if(a&&target.catalogKey==='work'&&timerActions.includes(action))for(const [key,extra] of Object.entries(a.extras??{}))finishExtra(key,extra);
   switch(action) {
     case 'start': {
       if(target.catalogKey==='coffee'&&bathroomPending(s,now))throw Error('Primero ve al baño o resuelve ese paso.');
@@ -471,7 +483,7 @@ export function change(state, action, data = {}, now = Date.now()) {
         if(!prior||now<prior.at+d.gap*MIN)throw Error('Todavía no ha terminado la fase anterior o su tiempo de espera.');
       }
       if(isPrep(target)&&!schedule(s,now).some(x=>x.task.id===target.id&&x.start<=now))throw Error('El preparativo no cabe ahora sin afectar al descanso.'); if(!activityFits(s,target,now,now,false))throw Error('Esta actividad queda fuera de su franja horaria.'); if(target.fixedStart!=null&&now<target.fixedStart)throw Error('Este compromiso aún no empieza.'); if(data.plannedSeconds&&Number.isFinite(data.plannedSeconds)&&data.plannedSeconds>0){target.seconds=Math.round(data.plannedSeconds);if(data.partial)target.partial=true;} s.active={id:target.id,started:now,...(data.executionId?{executionId:data.executionId}:{}),...(data.segmentSeconds?{segmentSeconds:data.segmentSeconds}:{})}; break;}
-    case 'done': if(target.fixedStart!=null&&now<target.fixedStart)throw Error('El compromiso todavía no empieza.');if(target.catalogKey==='work'){const seconds=Number(data.minutes!=null?data.minutes*60:data.segmentSeconds);if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(target,'done',seconds);if(seconds<target.seconds)move({...target,seconds:target.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(target.id);}else{log(target,'done',null);remove(target.id);}break;
+    case 'done': if(target.fixedStart!=null&&now<target.fixedStart)throw Error('El compromiso todavía no empieza.');if(target.catalogKey==='work'){const seconds=Number(data.minutes!=null?data.minutes*60:data.segmentSeconds);if(!Number.isInteger(seconds)||seconds<=0||seconds>86400)throw Error('Indica los minutos reales trabajados.');log(target,'done',seconds);if(seconds<target.seconds)move({...target,seconds:target.seconds-seconds,partial:true},day(now),now+breakMinutes(s,now)*MIN);else remove(target.id);}else{const measured=durationGoal(s,target.catalogKey,now)&&data.minutes!=null?Number(data.minutes)*60:null;if(measured!==null&&(!Number.isInteger(measured)||measured<=0||measured>86400))throw Error('Indica los minutos reales.');log(target,'done',measured);remove(target.id);}break;
     case 'finish': {const spent=elapsed(s,now); if(a.segmentSeconds&&a.segmentSeconds<target.seconds&&spent<target.seconds){log(target,'partial',spent);move({...target,partial:true,seconds:target.seconds-spent},day(now),now+(target.catalogKey==='work'?breakMinutes(s,now):15)*MIN);}else{log(target,'done',spent);remove(target.id);}s.active=null;break;}
     case 'partial': {
       if(target.fixedStart!=null)throw Error('Finaliza el compromiso o cancélalo.');

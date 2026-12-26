@@ -46,3 +46,5 @@
 
 - 0.5: aplicar las 24 decisiones de arquitectura en DECISIONES.md; navegación Hoy/Mi espacio, subviews reales, sin módulos futuros vacíos ni duplicar botones. Mantener motor y datos independientes de la navegación. No inferir ancestro por longitud de historial; recuperar solo base confirmada vinculada a cuenta/dispositivo, mostrar diferencias y conservar ambas copias. Verificar controles reales, dos siguientes, cambio de vista, conflicto sin base, recuperación y reversión.
 - 0.6.0: respetar O1–O23. Separar acciones relacionadas y métrica real, importar objetivos aprobados por buzón privado aditivo por cuenta, nunca publicar metas privadas ni leer instantáneas de la usuaria. No crear objetivos ni recomendar ajustes con IA en la app; no inferir resultados. Probar límites de periodos, reversión, controles y convergencia real en ambos sentidos antes de publicar.
+
+- 0.6.1: validar métricas diarias, mensuales únicas, grupos y mantenimiento localizado; no adivinar cifras pendientes. Probar cronómetros concurrentes y sincronización de ambos dispositivos sin duplicar jornada. No incluir contenido personal ni identificadores de cuenta en GitHub.

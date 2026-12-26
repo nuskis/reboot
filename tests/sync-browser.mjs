@@ -190,6 +190,22 @@ try {
  const other=await fetch(URL+'/rest/v1/reboot_goal_inbox?user_id=eq.00000000-0000-0000-0000-000000000000&select=batch_id',{headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+fixture.access_token}});assert.deepEqual(await other.json(),[]);
  const forbidden=await fetch(URL+'/rest/v1/reboot_goal_inbox',{method:'POST',headers:{apikey:PUBLIC_KEY,Authorization:'Bearer '+fixture.access_token,'Content-Type':'application/json'},body:JSON.stringify({user_id:fixture.user.id,batch_id:crypto.randomUUID(),payload:[{id:'unauthorized'}]})});assert(!forbidden.ok,'Escritura no autorizada del buzón');
  console.log('ACEPTACIÓN: objetivos privados importados una vez, registro manual móvil, corrección PC, progreso visual y persistente bidireccional, RLS sin lectura anónima ni escritura autenticada.');
+ // Separate synthetic work block, both parallel timers synchronized across sessions.
+ const workAt=new Date('2026-12-26T14:00:00+01:00').getTime(),workSeed=change(initial(),'context',{location:'valladolid',work:true,train:false},workAt);
+ const currentRemote=await api.get(fixture);workSeed.goalData=currentRemote.state.goalData;
+ workSeed.tasks=workSeed.tasks.filter(t=>t.catalogKey==='work');workSeed.excluded=CATALOG.filter(t=>t.key!=='work').map(t=>'catalog:'+t.key);
+ assert(await api.update(fixture,currentRemote.revision,workSeed,currentRemote.receipts));
+ for(const p of [a,b]){await p.clock.setSystemTime(new Date(workAt));await refresh(p);await signed(p);await p.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Trabajar');}
+ await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await b.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active);
+ await a.getByRole('button',{name:'Empezar caminadora',exact:true}).click();await signed(a);await b.getByRole('button',{name:/Parar caminadora/}).waitFor();
+ for(const p of [a,b])await p.clock.setSystemTime(new Date(workAt+600000));
+ await b.getByRole('button',{name:'Empezar formación de IA',exact:true}).click();await signed(b);await a.getByRole('button',{name:/Parar formación de IA/}).waitFor();
+ for(const p of [a,b])await p.clock.setSystemTime(new Date(workAt+1200000));
+ await a.getByRole('button',{name:'Terminar',exact:true}).click();await signed(a);
+ await b.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.concurrent).length===2);await signed(b);
+ const finished=await state(b);assert.equal(finished.active,null);assert.equal(finished.history.filter(h=>h.catalogKey==='work').length,1);assert(finished.history.find(h=>h.catalogKey==='work-walk').seconds>=1180&&finished.history.find(h=>h.catalogKey==="work-walk").seconds<1220);assert(finished.history.find(h=>h.catalogKey==='work-ai').seconds>=580&&finished.history.find(h=>h.catalogKey==="work-ai").seconds<620);
+ assert(equal(await state(a),await state(b)));assert(equal((await api.get(fixture)).state,finished));console.log('ACEPTACIÓN: cronómetros simultáneos de trabajo, otro dispositivo inicia formación, cierre común y tiempos independientes sin duplicar jornada.');
+
  await api.logout(fixture.access_token);
  console.log('ACEPTACIÓN: descanso vencido en móvil suspendido, ducha iniciada en PC, recuperación pageshow/focus/visibility, convergencia visual y persistente, fin remoto sin recarga.');
  assert.deepEqual(errors,[]);

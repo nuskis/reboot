@@ -1,4 +1,4 @@
-# Reboot 0.6.0
+# Reboot 0.6.1
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -92,3 +92,6 @@ Mi espacio → Objetivos: filtros, resumen, detalle, progreso y correcciones. Ch
 Métricas: `sum`, `value`, `milestone`, `count`, `duration` (minutos reales). Definición: id estable, nombre, periodo (`once/week/month/year`), inicio AAAA-MM-DD, meta y opcionales área, fecha límite, unidad, dirección, prioridad 1–3, recordatorio en días, estado, objetivo superior, acciones (claves de catálogo) y fuentes automáticas separadas. Un lote es aditivo, no modifica progreso. Las correcciones del objetivo automático no cambian el registro de actividad original. Las cantidades manuales se registran con fecha real. Recordatorios son candidatos efímeros y nunca tareas obligatorias. Pruebas exclusivamente sintéticas.
 
 Validación 0.6.0: [52014588261](https://github.com/nuskis/reboot/actions/runs/52014588261), 176/176 Node, Chromium, reversión local y dos sesiones independientes de Supabase real; importación, corrección, sincronización visual y persistente, protección del buzón y limpieza sintética verificadas.
+
+### Métricas ampliadas
+Objetivos diarios, porcentajes de mantenimiento por vivienda, grupos de hitos, criterios, metas pendientes y registros mensuales únicos. Los cronómetros opcionales simultáneos se inician dentro de un bloque de trabajo; no aumentan el tiempo laboral. La ventana laboral, cuando se configura mediante un criterio privado, limita el plan. Ninguna meta personal se incluye en el repositorio.

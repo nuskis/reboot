@@ -262,3 +262,9 @@ El síntoma de dos versiones con 62/64 registros sin ancestro es consistente con
 23. O23: objetivo recurrente conseguido deja de aportar prioridad hasta el nuevo periodo; no impide hábitos ordinarios.
 
 Los datos de objetivos son un campo opcional del esquema 1, con registros/correcciones/cambios por identificador estable y lotes recibidos. La previsión nunca escribe. El buzón RLS solo permite lectura propia autenticada, sin escritura de cliente; el asistente autorizado agrega un lote de objetivos aprobados al identificador facilitado, no consulta ni modifica la instantánea personal. El CAS existente registra el lote tras una base confirmada. La reversión de frontend conserva el campo y el buzón; no borrar el buzón al volver temporalmente de versión.
+
+### 0.6.1 — compatibilidad del catálogo de objetivos
+- Día como periodo propio; las metas sin cifra y criterios cualitativos no tienen porcentaje artificial. Los hitos agrupados derivan de sus hijos, sin duplicar registros. El saldo mensual se registra una sola vez por mes y admite corrección.
+- Mantenimiento semanal: solo tareas correspondientes a la vivienda declarada y su necesidad real, sin multiplicar pendientes ni acumular deuda.
+- Caminadora y formación laboral: inicio voluntario dentro de trabajo activo, relojes concurrentes persistentes y cierre conjunto; no cuentan como trabajo adicional ni desplazan pausas. Ventanas laborales privadas configurables.
+- Las métricas se vinculan a realizaciones reales; las manuales no se infieren de actividades relacionadas. Los datos personales se entregan exclusivamente por el buzón privado, con IDs estables.

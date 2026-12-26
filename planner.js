@@ -1,6 +1,6 @@
-import {goalBoost} from './goals.js?v=0.6.0';
-import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.0';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.0';
+import {goalBoost,workWindows} from './goals.js?v=0.6.1';
+import {isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.1';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.1';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -32,7 +32,7 @@ const latestDone=(s,key)=>s.history.findLast(h=>h.catalogKey===key&&h.status==='
 const effortOf=t=>definition(t.catalogKey)?.effort??(t.fixedStart!=null?2:1);
 const durationOf=h=>h.seconds??(definition(h.catalogKey)?.minutes??15)*60;
 export function recentEffort(s,at,projected=[]){
-  const done=[...s.history.filter(h=>['done','partial'].includes(h.status)),...projected.map(x=>({...x.task,at:x.end,seconds:x.seconds}))].filter(h=>h.at<=at&&h.at>=at-120*MIN);
+  const done=[...s.history.filter(h=>!h.concurrent&&['done','partial'].includes(h.status)),...projected.map(x=>({...x.task,at:x.end,seconds:x.seconds}))].filter(h=>h.at<=at&&h.at>=at-120*MIN);
   const rest=Math.max(0,...done.filter(h=>h.catalogKey==='rest').map(h=>h.at));
   return done.filter(h=>h.at>rest&&effortOf(h)>=2).reduce((n,h)=>n+durationOf(h),0);
 }
@@ -136,6 +136,7 @@ export function activityWindow(s,t,now){
   }
   // An explicit commitment retains its exact start and end, even after bedtime.
   if(t.fixedStart!=null)return {start:t.fixedStart,end:t.fixedEnd};
+  if(t.catalogKey==='work'){const slots=workWindows(s,now);if(slots?.length){start=Math.max(start,stamp(now,slots[0][0]));end=Math.min(end,stamp(now,slots.at(-1)[1]));}}
   return {start,end};
 }
 export function activityFits(s,t,now,at=now,allowFuture=true){
@@ -146,6 +147,7 @@ export function activityFits(s,t,now,at=now,allowFuture=true){
   const duration=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
   const seconds=divisible(t)?Math.min(duration,10*60):duration;
   const ready=Math.max(at,t.ready??at,start);
+  if(t.catalogKey==='work'){const slots=workWindows(s,now);if(slots)return slots.some(([a,b])=>{const r=Math.max(ready,stamp(now,a));return (allowFuture||r<=at)&&r+seconds*1000<=Math.min(end,stamp(now,b));});}
   return (allowFuture||ready<=at)&&ready+seconds*1000<=end;
 }
 export function mealConflict(s,now){
@@ -173,7 +175,7 @@ const divisible=t=>definition(t.catalogKey)?.divisible??(!t.catalogKey&&t.fixedS
 function rating(s,t,at,now,projected=[]){
   const def=definition(t.catalogKey),a=area(t), today=day(now), work=s.contexts?.[today]?.work;
   const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor||def?.dailyOnly?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
-  const recent=s.history.filter(h=>h.status==='done'&&h.at>=now-7*86400000);
+  const recent=s.history.filter(h=>!h.concurrent&&h.status==='done'&&h.at>=now-7*86400000);
   const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length+projected.filter(r=>area(r.task)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
   let score=important(t)?45:25;
   if(t.prepareFor)score=t.prepKind==='essential'?85:38;
@@ -508,6 +510,11 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       const trained=Math.max(finished('training')||0,finished('pole')||0);
       if(shower&&trained&&Math.max(cursor,trained,shower.ready)+estimate(s,shower,now)*1000<=Math.min(end,trained+120*MIN))return null;
     }
+    if(t.catalogKey==='work'){
+      const slots=workWindows(s,now);if(slots){const start=Math.max(cursor,earliest),minSeconds=Math.min(estimate(s,t,now),600)*1000;
+      const slot=slots.find(([a,b])=>Math.max(start,stamp(now,a))+minSeconds<=Math.min(latest,stamp(now,b)));
+      if(!slot)return null;earliest=Math.max(earliest,stamp(now,slot[0]));latest=Math.min(latest,stamp(now,slot[1]));}
+    }
     if(conflict&&[conflict.mid,conflict.main].includes(t.catalogKey))return null;
     if(Math.max(cursor,earliest)+(divisible(t)?Math.min(estimate(s,t,now),600):estimate(s,t,now))*1000>latest)return null;
     return {earliest,latest};
@@ -521,7 +528,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     if(cursor<stamp(now,480)&&remaining.some(t=>t.catalogKey==='work'))stops.push(stamp(now,480));
     if(cursor<recoveryUntil)stops.push(recoveryUntil);
     const options=remaining.map(t=>({t,b:bounds(t)})).filter(x=>x.b);
-    for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dependent||definition(t.catalogKey)?.category==='pets'&&definition(t.catalogKey)?.dailyOnly||t.catalogKey==='nightcare'||t.routinePhase)&&b.earliest>cursor)stops.push(b.earliest);}
+    for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dependent||definition(t.catalogKey)?.category==='pets'&&definition(t.catalogKey)?.dailyOnly||t.catalogKey==='nightcare'||t.catalogKey==='work'&&workWindows(s,now)||t.routinePhase)&&b.earliest>cursor)stops.push(b.earliest);}
     const stop=Math.min(...stops);
     const gap=Math.max(0,Math.floor((stop-cursor)/1000));
     const compare=(a,b)=>b.score-a.score||(typeof a.t.id==='number'&&typeof b.t.id==='number'?a.t.id-b.t.id:String(a.t.id)<String(b.t.id)?-1:1);

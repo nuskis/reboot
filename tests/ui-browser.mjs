@@ -31,7 +31,7 @@ try {
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-face'&&h.status==='deferred'));
  await p.locator('#morning-routine').click();await click('Configurar frecuencia',dlg);
  const selects=dlg.locator('select');await selects.nth(0).selectOption('valladolid');await selects.nth(1).selectOption('am-serum');await selects.nth(2).selectOption('3');
- await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).preferences.personalRoutines.valladolid['am-serum']===3);await p.locator('#close').click();
+ await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.personalRoutines?.valladolid?.['am-serum']===3);await p.locator('#close').click();
  await p.locator('#add').click();await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
  await p.locator('#settings').click();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
@@ -62,7 +62,7 @@ try {
  const before=await state();
  await p.goto(url+'legacy/');await p.getByText('Reboot 0.3.15',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
- await p.locator('#settings').click();await field('Energía hoy').selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
  await p.goto(url);await p.getByText('Reboot 0.4.0',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
@@ -77,6 +77,7 @@ try {
  await x.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
  const result=await x.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));assert.equal(result.history.filter(h=>h.routineKey==='am-blinds'&&h.status==='done').length,1);
  await shared.close();
+ await p.locator('#cloud-top').click();const downloadPromise=p.waitForEvent('download');await p.locator('#cloud-backup').click();const download=await downloadPromise;assert.match(download.suggestedFilename(),/^reboot-copia-/);
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
 } catch(e){if(p)console.log('UI diagnóstico:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;} finally {await browser.close();}

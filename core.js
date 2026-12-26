@@ -87,7 +87,7 @@ export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= 
 export function schedule(s,now=Date.now(),options){
   const candidates=s.tasks.filter(t=>t.date<=day(now)&&!excluded(s,t)&&compatible(s,t,now)&&(!options?.onlyHobby||definition(t.catalogKey)?.hobby));
   if(!options?.onlyHobby){
-    if(context(s,now)&&!s.closed?.[day(now)])candidates.push(...reminderCandidates(s,now));
+    if(context(s,now)&&!s.closed?.[day(now)])candidates.push(...reminderCandidates(s,now).filter(t=>!excluded(s,t)));
     // Forecast-only dependency nodes. No ID from nextId, task insertion, or
     // completion logs. A real task can only be created by refresh after a record.
     for(const d of CATALOG.filter(x=>x.dependent)){

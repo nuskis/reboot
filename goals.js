@@ -20,7 +20,7 @@ function normalize(g){
  const actions=g.actions??[],sources=g.sources??[];
  if(!Array.isArray(actions)||!Array.isArray(sources)||[...actions,...sources].some(k=>!definition(k)||k==='goal-reminder')||(!manual(g)&&!sources.length)||manual(g)&&sources.length)throw Error('Acciones o fuentes de progreso no válidas.');
  const target=g.metric==='milestone'?1:g.target;
- if(!num(target)||target===0||g.metric==='count'&&!Number.isInteger(target))throw Error('Meta no válida.');
+ if(!num(target)||target===0&&!(g.metric==='value'&&g.direction==='down')||g.metric==='count'&&!Number.isInteger(target))throw Error('Meta no válida.');
  const priority=g.priority??2,reminderDays=g.reminderDays??0,status=g.status??'active',direction=g.direction??'up';
  if(![1,2,3].includes(priority)||!Number.isInteger(reminderDays)||reminderDays<0||reminderDays>365||!Object.hasOwn(STATUSES,status)||!['up','down'].includes(direction)||direction==='down'&&g.metric!=='value'||g.parentId!=null&&!idOK(g.parentId))throw Error('Preferencias de objetivo no válidas.');
  return {id:g.id,name:g.name.trim(),area:Object.hasOwn(AREAS,g.area)?g.area:classify(actions),metric:g.metric,period:g.period,start:g.start,deadline:g.deadline??null,target,unit:String(g.unit??(g.metric==='duration'?'min':g.metric==='count'?'actividades':'')).slice(0,40),direction,priority,reminderDays:manual(g)?reminderDays:0,status,actions:[...new Set(actions)],sources:[...new Set(sources)],parentId:g.parentId??null};
@@ -101,11 +101,12 @@ export function goalAction(s,action,data,now){
  }else throw Error('Acción no válida.');
  return s;
 }
+const boostCache=new WeakMap();
 export function goalBoost(s,t,now,projected=[]){
  if(!t.catalogKey)return 0;
- let score=0;for(const g of goals(s)){
+ let cached=boostCache.get(s);if(!cached||cached.now!==now){cached={now,rows:goals(s).map(g=>({g,p:progress(s,g,now)})).filter(x=>x.p.status==='active')};boostCache.set(s,cached);}
+ let score=0;for(const {g,p} of cached.rows){
   if(!g.actions.includes(t.catalogKey))continue;
-  const p=progress(s,g,now);if(p.status!=='active')continue;
   const related=projected.filter(r=>g.actions.includes(r.task.catalogKey)).length;
   const urgency=g.deadline?Math.max(0,8-Math.floor((Date.parse(g.deadline+'T23:59:59')-now)/86400000)):0;
   score=Math.max(score,Math.max(0,4*g.priority+urgency+Math.max(0,5-(p.percent??0)/20)-related*8));

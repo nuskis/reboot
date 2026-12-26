@@ -9,7 +9,7 @@ import {mountNavigation} from './navigation.js?v=0.6.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null;
-const nav=mountNavigation($,()=>goalsUI?.render(true));
+const nav=mountNavigation($,view=>{if(goalsUI){goalsUI.render(true);if(view==='today')promptDay();}});
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
@@ -190,7 +190,7 @@ function open(action,target){
     textField(g.name);
     if(action==='goalEdit'){
       const name=field('Nombre','text',g.name),area=selectField('Área',Object.entries(AREAS),g.area),status=selectField('Estado',Object.entries(STATUSES),g.status),priority=selectField('Importancia',[['1','Normal'],['2','Alta'],['3','Muy alta']],String(g.priority)),deadline=field('Fecha límite','date',g.deadline??'');deadline.required=false;
-      const quantity=g.metric==='milestone'?null:field('Meta','number',g.target,1e9);if(quantity){quantity.min='0.000001';quantity.step='any';}
+      const quantity=g.metric==='milestone'?null:field('Meta','number',g.target,1e9);if(quantity){quantity.min=g.metric==='value'&&g.direction==='down'?'0':'0.000001';quantity.step='any';}
       const reminder=manualGoal(g)?field('Recordatorio cada X días (0 desactiva)','number',g.reminderDays,365):null;if(reminder)reminder.min='0';
       save('Guardar objetivo',()=>finish(action,{id:g.id,name:name.value,area:area.value,status:status.value,priority:Number(priority.value),deadline:deadline.value||null,...(quantity?{target:Number(quantity.value)}:{}),...(reminder?{reminderDays:Number(reminder.value)}:{})}));
     }else{
@@ -384,7 +384,7 @@ $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':
 $('add-task').onclick=()=>open('addTask');$('add-trip').onclick=()=>open('plan',{defaultType:'travel'});$('night-prompt').onclick=()=>tomorrowContext(state)?open('closeDay'):open('tomorrow');$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{adoptStored()}catch{}}});
 let lastMinute='',lastDay=day();
-function promptDay(){if(!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
+function promptDay(){if(nav.current()==='today'&&!blocked&&!cloud?.initializing()&&!context(state)&&!$('dialog').open)open('context')}
 function tick(){timer();const now=Date.now();cloud?.poll(now);$('now').textContent=time(now);if(day(now)!==lastDay){lastDay=day(now);if($('dialog').open)$('dialog').close();sync();promptDay()}const m=Math.floor(now/15000);if(m!==lastMinute){lastMinute=m;adoptStored();render()}}
 cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('show-account').onclick=()=>cloud.reveal();

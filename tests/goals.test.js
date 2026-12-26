@@ -52,4 +52,5 @@ test('hito, valor manual descendente y objetivo superior no fuerzan porcentajes'
  const s=acceptGoalBatches(initial(),[{batch_id:'types',payload:[{...book,id:'parent',metric:'milestone',period:'once',actions:[],target:1},{...book,id:'child',metric:'value',direction:'down',parentId:'parent',target:5}]}]);
  let r=change(s,'goalRecord',{id:'child',event:'value1',quantity:7},at(26));assert.equal(progress(r,g(r,'child'),at(26)).reached,false);assert.equal(progress(r,g(r,'child'),at(26)).percent,null);
  r=change(r,'goalRecord',{id:'child',event:'value2',quantity:4},at(26,16));assert.equal(progress(r,g(r,'child'),at(26,16)).reached,true);assert.equal(progress(r,g(r,'parent'),at(26)).reached,false);
+ r=change(r,'goalEdit',{id:'child',event:'zero',target:0},at(26,17));assert.equal(g(r,'child').target,0);
 });

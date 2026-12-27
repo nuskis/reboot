@@ -25,7 +25,7 @@ test('viernes 25 a sábado 26 a las 6: previsión sin 6h30 de deuda automática,
 });
 test('migración de 0.3.5: traslados automáticos intactos no son deuda, conservando explícitos y dependencias',()=>{
  const now=at(21),morning=at(6,0,26),date=day(now,1);let s=prepare(ctx(at(9)),now);
- const automatic=get(s,'english'),explicit=get(s,'catalan'),domestic=get(s,'bath:valladolid');
+ const automatic=get(s,'english'),explicit=get(s,'catalan'),domestic={id:s.nextId++,catalogKey:'bath:valladolid',name:'Limpiar el baño',seconds:1500,location:'valladolid',date:day(now),ready:now};s.tasks.push(domestic);
  s.tasks=s.tasks.filter(t=>!t.prepareFor).map(t=>({...t,closedShift:{day:day(now),date:t.date,ready:t.ready},date,ready:morning,dueSince:day(now),...(t.id===explicit.id?{explicitTomorrow:true}:{}),...(t.id===domestic.id?{partial:true,seconds:600}:{})}));
  s.closed={[day(now)]:true};
  const p=previewTomorrow(s,now);assert.ok(!p.carried.some(t=>t.id===automatic.id));assert.ok(p.carried.some(t=>t.id===explicit.id));assert.ok(p.carried.some(t=>t.id===domestic.id));
@@ -66,7 +66,7 @@ test('necesidad doméstica se mide por estancias, no por días de ausencia; reto
  assert.ok(schedule(s,now).every(r=>!r.task.location||r.task.location==='valladolid'));
 });
 test('una tarea doméstica aplazada expresamente supera el escalonamiento, sin cambiar datos de la otra casa',()=>{
- const now=at(9);let s=ctx(now);const t=get(s,'floor:valladolid');s=change(s,'tomorrow',{id:t.id},now);s=ctx(now,'mataro',false,false,s);
+ const now=at(9);let s=ctx(now);const t={id:s.nextId++,catalogKey:'floor:valladolid',name:'Limpiar los suelos',seconds:1500,location:'valladolid',date:day(now),ready:now};s.tasks.push(t);s=change(s,'tomorrow',{id:t.id},now);s=ctx(now,'mataro',false,false,s);
  s=ctx(at(9,0,26),'valladolid',false,false,s);const p=houseRows(s,at(9,0,26));assert.ok(p.some(r=>r.task.id===t.id));assert.ok(p.every(r=>r.task.location==='valladolid'));
 });
 test('las primeras necesidades no se sincronizan todas el mismo día y las pendientes no se convierten en hechos',()=>{

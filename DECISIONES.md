@@ -296,3 +296,9 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 - 0.7.1: pasar a mañana una fase de inicio del gimnasio o cancelar fuerza hoy cambia el contexto de entrenamiento y las comidas pendientes; conserva registros y preparaciones, permite volver a activar el entrenamiento con Editar día. Un aplazamiento dentro del mismo día no cambia el menú.
 
 - 0.7.2: conservar procedencia de cambios de menú y domicilio en una preparación; no inferir decisiones históricas ambiguas. Corrección de preparación solo si ninguna comida la ha consumido; correcciones de registros enlazados se aplican a ambas vistas. Los recuentos confirmados prevalecen sobre consumos anteriores. Las ediciones de compra posteriores no se sobrescriben al deshacer compras antiguas. No se amplía el alcance funcional.
+
+## Casa 0.8.0
+- Catálogo fijo revisado por estancia y domicilio, no editable en la app; Valladolid incluye fuegos y alfombra de cocina; Mataró colaborativo, sin mantenimiento profundo. Fuera no se propone casa.
+- Valoración opcional bien/regular/mal al configurar, desde Hoy o después de bloque doméstico; se conserva última fecha por estancia. Verde vencido sigue siendo candidato con prioridad menor; necesidades básicas protegidas; no deuda por ausencias.
+- Frecuencia de uso por visitas, mantenimiento por calendario; fase determinista al incorporar tareas, sin inventar historial. Prioridad doméstica adaptativa con presupuesto existente, preferencia matinal y agrupación por afinidad; conservar ocio y descanso. Registro individual, no cierre de grupo.
+- Hecho, Hecho en parte, Aplazar, No volver a proponer; sin No es necesario. Parcial conserva progreso y no reinicia frecuencia; no inventar minutos. Dependencias de orden, aspirado/fregado, textiles, colada y cortinas; conservar historial, exclusiones y aplazamientos previos.

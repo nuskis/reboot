@@ -1,7 +1,7 @@
-import {acceptGoalBatches} from './goals.js?v=0.7.2';
-import {KEY,initial,read,refresh} from './core.js?v=0.7.2';
-import {mergeConcurrent} from './sync-merge.js?v=0.7.2';
-import {definition} from './catalog.js?v=0.7.2';
+import {acceptGoalBatches} from './goals.js?v=0.8.0';
+import {KEY,initial,read,refresh} from './core.js?v=0.8.0';
+import {mergeConcurrent} from './sync-merge.js?v=0.8.0';
+import {definition} from './catalog.js?v=0.8.0';
 
 export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1', CONFIRMED='reboot:confirmed:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
@@ -14,10 +14,11 @@ export const valid=s=>s&&s.schema===1&&Number.isInteger(s.nextId)&&Array.isArray
 // is substantive and requires an explicit choice.
 export function generatedOnly(local,remote){
   if(!valid(local)||local.active||local.history.length||local.excluded.length)return false;
-  const allowed=new Set(['schema','nextId','tasks','active','excluded','history','contexts']);
+  const allowed=new Set(['schema','nextId','tasks','active','excluded','history','contexts','homeIntroduced']);
   if(Object.keys(local).some(key=>!allowed.has(key)))return false;
+  if(Object.entries(local.homeIntroduced??{}).some(([loc,date])=>remote.homeIntroduced?.[loc]!==date))return false;
   if(Object.entries(local.contexts??{}).some(([date,c])=>!equal(c,remote.contexts?.[date])))return false;
-  const taskFields=new Set(['name','seconds','workDay','id','date','ready','catalogKey','location','requires']);
+  const taskFields=new Set(['name','seconds','workDay','id','date','ready','catalogKey','location','requires','homePrerequisite']);
   return local.tasks.every(t=>definition(t.catalogKey)&&t.name===definition(t.catalogKey).name&&Object.keys(t).every(k=>taskFields.has(k)));
 }
 // Recognize a pure recalculation, not an actual action. Replaying only

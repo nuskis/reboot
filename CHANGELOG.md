@@ -1,4 +1,8 @@
 # Cambios
+## 0.8.0 — Catálogo y prioridades domésticas
+- Catálogo granular, valoración opcional de estancias, prioridades adaptativas, agrupación por afinidad y frecuencias por uso o calendario.
+- Avance parcial individual, dependencias, fase de incorporación y compatibilidad histórica; pruebas de regresión, sincronización y móvil.
+
 ## 0.7.2 — Estabilización de alimentación y compra
 - Preparaciones vinculadas a domicilio y horizonte, corrección bidireccional de registros, protección de referencias concurrentes.
 - Inventario cronológico, cesta reversible incluso fuera de orden, lotes con fechas conservadas y descongelación acumulada.

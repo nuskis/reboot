@@ -1,7 +1,8 @@
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.7.2';
-import {goalBoost,workWindows} from './goals.js?v=0.7.2';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.7.2';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.7.2';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.8.0';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.8.0';
+import {goalBoost,workWindows} from './goals.js?v=0.8.0';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.8.0';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.8.0';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -58,6 +59,7 @@ function houseNeedUncached(s,t,now){
   const d=definition(t.catalogKey),today=day(now);
   if(t.foodAction?.kind==='shop')return {due:true,score:40};
   if(d?.priority!=='maintenance')return {due:true,score:0};
+  if(d.homeKind){const need=domesticNeed(s,d,now);return {...need,due:need.due||intentional(t)||t.homePrerequisite||!!d.homeCurtains};}
   const last=s.history.findLast(h=>(h.catalogKey===t.catalogKey||d.supersedes&&h.catalogKey===d.supersedes)&&h.status==='done');
   const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!last||date>day(last.at))&&c.location===t.location).length;
   const interval=t.catalogKey.startsWith('laundry:')?2:d.interval;
@@ -186,6 +188,8 @@ function rating(s,t,at,now,projected=[]){
   let score=important(t)?45:25;
   if(t.prepareFor)score=t.prepKind==='essential'?85:38;
   if(def?.priority==='maintenance')score+=houseNeed(s,t,now).score+(intentional(t)?30:10);
+  if(t.catalogKey?.startsWith('laundry:'))score+=65;
+  if(def?.homeKind){score+=def.homeEssential?38:def.homeKind==='order'?22:def.homeKind==='hygiene'?18:0; if(since<720)score+=10;const prev=definition(projected.at(-1)?.task.catalogKey);if(prev?.homeGroup&&prev.homeGroup===def.homeGroup)score+=12;if(def.homeKind==='improvement')score-=15;}
   if(kind(t)==='goal'){
     const lastGoal=matchingHistory(s,t).findLast(h=>['done','partial'].includes(h.status));
     const days=lastGoal?Math.max(0,(stamp(now,0)-stamp(lastGoal.at,0))/86400000):7;
@@ -452,6 +456,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     if(d?.collaborationOnly&&!intentional(t)&&!(t.catalogKey?.startsWith('bed:')&&s.preferences?.personalRoutines?.[location]?.['am-bed']>0))return null;
     if(d?.supersedes&&!intentional(t)&&s.excluded.includes('catalog:'+d.supersedes))return null;
     if(d?.supersedes&&!intentional(t)&&remaining.some(x=>x.catalogKey===d.supersedes&&intentional(x)))return null;
+    if(!homePrerequisites(s,d,now,virtual)||d?.homeCurtains&&!curtainsReady(s,d))return null;
     if(d?.requiresRecent){
       const prior=virtual.get(d.requiresRecent)??latestDone(s,d.requiresRecent);
       if(prior==null||atDayDistance(prior,cursor)>d.recentDays)return null;

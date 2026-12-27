@@ -1,3 +1,5 @@
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.8.0';
+export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
   ['work','Trabajar',50,1,'work'], ['training','Entrenamiento de fuerza',90,1,'train'],
@@ -216,6 +218,21 @@ for(const k of ['body-care','face-care','piercing-care']){const d=CATALOG.find(x
 CATALOG.push({key:"goal-reminder",name:"Actualizar progreso",minutes:2,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,hours:[540,1200],onDemand:true});
 CATALOG.push({key:"work-walk",name:"Caminadora durante el trabajo",minutes:10,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,onDemand:true,hours:[480,1140],concurrent:true},{key:"work-ai",name:"Formación de IA durante el trabajo",minutes:20,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,onDemand:true,hours:[480,1140],concurrent:true});
 for(const [key,name] of [['podcast','Escuchar un pódcast'],['audiobook','Escuchar un audiolibro']])CATALOG.push({key,name,minutes:20,interval:1,priority:'personal',effort:0,divisible:true,nightAllowed:true,hours:[360,1440],onDemand:true,hobby:true});
+// Granular replacements retain catalogue identifiers and historical records.
+for(const d of domesticEntries()){
+ const existing=CATALOG.find(x=>x.key===d.key);
+ const parent=d.homeGroup==='vacuum'||d.homeGroup==='mop'?'floor':d.homeGroup==='dust'?'dust':d.room==='kitchen'?'kitchen':d.room==='bathroom'?'bath':d.homeKind==='order'||d.homeKind==='improvement'?'tidy':null;
+ const supersedes=existing?.supersedes??(parent?parent+':'+d.location:undefined);
+ if(existing)Object.assign(existing,d,{supersedes});else CATALOG.push({...d,...(supersedes?{supersedes}:{})});
+}
+for(const d of CATALOG){
+ const [k,loc]=d.key.split(':');
+ if(!HOMES.includes(loc))continue;
+ if(['tidy','kitchen','bath','floor','dust','vacuum','mop','lounge-tidy','bedroom-tidy','wardrobe-tidy','entrance-tidy','linen','clothes'].includes(k))d.superseded=true;
+ if(k==='dishes'||k==='trash')Object.assign(d,{room:'kitchen',homeKind:'hygiene',homeEssential:true,homeClock:'visits',homeGroup:'hygiene'});
+ if(k==='bed')Object.assign(d,{room:'bedroom',homeKind:'order',homeClock:'visits',homeGroup:'order'});
+ if(k==='plants')Object.assign(d,{room:'whole',homeKind:'maintenance',homeClock:'calendar'});
+}
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));
 export const definition=key=>definitions.get(key);
 // Lifecycle is separate from the scheduling priority: a useful habit is not a debt.

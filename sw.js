@@ -1,6 +1,6 @@
 // Cache only public app-shell assets, never private data or API responses.
-const CACHE='reboot-shell-0.7.2';
-const FILES=['./','./index.html','./style.css?v=0.7.2',...['app','catalog','core','food','food-ui','goal-maintenance','goals-ui','goals','navigation','planner','planning-cache','routines','sync-compare','sync-config','sync-merge','sync-ui','sync'].map(n=>'./'+n+'.js?v=0.7.2')];
+const CACHE='reboot-shell-0.8.0';
+const FILES=['./','./index.html','./style.css?v=0.8.0',...['app','catalog','core','food','food-ui','home-catalog','home-planning','goal-maintenance','goals-ui','goals','navigation','planner','planning-cache','routines','sync-compare','sync-config','sync-merge','sync-ui','sync'].map(n=>'./'+n+'.js?v=0.8.0')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('reboot-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

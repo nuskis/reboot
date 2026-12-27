@@ -25,12 +25,13 @@ test('viviendas: detalle por zonas sin duplicar generales; Mataró colaboración
  assert.ok(r.some(x=>definition(x.task.catalogKey)?.room));
  for(const loc of ['mataro','other']){
   const x=ctx(loc),rs=rows(x);
-  assert.ok(!rs.some(r=>definition(r.task.catalogKey)?.room||definition(r.task.catalogKey)?.collaborationOnly));
+  assert.ok(!rs.some(r=>definition(r.task.catalogKey)?.collaborationOnly));
+  if(loc==='mataro')assert.ok(rs.some(r=>definition(r.task.catalogKey)?.homeKind));
   if(loc==='other')assert.ok(!rs.some(r=>r.task.location));
  }
 });
 test('compatibilidad: historial de tarea general evita su desglose inmediato; aplazamiento antiguo y exclusión preservados',()=>{
- let s=ctx();const legacy=find(s,'floor:valladolid');s=change(s,'defer',{id:legacy.id,minutes:1},at(6));
+ let s=ctx();const legacy={id:s.nextId++,catalogKey:'floor:valladolid',name:'Limpiar los suelos',seconds:1500,location:'valladolid',date:day(at(6)),ready:at(6)};s.tasks.push(legacy);s=change(s,'defer',{id:legacy.id,minutes:1},at(6));
  assert.equal(find(s,'floor:valladolid').id,legacy.id);
  assert.ok(!rows(s,at(7)).some(r=>definition(r.task.catalogKey)?.supersedes===legacy.catalogKey));
  s=change(s,'record',{key:'floor:valladolid'},at(8));
@@ -39,7 +40,7 @@ test('compatibilidad: historial de tarea general evita su desglose inmediato; ap
  assert.ok(!find(s,'mop:valladolid'));assert.ok(!find(s,'vacuum:valladolid'));
 });
 test('fregar solo tras aspirar; colada conserva las fases reales y Mataró no arranca automáticamente',()=>{
- let s=ctx();for(const r of rows(s).filter(r=>r.task.catalogKey==='mop:valladolid'))assert.ok(row(s,'vacuum:valladolid').end<=r.start);
+ let s=ctx();for(const r of rows(s).filter(r=>definition(r.task.catalogKey)?.homeGroup==='mop'))for(const k of definition(r.task.catalogKey).homeBefore)assert.ok(row(s,k).end<=r.start);
  assert.ok(!find(s,'hang:valladolid'));s=change(s,'record',{key:'laundry:valladolid'},at(9));assert.ok(find(s,'hang:valladolid'));
  assert.ok(row(s,'hang:valladolid',at(9)).start>=at(10));
  assert.ok(!row(ctx('mataro'),'laundry:mataro'));

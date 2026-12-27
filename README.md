@@ -1,4 +1,4 @@
-# Reboot 0.7.2
+# Reboot 0.8.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -112,3 +112,6 @@ El almacenamiento conserva el esquema JSON 1 y el campo aditivo y atómico foodD
 Si se aplaza el gimnasio a mañana o se omite la fuerza, Hoy y el menú se recalculan sin modificar comidas registradas ni preparadas. Editar día permite volver a activarlo.
 
 En 0.7.2 los movimientos se aplican cronológicamente; una comida retrospectiva sin hora se considera al final de su día. Los recuentos confirmados prevalecen sobre incidencias anteriores. Las preparaciones conservan domicilio y lote; una corrección vinculada se refleja también en el historial de Hoy. Las decisiones manuales de menú prevalecen sobre la previsión. No se adivina la procedencia de decisiones antiguas ambiguas ni se cambia el esquema JSON 1.
+
+### Casa por estancias (0.8.0)
+Catálogo fijo en `home-catalog.js`, reglas deterministas en `home-planning.js`. Valladolid: ocho estancias; Mataró: cuatro, mantenimiento ligero colaborativo. Valorar opcionalmente desde Hoy o al configurar el día: bien, regular, mal; se conserva fecha y último valor por estancia y vivienda. El verde no oculta vencimientos. Inicio gradual por fecha de incorporación y frecuencia sin completar registros ficticios; uso por visitas y conservación por calendario. Las tareas genéricas anteriores conservan sus identificadores, registros y decisiones explícitas. El plan agrupa por afinidad de estancia o tipo cuando encajan; cada registro es independiente. Hecho, Hecho en parte, Aplazar (siguiente hueco o mañana), No volver a proponer. El cronómetro es opcional; parcial no reinicia frecuencia. Se conservan compromisos, sueño, comidas, desplazamientos y límites domésticos. La colada mantiene un único ciclo por domicilio; las cortinas necesitan retirada, lavado identificado, tendido y recogida. No se modifica la otra aplicación ni se consultan datos personales.

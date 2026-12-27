@@ -55,6 +55,10 @@ try {
  const context=a.locator('#fields select');
  await context.nth(0).selectOption('valladolid');await context.nth(1).selectOption('no');await context.nth(2).selectOption('no');
  await a.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await signed(a);
+ await a.locator('#home-rating').click();await dlg.locator('fieldset').filter({hasText:'Cocina'}).getByRole('button',{name:'Bien',exact:true}).click();await dlg.getByRole('button',{name:'Guardar valoración'}).click();await dlg.waitFor({state:'hidden'});await signed(a);await refresh(b);
+ await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.homeRatings?.valladolid?.kitchen?.value==='green');
+ const db=b.locator('#dialog');await b.locator('#home-rating').click();await db.locator('fieldset').filter({hasText:'Baño'}).getByRole('button',{name:'Mal',exact:true}).click();await db.getByRole('button',{name:'Guardar valoración'}).click();await db.waitFor({state:'hidden'});await signed(b);await refresh(a);
+ await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.homeRatings?.valladolid?.bathroom?.value==='red');
  const food=async p=>{await p.locator('#nav-space').click();await p.locator('#show-food').click()};
  const shop=async p=>{await p.locator('#nav-space').click();await p.locator('#show-shopping').click()};
  const pack={version:1,title:'Prueba sintética privada',products:[{id:'sample',name:'Producto sintético',unit:'g',category:'Prueba',storage:'despensa',reviewDays:5}],recipes:[{id:'sample-meal',name:'Plato sintético',slot:'lunch',types:['train','rest'],ingredients:[{options:['sample'],unit:'g',min:100,max:100}]}]};
@@ -73,7 +77,7 @@ try {
  await b.getByRole('button',{name:'Deshacer registro',exact:true}).click();await signed(b);await refresh(a);
  await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].events.some(e=>e.kind==='meal'&&e.void));
  await food(a);await a.getByRole('button',{name:'Registrar comida',exact:true}).waitFor();
- const sa=await state(a),sb=await state(b);assert.deepEqual(sa.foodData,sb.foodData);
+ const sa=await state(a),sb=await state(b);assert.deepEqual(sa.foodData,sb.foodData);assert.deepEqual(sa.homeRatings,sb.homeRatings);
  const remote=await api.login(f.email,f.password);assert.deepEqual((await api.get(remote)).state.foodData,sa.foodData);await api.logout(remote.access_token);
  assert.deepEqual(errors,[]);console.log('Dos navegadores: importación, compra, corrección remota, registro y reversión convergen con Supabase real.');
 }finally{await browser.close()}

@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.7.2**. Estabilización de alimentación, compra e integración; puerta de pruebas superada.
+**Candidata: 0.8.0**. Catálogo doméstico y valoraciones; pendiente de puerta de publicación. Producción previa: 0.7.2.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.

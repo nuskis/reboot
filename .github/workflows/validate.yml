@@ -24,7 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
       - uses: actions/checkout@v4
         with:
-          ref: 563ca5902985f753c7f72400dd589831522f8fd1
+          ref: b7bad387904d78112417c40bf68ea4da9d2bf9ac
           path: legacy
           persist-credentials: false
       - name: UI funcional Chromium
@@ -34,8 +34,9 @@ jobs:
           node tests/action-browser.mjs
           node tests/stabilization-browser.mjs
           node tests/food-browser.mjs
+          node tests/home-browser.mjs
   live:
-    if: github.ref == 'refs/heads/candidate/0.6.1' || github.ref == 'refs/heads/candidate/0.7.2'
+    if: github.ref == 'refs/heads/candidate/0.6.1' || github.ref == 'refs/heads/candidate/0.7.2' || github.ref == 'refs/heads/candidate/0.8.0'
     runs-on: ubuntu-24.04
     timeout-minutes: 17
     permissions:
@@ -60,7 +61,7 @@ jobs:
           REBOOT_TEST_ACCOUNT_FILE: ${{ runner.temp }}/reboot-fixture.json
         run: |
           python3 -m http.server 8765 &
-          if [ "$GITHUB_REF" = refs/heads/candidate/0.7.2 ]; then node tests/food-sync-browser.mjs; else node tests/sync-browser.mjs; fi
+          if [ "$GITHUB_REF" = refs/heads/candidate/0.7.2 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.8.0 ]; then node tests/food-sync-browser.mjs; else node tests/sync-browser.mjs; fi
       - name: Eliminar archivo local de credenciales
         if: always()
         run: rm -f "${{ runner.temp }}/reboot-fixture.json"

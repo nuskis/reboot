@@ -1,0 +1,20 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
+try{
+ const c=await browser.newContext({viewport:{width:360,height:800},isMobile:true,hasTouch:true,timezoneId:'Europe/Madrid'}),p=await c.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));await p.clock.install({time:new Date('2026-12-27T09:05:00+01:00')});await p.goto('http://127.0.0.1:8765/');
+ const dlg=p.locator('#dialog'),state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ await dlg.getByLabel('¿Dónde estás?').selectOption('valladolid');await dlg.getByLabel('¿Trabajas hoy?').selectOption('no');await dlg.getByLabel('¿Entrenas hoy?').selectOption('no');
+ await dlg.getByText('Valorar estado de casa (opcional)',{exact:true}).click();
+ await dlg.locator('fieldset').filter({hasText:'Cocina'}).getByRole('button',{name:'Bien',exact:true}).click();
+ await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');
+ await p.locator('#home-rating').click();await dlg.locator('fieldset').filter({hasText:'Baño'}).getByRole('button',{name:'Mal',exact:true}).click();await dlg.getByRole('button',{name:'Guardar valoración'}).click();await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).homeRatings.valladolid.bathroom.value,'red');
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await p.locator('#context-edit').click();await dlg.getByLabel('¿Dónde estás?').selectOption('mataro');await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);await p.locator('#close').click();
+ assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');
+ await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.8.0',{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);
+ assert.deepEqual(errors,[]);console.log('Chromium móvil: valoración opcional, domicilios aislados, recarga offline, sin desbordamiento ni errores JS.');
+}finally{await browser.close()}

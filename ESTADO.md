@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.6.3**. Producción previa 0.6.2; pendiente de puerta de pruebas y despliegue.
+**Versión: 0.6.3**. Código validado para publicación; despliegue por GitHub Pages desde main.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos es el único módulo nuevo; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -22,4 +22,4 @@
 
 - **Puerta 0.6.2 superada:** [52074040039](https://github.com/nuskis/reboot/actions/runs/52074040039), código 7117a1739a98f66b659bbaea4927ab48833c2f83. 183/183 Node, dos suites Chromium con controles reales y reversión con 0.6.1. Inicio voluntario, elección de pendiente y recálculo sin saltar compromisos ni dependencias. Sin cambios en el protocolo de sincronización ni acceso a datos personales; no se ejecutó la prueba Supabase real en este bloque.
 
-- 0.6.3 candidata: cambios del planificador aprobados, nueva cobertura focalizada; puerta en rama candidata. No se modifica el protocolo de sincronización, ni se consultan datos personales.
+- **Puerta 0.6.3 superada:** [52084699498](https://github.com/nuskis/reboot/actions/runs/52084699498), código 828712648e22b9c8ded169a3b5f84b78448dea83. 188/188 Node, dos suites Chromium con controles reales y reversión con 0.6.2. Incluye rutina facial con registro/aplazamiento, elegir actividad, protección de salida, combinación opcional y tiempo independiente. No se modifica el protocolo de sincronización; prueba Supabase real no repetida y no se consultan datos personales. Para revertir, finalizar primero combinaciones no laborales activas.

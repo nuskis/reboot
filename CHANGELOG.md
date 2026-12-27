@@ -3,7 +3,7 @@
 - Gimnasio prioritario de mañana compatible con compromisos y trabajo; higiene básica previa y ducha/arreglo posterior sin duplicidades.
 - Rutina facial agrupada, pasos ordenados y seguimiento individual; elección de actividades más accesible.
 - Prioridad adaptativa, variedad, aprendizaje de duración, huecos útiles y simultaneidad opcional con registros separados. Sin energía ni agrupación por habitación.
-- Candidata: publicación condicionada a la puerta de pruebas.
+- 188/188 Node, Chromium y reversión 0.6.2: [52084699498](https://github.com/nuskis/reboot/actions/runs/52084699498).
 
 ## 0.6.2 — planificación flexible
 - Adelantar la próxima actividad viable o elegir otra pendiente desde tiempo libre; selección explícita sin cambiar las demás.

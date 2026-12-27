@@ -1,4 +1,9 @@
 # Cambios
+## 0.9.0 — Rediseño móvil
+- Tema oscuro teal/coral, cabecera compacta, acciones directas, cronómetro circular, dos próximas y plan por franjas con pestañas.
+- Mi espacio agrupado con accesos a rutinas, casa, alimentación, compra/inventario, objetivos, historial y configuración. Estadísticas del estado real.
+- Sin cambios en planificación, persistencia, historial ni protocolo de sincronización; sin confirmaciones nuevas.
+
 ## 0.8.0 — Catálogo y prioridades domésticas
 - Catálogo granular, valoración opcional de estancias, prioridades adaptativas, agrupación por afinidad y frecuencias por uso o calendario.
 - Avance parcial individual, dependencias, fase de incorporación y compatibilidad histórica; pruebas de regresión, sincronización y móvil.

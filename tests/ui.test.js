@@ -32,12 +32,12 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     assert.equal(get('dialog').open,true);const [loc,work,train]=fields();loc.value='valladolid';work.value='no';train.value='no';submit();
     assert.equal(get('dialog').open,false);assert.match(get('context-summary').textContent,/Valladolid/);assert.match(get('now').textContent,/09:00/);
     assert.equal(get('activity-title').textContent,'Abrir persianas');
-    get('actions').children.find(e=>e.textContent==='Marcar como hecha').click();
+    get('actions').children.find(e=>e.textContent==='Hecho').click();
     assert.equal(data().history.filter(h=>h.routineKey&&h.status==='done').length,1);
     assert.ok(data().history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
     assert.ok(data().tasks.some(t=>t.catalogKey==='morning-wash'));
     assert.match(get('activity-title').textContent,/ventilar/i);
-    get('actions').children.find(e=>e.textContent==='Marcar como hecha').click();
+    get('actions').children.find(e=>e.textContent==='Hecho').click();
     assert.equal(get('activity-title').textContent,'Ir al baño');
     get('actions').children.find(e=>e.textContent==='Empezar').click();assert.equal(data().active.routineStep,'am-bathroom');
     current+=120000;get('actions').children.find(e=>e.textContent==='Terminar').click();
@@ -64,9 +64,9 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     assert.equal(get('dialog').open,false);assert.equal(get('meal-conflict').hidden,true);
     current=new originalDate(2026,11,25,21,30).getTime();
     get('record').click();fields()[0].value='dinner';submit();
-    assert.ok(get('actions').children.some(e=>e.textContent==='Marcar como hecha'));
+    assert.ok(get('actions').children.some(e=>e.textContent==='Hecho'));
     const nightCount=data().history.filter(h=>h.routineKey?.startsWith('pm-')&&h.status==='done').length;
-    get('actions').children.find(e=>e.textContent==='Marcar como hecha').click();
+    get('actions').children.find(e=>e.textContent==='Hecho').click();
     assert.equal(data().history.filter(h=>h.routineKey?.startsWith('pm-')&&h.status==='done').length,nightCount+1);
     get('record').click();fields()[0].value='nightcare';submit();
     assert.equal(get('status').textContent,'MODO NOCHE');

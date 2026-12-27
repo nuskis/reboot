@@ -56,10 +56,10 @@ try {
  const context=a.locator('#fields select');
  await context.nth(0).selectOption('valladolid');await context.nth(1).selectOption('no');await context.nth(2).selectOption('no');
  await a.getByRole('button',{name:'Guardar día'}).click();await signed(a);
- await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
+ await a.getByRole('button',{name:'Hecho',exact:true}).click();await signed(a);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
  await b.waitForFunction(()=>/ventilar/i.test(document.querySelector('#activity-title').textContent));
- await a.getByRole('button',{name:'Marcar como hecha',exact:true}).click();await signed(a);
+ await a.getByRole('button',{name:'Hecho',exact:true}).click();await signed(a);
  await a.getByRole('button',{name:'Empezar',exact:true}).click();await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.active?.routineStep==='am-bathroom');
  assert.equal((await state(a)).active.executionId,(await state(b)).active.executionId);

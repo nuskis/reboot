@@ -1,4 +1,4 @@
-# Reboot 0.8.0
+# Reboot 0.9.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -115,3 +115,6 @@ En 0.7.2 los movimientos se aplican cronológicamente; una comida retrospectiva 
 
 ### Casa por estancias (0.8.0)
 Catálogo fijo en `home-catalog.js`, reglas deterministas en `home-planning.js`. Valladolid: ocho estancias; Mataró: cuatro, mantenimiento ligero colaborativo. Valorar opcionalmente desde Hoy o al configurar el día: bien, regular, mal; se conserva fecha y último valor por estancia y vivienda. El verde no oculta vencimientos. Inicio gradual por fecha de incorporación y frecuencia sin completar registros ficticios; uso por visitas y conservación por calendario. Las tareas genéricas anteriores conservan sus identificadores, registros y decisiones explícitas. El plan agrupa por afinidad de estancia o tipo cuando encajan; cada registro es independiente. Hecho, Hecho en parte, Aplazar (siguiente hueco o mañana), No volver a proponer. El cronómetro es opcional; parcial no reinicia frecuencia. Se conservan compromisos, sueño, comidas, desplazamientos y límites domésticos. La colada mantiene un único ciclo por domicilio; las cortinas necesitan retirada, lavado identificado, tendido y recogida. No se modifica la otra aplicación ni se consultan datos personales.
+
+### Interfaz 0.9.0
+Tema exclusivamente oscuro teal/coral, controles accesibles y compactos. Hoy incluye dos próximas actividades y cronómetro circular sin finalización automática. Ver todo abre Plan (franjas desplegables y compromisos), Pendientes (reales sin hueco estimado) y Realizado (registros de hoy). Mi espacio reúne los módulos existentes; Casa y Rutinas abren los mismos diálogos del motor; Compra incluye Inventario. Los datos se mantienen en el esquema 1 y las estadísticas son derivadas localmente.

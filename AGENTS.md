@@ -4,7 +4,7 @@
 - Minimizar créditos: consultar solo archivos necesarios, agrupar cambios, no repetir análisis ni pruebas, evitar dependencias y servicios de pago. Preferir reglas deterministas. Avisar antes de tareas especialmente costosas.
 - Aprovechar al máximo cada publicación: agrupar las correcciones y mejoras aprobadas que sean compatibles, compartir diagnóstico y pruebas de regresión, y publicar una sola versión por lote cuando sea viable. No acumular cambios urgentes ni mezclar bloques incompatibles; no ampliar el alcance sin aprobación.
 - Antes de programar un bloque, auditar su funcionamiento completo, dependencias, casos límite y regresiones; definir criterios de aceptación. Para funciones críticas con servicios externos (autenticación, sincronización, recuperación), comprobar el flujo funcional de extremo a extremo con sesiones independientes y datos sintéticos autorizados contra el servicio real, además de pruebas automatizadas. No confundir simulación, despliegue o lectura del código con prueba real; no publicar si faltan criterios imprescindibles y documentar las limitaciones.
-- Diseño móvil, intuitivo, minimalista, azul; no saturar la pantalla.
+- Diseño móvil, intuitivo, minimalista, teal/coral oscuro; no saturar la pantalla.
 - Proteger datos y preservar versiones, no publicar información personal ni credenciales. Mantener almacenamiento independiente.
 - Ejecutar pruebas relevantes y publicar cambios aprobados cuando sea posible; verificar publicación antes de afirmarla.
 - Mantener DECISIONES.md, ESTADO.md, CHANGELOG.md y README.md concisos. Comunicar versión, cambios, pruebas, limitaciones y siguiente paso.
@@ -56,3 +56,5 @@
 - 0.6.4: estabilización exclusiva; indexar historial y reutilizar cálculos dentro de una previsión pura, sin cachés persistentes. Todos los inicios respetan compromiso y salida real; las preferencias de sueño orientan y avisan sin imponer la hora recomendada. Los pasos aplazados no retienen los demás. No alterar mediciones reales ni sincronización.
 
 - 0.7.0: alimentación y compra sin datos privados en GitHub. Recetario importado explícitamente en la cuenta/dispositivo; código y pruebas solo sintéticos. Inventario por domicilio, movimientos reversibles, distinguir desconocido de agotado y cocinar de comer. No inferir seguridad alimentaria ni imponer restricciones a la ingesta. Los cambios concurrentes del bloque de alimentación se tratan como una unidad para no mezclar movimientos incompatibles. Cache offline solo de archivos públicos, nunca API o datos privados.
+
+- 0.9.0: pantallas y controles de presentación, no cambiar reglas de planificación, datos ni confirmaciones existentes. Teal/coral, solo oscuro, acceso a módulos reales, contraste y navegación móvil/teclado.

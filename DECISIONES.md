@@ -302,3 +302,20 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 - Valoración opcional bien/regular/mal al configurar, desde Hoy o después de bloque doméstico; se conserva última fecha por estancia. Verde vencido sigue siendo candidato con prioridad menor; necesidades básicas protegidas; no deuda por ausencias.
 - Frecuencia de uso por visitas, mantenimiento por calendario; fase determinista al incorporar tareas, sin inventar historial. Prioridad doméstica adaptativa con presupuesto existente, preferencia matinal y agrupación por afinidad; conservar ocio y descanso. Registro individual, no cierre de grupo.
 - Hecho, Hecho en parte, Aplazar, No volver a proponer; sin No es necesario. Parcial conserva progreso y no reinicia frecuencia; no inventar minutos. Dependencias de orden, aspirado/fregado, textiles, colada y cortinas; conservar historial, exclusiones y aplazamientos previos.
+
+## 0.9.0 — Rediseño aprobado (1–13)
+1. Interfaz móvil compacta con información secundaria a demanda.
+2. Cabecera con reloj junto a marca, fecha y ubicación abreviadas, controles accesibles de trabajo, entreno, casa y contexto; + y menú conservados.
+3. Acciones Empezar, Hecho y Aplazar cuando proceda; Elegir otra actividad visible y resto en menú. No se crean acciones incompatibles con el tipo.
+4. Cronómetro circular con tiempo digital, finalización explícita y acciones de avance/cancelación visibles si aplican; tiempo adicional y simultaneidad independientes.
+5. Dos siguientes con icono, hora y duración; acceso Ver todo.
+6. Plan por mañana, tarde y noche, desplegable; horas fijas distinguidas de estimaciones.
+7. Plan/Pendientes/Realizado: pendientes reales sin duplicar plan, realizados reales de hoy, gestión de compromisos y acceso al historial íntegro.
+8. Hoy/Mi espacio como únicas entradas principales.
+9. Mi espacio agrupa módulos reales, reutilizando diálogos existentes de casa y rutinas y la compra con inventario.
+10. Estadísticas de registros reales y estado disponible; sin cálculos inventados.
+11. Iconos de categoría con texto y colores complementarios.
+12. Paleta #101820, #20323C, #00B5B5, #72E4DB y #FF766B; texto oscuro en acción teal para contraste.
+13. Solo modo oscuro.
+- 14–15 descartadas: conservar las confirmaciones y acciones existentes; no añadir confirmación al completar.
+- Motor, esquema JSON 1, historial, catálogo y sincronización sin cambios funcionales.

@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {initial,change,schedule,day} from '../core.js';
+const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}:{});
+const url='http://127.0.0.1:8765/',now=new Date('2026-12-27T09:05:00+01:00').getTime(),errors=[];
+const ctx=()=>change(initial(),'context',{location:'valladolid',work:false,train:false},now);
+const luminance=rgb=>rgb.map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+const ratio=(a,b)=>{const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+async function open(s,width){
+ const c=await browser.newContext({viewport:{width,height:740},isMobile:true,hasTouch:true,timezoneId:'Europe/Madrid',serviceWorkers:'block'});
+ await c.route('**/*',r=>r.request().url().startsWith(url)?r.continue():r.abort());
+ await c.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),s);
+ const p=await c.newPage();p.on('pageerror',e=>errors.push(e.message));await p.clock.install({time:new Date(now)});await p.goto(url);
+ await p.waitForFunction(()=>document.querySelector('#context-summary').textContent.includes('Valladolid'));return {p,c};
+}
+try{
+ let s=ctx();s=change(s,'plan',{name:'Compromiso sintético',start:now+2*3600000,end:now+3*3600000},now);
+ s=change(s,'record',{key:'shower'},now);
+ // Unscheduled pending obligation tomorrow; not a forecast activity.
+ s.tasks.push({id:s.nextId++,name:'Pendiente sin hueco',seconds:1200,date:day(now,1),ready:now,explicitTomorrow:true});
+ for(const width of [320,390,768]){
+  const {p,c}=await open(s,width),state=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+  const before=await state();
+  assert.equal(await p.locator('#context-edit').getAttribute('aria-label'),'Editar día');
+  assert.match(await p.locator('#context-train').getAttribute('aria-label'),/no/);
+  const primary=p.locator('#actions').getByRole('button',{name:'Empezar',exact:true});assert(await primary.isVisible());
+  const colors=await primary.evaluate(e=>{const s=getComputedStyle(e),rgb=v=>v.match(/\d+/g).slice(0,3).map(Number);return [rgb(s.color),rgb(s.backgroundColor)]});
+  assert(ratio(...colors)>=4.5,'Contraste de botón primario');
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desbordamiento Hoy '+width);
+  assert((await p.locator('#context-edit').boundingBox()).width>=44);
+  await p.locator('#show-plan').click();assert(await p.locator('#tab-plan').isVisible());
+  assert.match(await p.locator('#full-plan').innerText(),/Compromiso sintético/);
+  assert.match(await p.locator('#full-plan .fixed-row').first().innerText(),/Fijo/);
+  await p.locator('#tab-plan').focus();await p.keyboard.press('ArrowRight');
+  assert.equal(await p.locator('#tab-pending').getAttribute('aria-selected'),'true');
+  assert.match(await p.locator('#pending').innerText(),/Pendiente sin hueco/);
+  assert.doesNotMatch(await p.locator('#pending').innerText(),/Compromiso sintético/);
+  await p.keyboard.press('ArrowRight');assert.match(await p.locator('#done-today').innerText(),/Ducharse/);
+  assert.doesNotMatch(await p.locator('#done-today').innerText(),/Compromiso sintético/);
+  await p.locator('#nav-space').click();assert(await p.locator('#show-routines').isVisible());
+  assert.match(await p.locator('#stat-history').innerText(),/registros hoy/);
+  await p.locator('#show-routines').click();await p.getByRole('button',{name:'Rutina de mañana',exact:true}).click();
+  assert.equal(await p.locator('#dialog-title').innerText(),'Rutina de mañana');await p.locator('#close').click();
+  await p.locator('#nav-today').click();assert.deepEqual(await state(),before);
+  await primary.click();await p.locator('#timer-ring').waitFor({state:'visible'});
+  const initialRing=await p.locator('#timer-ring').evaluate(e=>e.style.getPropertyValue('--remaining'));
+  await p.clock.fastForward(5000);
+  assert(Number(await p.locator('#timer-ring').evaluate(e=>e.style.getPropertyValue('--remaining')))<Number(initialRing));
+  await p.clock.fastForward(3600000);
+  assert(await p.locator('#clock').evaluate(e=>e.classList.contains('overtime')));
+  assert((await state()).active,'El cronómetro no termina solo');
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desbordamiento cronómetro '+width);
+  await c.close();
+ }
+ assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
+}finally{await browser.close()}

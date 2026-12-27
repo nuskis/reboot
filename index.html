@@ -1,48 +1,61 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101a2b"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.8.0"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101820"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.9.0"></head>
 <body>
 <main>
-<header><a class="brand" href="./" aria-label="Reboot, inicio"><span class="power" aria-hidden="true">⏻</span> reboot<span class="accent">_</span></a><div id="today-tools" class="header-tools"><button id="add-menu-toggle" class="icon" aria-label="Añadir" aria-expanded="false" aria-controls="add-menu">+</button><button id="today-menu-toggle" class="icon" aria-label="Menú de Hoy" aria-expanded="false" aria-controls="today-menu">•••</button></div></header>
+<header><a class="brand" href="./" aria-label="Reboot, inicio"><span class="power" aria-hidden="true">⏻</span> reboot<span class="accent">_</span></a><time id="now" class="local-time"></time><div id="today-tools" class="header-tools"><button id="add-menu-toggle" class="icon" aria-label="Añadir" aria-expanded="false" aria-controls="add-menu">+</button><button id="today-menu-toggle" class="icon" aria-label="Menú de Hoy" aria-expanded="false" aria-controls="today-menu">•••</button></div></header>
 <div id="add-menu" class="header-menu" hidden><button id="add" class="outline">Compromiso</button><button id="add-task" class="outline">Tarea pendiente</button><button id="record" class="outline">Actividad realizada</button><button id="add-trip" class="outline">Desplazamiento</button></div>
 <div id="today-menu" class="header-menu" hidden><button id="prepare-tomorrow" class="outline">Preparar mañana</button><button id="end-day" class="outline">Cerrar día</button></div>
 <button id="cloud-alert" class="warning sync-alert" hidden>Revisar sincronización</button>
 <p id="warnings" role="status" class="notice"></p><p id="notice" role="status" class="notice"></p>
 <section id="view-today" aria-label="Hoy">
-<div class="date-line"><p id="date" class="date"></p><time id="now" class="local-time"></time></div>
-<section class="day-context" aria-label="Contexto diario"><span id="context-summary"></span><button id="home-rating" class="outline small" hidden>Estado de casa</button><button id="context-edit" class="outline small">Configurar día</button></section>
+<div class="day-context" aria-label="Contexto diario">
+<div class="context-text"><p id="date" class="date"></p><span id="context-location"></span><span id="context-summary" class="sr-only"></span></div>
+<div class="context-controls"><button id="context-work" class="outline icon" aria-label="Trabajo: sin configurar" title="Trabajo"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M3 12h18M10 12v2h4v-2"/></svg></button><button id="context-train" class="outline icon" aria-label="Entreno: sin configurar" title="Entreno"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h3m14 0h3M8 12h8"/><rect x="5" y="6" width="3" height="12" rx="1"/><rect x="16" y="6" width="3" height="12" rx="1"/></svg></button><button id="home-rating" class="outline icon" aria-label="Estado de casa" title="Estado de casa" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7M5 9v12h14V9M10 21v-7h4v7"/></svg></button><button id="context-edit" class="outline icon" aria-label="Configurar día" title="Configurar día"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m14 5 5 5M4 20l5-1L21 7l-4-4L5 15z"/></svg></button></div></div>
 <section id="meal-conflict" class="warning" hidden><p id="meal-conflict-text"></p><button id="meal-choice" class="outline small">Decidir</button></section>
 <section class="hero" aria-labelledby="activity-title">
 <div class="topline"><span id="status" class="eyebrow">AHORA</span><button id="more" class="icon" aria-label="Más acciones" aria-expanded="false">•••</button></div>
-<h1 id="activity-title">Tu día empieza aquí</h1>
+<h1 id="activity-title" tabindex="-1">Tu día empieza aquí</h1>
 <p id="duration" class="muted"></p>
 <p id="home-block" class="muted" hidden></p><p id="facial-current" class="muted" hidden></p>
-<div id="timer" hidden><div id="clock" role="timer">00:00</div><div id="timer-label" class="muted"></div></div>
+<div id="timer" hidden><div class="timer-ring" id="timer-ring"><div class="timer-face"><div id="clock" role="timer">00:00</div><div id="timer-label" class="muted"></div></div></div></div>
 <div id="actions" class="actions"></div>
 <div id="facial-steps" hidden></div><div id="food-hero" hidden></div>
 <div id="menu" class="menu" hidden></div>
 </section>
 <section class="upcoming" aria-labelledby="upcoming-title"><h2 id="upcoming-title">Después</h2><ul id="next"></ul></section>
-<button id="show-plan" class="outline wide-link">Ver planificación completa <span aria-hidden="true">›</span></button>
+<button id="show-plan" class="outline wide-link">Ver todo <span aria-hidden="true">›</span></button>
 <button id="night-prompt" class="outline wide-link" hidden>Preparar mañana</button>
 </section>
 <section id="view-plan" hidden aria-label="Planificación">
 <div class="subheading"><button id="plan-back" class="outline small">‹ Hoy</button><h2>Planificación de hoy</h2></div>
+<div class="plan-tabs" role="tablist" aria-label="Vista de planificación">
+<button id="tab-plan" role="tab" aria-selected="true" aria-controls="panel-plan">Plan</button>
+<button id="tab-pending" role="tab" aria-selected="false" aria-controls="panel-pending" tabindex="-1">Pendientes</button>
+<button id="tab-done" role="tab" aria-selected="false" aria-controls="panel-done" tabindex="-1">Realizado</button>
+</div>
+<div id="panel-plan" role="tabpanel" aria-labelledby="tab-plan">
 <ul id="full-plan" class="timeline"></ul>
-<div class="day-sections">
-<details id="commitments-section"><summary>Compromisos</summary><div id="commitments"></div></details>
-<details id="pending-section"><summary>Pendientes reales</summary><div id="pending"></div></details>
-<details id="proposals-section"><summary>Posibles actividades</summary><div id="proposals"></div></details>
-</div></section>
+<div class="day-sections"><details id="commitments-section"><summary>Gestionar compromisos</summary><div id="commitments"></div></details></div>
+</div>
+<div id="panel-pending" role="tabpanel" aria-labelledby="tab-pending" hidden><div id="pending"></div></div>
+<div id="panel-done" role="tabpanel" aria-labelledby="tab-done" hidden><div id="done-today"></div><button id="plan-history" class="outline wide-link">Ver historial completo</button></div>
+</section>
 <section id="view-space" hidden aria-label="Mi espacio"><h1>Mi espacio</h1>
-<div class="space-grid">
-<button id="show-food" class="space-tile outline"><span aria-hidden="true">🍽</span>Alimentación</button>
-<button id="show-shopping" class="space-tile outline"><span aria-hidden="true">🛒</span>Compra</button>
-<button id="show-goals" class="space-tile outline"><span aria-hidden="true">◎</span>Objetivos</button>
-<button id="show-history" class="space-tile outline"><span aria-hidden="true">◷</span>Historial</button>
+<section class="space-area"><h2>Día a día</h2><div class="space-grid">
+<button id="show-home" class="space-tile outline"><span aria-hidden="true">⌂</span>Casa<small id="stat-home"></small></button>
+<button id="show-routines" class="space-tile outline"><span aria-hidden="true">☀</span>Rutinas<small id="stat-routines"></small></button>
+<button id="show-food" class="space-tile outline"><span aria-hidden="true">♧</span>Alimentación<small id="stat-food"></small></button>
+<button id="show-shopping" class="space-tile outline"><span aria-hidden="true">▤</span>Compra e inventario<small id="stat-shopping"></small></button>
+</div></section>
+<section class="space-area"><h2>Seguimiento</h2><div class="space-grid">
+<button id="show-goals" class="space-tile outline"><span aria-hidden="true">◎</span>Objetivos<small id="stat-goals"></small></button>
+<button id="show-history" class="space-tile outline"><span aria-hidden="true">◷</span>Historial<small id="stat-history"></small></button>
+</div></section>
+<section class="space-area"><h2>Configuración</h2><div class="space-grid">
 <button id="settings" class="space-tile outline"><span aria-hidden="true">⚙</span>Ajustes</button>
 <button id="show-account" class="space-tile outline"><span aria-hidden="true">↔</span>Cuenta y sincronización</button>
-</div></section>
+</div></section></section>
 <section id="view-goals" hidden aria-label="Objetivos"><div class="subheading"><button id="goals-back" class="outline small">‹ Mi espacio</button><h2>Objetivos</h2></div>
 <div id="goals-overview"></div><div id="goals-filters" class="goal-filters" hidden><label>Área<select id="goal-area"></select></label><label>Periodo<select id="goal-period"></select></label><label>Estado<select id="goal-status"></select></label></div><div id="goal-list"></div><div id="goal-detail" hidden></div></section>
 <section id="view-food" hidden aria-label="Alimentación"><div class="subheading"><button id="food-back" class="outline small">‹ Mi espacio</button><h2>Alimentación</h2></div><div id="food-content"></div></section>
@@ -57,9 +70,9 @@
 <div id="cloud-conflict" class="warning" hidden><p id="cloud-conflict-text"></p><details id="cloud-differences"><summary>Comparar versiones</summary><div id="cloud-difference-list"></div></details><div class="quick-actions"><button id="cloud-use-remote" class="outline small">Usar versión compartida</button><button id="cloud-use-local" class="outline small">Usar versión de este dispositivo</button></div><p class="muted">Antes de elegir se guardará una copia de ambas versiones. Los cambios compatibles se combinan; estas versiones requieren una decisión expresa.</p></div>
 <button id="cloud-backup" class="outline small">Descargar copia de seguridad</button>
 <p id="cloud-message" class="notice" role="status"></p></details></section>
-<footer>Reboot 0.8.0</footer>
+<footer>Reboot 0.9.0</footer>
 <nav class="bottom-nav" aria-label="Navegación principal"><button id="nav-today" aria-current="page"><span aria-hidden="true">⌂</span>Hoy</button><button id="nav-space"><span aria-hidden="true">▦</span>Mi espacio</button></nav>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="dialog-title"></h2><div id="fields"></div><p id="dialog-error" role="alert" class="notice"></p><div id="dialog-actions"></div><button type="button" class="outline" id="close">Volver</button></form></dialog>
-<script type="module" src="./app.js?v=0.8.0"></script>
+<script type="module" src="./app.js?v=0.9.0"></script>
 </body></html>

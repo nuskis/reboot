@@ -29,7 +29,7 @@ try {
  assert.equal(await p.locator('#next li').count(),2);assert.equal(await p.locator('#cloud-alert').isVisible(),false);
  const beforeNav=await state();
  await p.locator('#nav-space').click();assert.equal(await p.locator('#view-today').isVisible(),false);
- assert.equal(await p.locator('.space-tile').count(),6);assert(await p.locator('#show-food').isVisible());assert(await p.locator('#show-shopping').isVisible());assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
+ assert.equal(await p.locator('.space-tile').count(),8);assert(await p.locator('#show-food').isVisible());assert(await p.locator('#show-shopping').isVisible());assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
  await today();assert.deepEqual(await state(),beforeNav);
  await plus('add-task');await field('Actividad').fill('Pendiente sintético');await field('Duración en minutos').fill('15');await click('Guardar tarea',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Pendiente sintético'));
@@ -37,8 +37,8 @@ try {
  // Use a separate fixture for manual pending: remove it by existing exclusion path in state only for this synthetic test so the morning sequence stays unchanged.
  await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));s.tasks=s.tasks.filter(t=>t.name!=='Pendiente sintético');localStorage.setItem('reboot:state:v1',JSON.stringify(s))});await p.reload();
 
- await title('Abrir persianas');await click('Marcar como hecha',p.locator('#actions'));
- await title('Abrir ventanas para ventilar');await click('Marcar como hecha',p.locator('#actions'));
+ await title('Abrir persianas');await click('Hecho',p.locator('#actions'));
+ await title('Abrir ventanas para ventilar');await click('Hecho',p.locator('#actions'));
  await title('Ir al baño');await click('Empezar',p.locator('#actions'));
  await p.locator('#timer').waitFor({state:'visible'});await p.clock.fastForward(120000);
  await click('Terminar',p.locator('#actions'));await title('Beber un vaso de agua');
@@ -51,11 +51,11 @@ try {
  await click('Guardar frecuencia',dlg);await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.personalRoutines?.valladolid?.['am-serum']===3);await p.locator('#close').click();
  await plus('add');await field('Nombre').fill('Cita sintética');await field('Inicio').fill('11:00');await field('Fin').fill('11:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Cita sintética'&&t.fixedStart));
- await p.locator('#show-plan').click();for(const id of ['commitments','pending','proposals'])assert.equal(await p.locator('#'+id+'-section').getAttribute('open'),null);
+ await p.locator('#show-plan').click();assert.equal(await p.locator('#commitments-section').getAttribute('open'),null);
  await p.locator('#commitments-section summary').click();assert.match(await p.locator('#commitments').innerText(),/Cita sintética/);
- await p.locator('#proposals-section summary').click();assert.equal(await p.locator('#view-history').isVisible(),false);
- assert.match(await p.locator('#proposals').innerText(),/Propuesta/);assert.doesNotMatch(await p.locator('#proposals').innerText(),/Cita sintética/);
- await p.locator('#commitments-section summary').click();await p.locator('#proposals-section summary').click();
+ await p.locator('#tab-pending').click();assert(await p.locator('#pending').isVisible());assert.doesNotMatch(await p.locator('#pending').innerText(),/Cita sintética/);
+ await p.locator('#tab-done').click();assert(await p.locator('#done-today').isVisible());assert.match(await p.locator('#done-today').innerText(),/Abrir persianas/);
+ await p.locator('#tab-plan').click();assert(await p.locator('#full-plan').isVisible());
  await settings();assert.equal(await field('Energía hoy').count(),0);await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
  assert.equal((await state()).preferences.wake.default,420);
  // Correct an accidental shower completion through the real history control.
@@ -84,10 +84,10 @@ try {
  const goalSeed=acceptGoalBatches(await state(),[{batch_id:'rollback',payload:[{id:'rollback',name:'Objetivo de reversión sintético',metric:'sum',period:'year',start:'2026-12-01',target:5}]}]);
  await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),goalSeed);
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.7.2',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.8.0',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.getByLabel('Hora habitual de levantarme (opcional)',{exact:true}).fill('07:15');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.8.0',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.9.0',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.wake.default,435);
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);
@@ -117,7 +117,7 @@ try {
  for(const tab of [x,y]){tab.on('pageerror',e=>errors.push(e.message));await tab.clock.install({time:new Date(date+'T08:21:00+01:00')});}
  await x.goto(url);await x.locator('#fields select').nth(0).selectOption('valladolid');await x.locator('#fields select').nth(1).selectOption('no');await x.locator('#fields select').nth(2).selectOption('no');await x.getByRole('button',{name:'Guardar día'}).click();await x.locator('#dialog').waitFor({state:'hidden'});
  await y.goto(url);for(const tab of [x,y])await tab.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Abrir persianas');
- await Promise.all([x,y].map(tab=>tab.locator('#actions').getByRole('button',{name:'Marcar como hecha',exact:true}).click()));
+ await Promise.all([x,y].map(tab=>tab.locator('#actions').getByRole('button',{name:'Hecho',exact:true}).click()));
  await x.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.routineKey==='am-blinds'&&h.status==='done'));
  const result=await x.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));assert.equal(result.history.filter(h=>h.routineKey==='am-blinds'&&h.status==='done').length,1);
  await shared.close();

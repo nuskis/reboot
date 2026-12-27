@@ -22,7 +22,7 @@ try {
  await title('Modificar');await more('Editar');await dlg.getByLabel('Actividad',{exact:true}).fill('Modificada');await dlg.getByLabel('Duración en minutos',{exact:true}).fill('25');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});await title('Modificada');
  assert.equal((await state()).tasks.find(x=>x.name==='Modificada').seconds,1500);
  await click('Empezar',actions);await p.locator('#timer').waitFor({state:'visible'});await p.clock.fastForward(120000);
- await more('Guardar avance parcial');await p.locator('#timer').waitFor({state:'hidden'});
+ await click('Guardar avance parcial',actions);await p.locator('#timer').waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.name==='Modificada'&&h.status==='partial'&&h.seconds>=120));
  await title('Aplazar');await click('Aplazar',actions);await title('Mañana');
  assert((await state()).tasks.some(t=>t.name==='Aplazar'&&t.deferred));
@@ -30,7 +30,7 @@ try {
  assert((await state()).tasks.some(t=>t.name==='Mañana'&&t.date==='2026-12-27'));
  await more('No volver a proponer');await click('Confirmar exclusión',dlg);await dlg.waitFor({state:'hidden'});await title('Final');
  assert(!(await state()).tasks.some(t=>t.name==='Excluir'));
- await click('Empezar',actions);await p.locator('#timer').waitFor({state:'visible'});await more('Cancelar');await click('Cancelar por hoy',dlg);await dlg.waitFor({state:'hidden'});
+ await click('Empezar',actions);await p.locator('#timer').waitFor({state:'visible'});await click('Cancelar',actions);await click('Cancelar por hoy',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.name==='Final'&&h.status==='cancelled'));
  // Real fixed-plan editing and removal from the pending list.
  await p.locator('#add-menu-toggle').click();await p.locator('#add').click();await dlg.getByLabel('Nombre',{exact:true}).fill('Compromiso sintético');await dlg.getByLabel('Inicio',{exact:true}).fill('17:00');await dlg.getByLabel('Fin',{exact:true}).fill('17:30');await click('Guardar plan',dlg);await dlg.waitFor({state:'hidden'});

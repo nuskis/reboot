@@ -6,6 +6,7 @@ const c=await browser.newContext({viewport:{width:320,height:740},isMobile:true,
 const p=await c.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
 const pack={version:1,title:'Prueba sintética privada',products:[{id:'sample',name:'Producto sintético',unit:'g',category:'Prueba',storage:'despensa',reviewDays:5}],recipes:[{id:'sample-meal',name:'Plato sintético',slot:'lunch',types:['train','rest'],ingredients:[{options:['sample'],unit:'g',min:100,max:100}]}]};
 try{
+ await p.clock.install({time:new Date('2026-12-27T09:05:00+01:00')});
  await p.goto(url);const dlg=p.locator('#dialog');await dlg.waitFor({state:'visible'});
  await dlg.getByLabel('¿Dónde estás hoy?',{exact:false}).count().then(async n=>{if(n)await dlg.getByLabel('¿Dónde estás hoy?',{exact:false}).selectOption('valladolid');else await dlg.locator('select').nth(0).selectOption('valladolid')});
  await dlg.locator('select').nth(1).selectOption('no');await dlg.locator('select').nth(2).selectOption('no');
@@ -21,6 +22,7 @@ try{
  await p.locator('#nav-space').click();await p.locator('#show-food').click();await p.getByText('Comida · Descanso',{exact:true}).waitFor();
  await p.getByText('Opciones y correcciones',{exact:true}).click();
  await p.getByRole('button',{name:'Ya preparado',exact:true}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].events.some(e=>e.kind==='cook'&&!e.void),{}, {timeout:8000}).catch(async e=>{console.log('Preparación: aviso',await p.locator('#notice').innerText(),'comida',await p.locator('#food-content').innerText());throw e});
  await p.getByText('Comida · Descanso · Preparada',{exact:true}).waitFor();
  await p.getByText('Opciones y correcciones',{exact:true}).click();
  await p.getByRole('button',{name:'Deshacer preparación',exact:true}).click();

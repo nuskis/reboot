@@ -19,8 +19,19 @@ try{
  await p.evaluate(()=>{const k='reboot:state:v1',s=JSON.parse(localStorage.getItem(k)),t=s.tasks.find(t=>t.catalogKey==='training'),d=new Date(t.date+'T12:00:00');d.setDate(d.getDate()+1);t.dueSince=t.date;t.date=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');t.explicitTomorrow=true;localStorage.setItem(k,JSON.stringify(s));});
  await p.reload();await p.waitForFunction(()=>document.querySelector('#context-summary').textContent.includes('Sin entreno'));
  await p.locator('#nav-space').click();await p.locator('#show-food').click();await p.getByText('Comida · Descanso',{exact:true}).waitFor();
+ await p.getByText('Opciones y correcciones',{exact:true}).click();
+ await p.getByRole('button',{name:'Ya preparado',exact:true}).click();
+ await p.getByText('Comida · Descanso · Preparada',{exact:true}).waitFor();
+ await p.getByText('Opciones y correcciones',{exact:true}).click();
+ await p.getByRole('button',{name:'Deshacer preparación',exact:true}).click();
+ await p.getByText('Comida · Descanso',{exact:true}).waitFor();
  await p.locator('#food-back').click();await p.locator('#show-shopping').click();
  await p.getByRole('button',{name:'Catálogo',exact:true}).click();await p.getByLabel('Buscar producto').fill('Producto sintético');
+ await p.getByLabel('Cantidad de Producto sintético').fill('150');
+ await p.evaluate(()=>{const k='reboot:state:v1',s=JSON.parse(localStorage.getItem(k));s.foodData[0].favorites.push('sample');localStorage.setItem(k,JSON.stringify(s));dispatchEvent(new StorageEvent('storage',{key:k}));});
+ await p.locator('.food-draft-warning').waitFor();
+ assert.equal(await p.getByLabel('Cantidad de Producto sintético').inputValue(),'150');
+ await p.getByRole('button',{name:'Actualizar vista',exact:true}).click();
  await p.getByLabel('Cantidad de Producto sintético').fill('150');await p.getByRole('button',{name:'Añadir',exact:true}).click();
  await p.getByRole('button',{name:'Lista',exact:true}).click();
  await p.getByRole('button',{name:'Añadir a la cesta Producto sintético'}).click();await p.getByText('En la cesta',{exact:true}).waitFor();
@@ -32,7 +43,7 @@ try{
  await p.getByLabel('Domicilio',{exact:true}).selectOption('valladolid');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.7.1',{exact:true}).waitFor();await p.locator('#nav-space').click();await p.locator('#show-shopping').click();await p.getByText('En la cesta',{exact:true}).waitFor();
+ await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.7.2',{exact:true}).waitFor();await p.locator('#nav-space').click();await p.locator('#show-shopping').click();await p.getByText('En la cesta',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Deshacer',exact:true}).click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].events.filter(e=>e.kind==='buy'&&!e.void).length===0);assert.equal((await state()).foodData[0].events.filter(e=>e.kind==='buy'&&!e.void).length,0);
  assert.deepEqual(errors,[]);console.log('Compra móvil y recarga sin conexión: OK');
 }finally{await browser.close()}

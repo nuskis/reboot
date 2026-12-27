@@ -18,7 +18,7 @@ test('private import validation, weekly training context, trip boundary and repe
  assert.equal(foodPlan(s,n).length,7);assert.ok(foodPlan(s,n).every(x=>x.recipeId==='train'));
  s=run(s,'foodMealChoice',{id:tomorrow+'|lunch',keep:true});
  s=run(s,'plan',{name:'Viaje de prueba',sport:'travel',origin:'A',destination:'B',transport:'train',needs:[],start:n+86400000,end:n+90000000});
- assert.equal(foodPlan(s,n).length,2);assert.equal(shoppingList(s,loc,n).find(x=>x.id==='sample').needed,100);s=run(s,'context',{location:loc,train:false,work:false});assert.equal(foodPlan(s,n)[0].recipeId,'rest');
+ assert.equal(foodPlan(s,n).length,1);assert.equal(foodData(s).plan[tomorrow+'|lunch'].keep,true);assert.equal(shoppingList(s,loc,n).find(x=>x.id==='sample').needed,100);s=run(s,'context',{location:loc,train:false,work:false});assert.equal(foodPlan(s,n)[0].recipeId,'rest');
  assert.throws(()=>validatePack({...pack,recipes:[{...pack.recipes[0],ingredients:[{options:['missing'],unit:'g',min:1,max:1}]}]}));
 });
 test('unknown inventory, independent homes, basket purchase edits and exact reversal',()=>{

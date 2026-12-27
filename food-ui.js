@@ -1,11 +1,14 @@
-import {foodData,foodProducts,product,recipe,foodPlan,shoppingList,inventory,basket,reviewStock,preparedFor,foodTask,foodTaskName,SLOT_NAMES,STORES} from './food.js?v=0.7.1';
+import {foodData,foodProducts,product,recipe,foodPlan,shoppingList,inventory,basket,reviewStock,preparedFor,foodTask,foodTaskName,SLOT_NAMES,STORES} from './food.js?v=0.7.2';
 const locations=[['valladolid','Valladolid'],['mataro','Mataró']], day=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const fmt=(n,u)=>n==null?'Al gusto':(Math.round(n*100)/100)+' '+u;
-export function mountFood($,getState,run,button,nav){
- let loc='valladolid',shopTab='list',foodTab='menu',search='',last=null, initialized=false;
+export function mountFood($,getState,mutate,button,nav){
+ let loc='valladolid',shopTab='list',foodTab='menu',search='',last=null,lastHome=null,dirty=false,stale=false,heroToken=null;
+ const openDays=new Set();
+ const run=(a,data)=>{if(stale){$('notice').textContent='Hay cambios de otro dispositivo. Revisa y actualiza la vista antes de guardar.';return false;}const was=dirty;dirty=false;const ok=mutate(a,data);if(!ok)dirty=was;return ok;};
+ const changed=()=>{dirty=true;};
  const el=(tag,txt,cls)=>{const a=document.createElement(tag);if(txt!=null)a.textContent=txt;if(cls)a.className=cls;return a;};
- const pick=(options,value,label)=>{const x=el('select');x.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;x.append(o);}x.value=value;return x;};
- const input=(type,value,label)=>{const x=el('input');x.type=type;x.value=value??'';x.setAttribute('aria-label',label);if(type==='number'){x.min='0';x.step='any';}return x;};
+ const pick=(options,value,label)=>{const x=el('select');x.setAttribute('aria-label',label);for(const [v,t] of options){const o=el('option',t);o.value=v;x.append(o);}x.value=value;x.addEventListener('change',changed);return x;};
+ const input=(type,value,label)=>{const x=el('input');x.type=type;x.value=value??'';x.setAttribute('aria-label',label);if(type!=='search')x.addEventListener('input',changed);if(type==='number'){x.min='0';x.step='any';}return x;};
  const label=(title,x)=>{const l=el('label',title);l.append(x);return l;};
  const row=(...children)=>{const r=el('div',null,'food-controls');r.append(...children);return r;};
  const action=(title,a,data,cls='outline small')=>button(title,()=>run(a,typeof data==='function'?data():data),cls);
@@ -21,28 +24,30 @@ export function mountFood($,getState,run,button,nav){
   const d=el('details');d.append(el('summary',title));
   const controls=[],list=el('div');
   const add=i=>{const p=pick(foodProducts(f).map(p=>[p.id,p.name]),i?.product??foodProducts(f)[0].id,'Producto');const q=input('number',i?.quantity??'','Cantidad');const unit=el('span',product(f,p.value)?.unit,'muted');p.onchange=()=>unit.textContent=product(f,p.value)?.unit;
-   const group=row(p,q,unit,button('Quitar',()=>{group.remove();controls.splice(controls.indexOf(entry),1)},'outline small'));const entry={p,q};controls.push(entry);list.append(group);};
-  for(const i of items??[])add(i);d.append(list,button('Añadir ingrediente',()=>add(null),'outline small'),button('Guardar cambios',()=>onSave(controls.map(({p,q})=>({product:p.value,unit:product(f,p.value).unit,quantity:q.value===''?null:Number(q.value)}))),'small'));area.append(d);
+   const group=row(p,q,unit,button('Quitar',()=>{changed();group.remove();controls.splice(controls.indexOf(entry),1)},'outline small'));const entry={p,q};controls.push(entry);list.append(group);};
+  for(const i of items??[])add(i);d.append(list,button('Añadir ingrediente',()=>{changed();add(null)},'outline small'),button('Guardar cambios',()=>onSave(controls.map(({p,q})=>({product:p.value,unit:product(f,p.value).unit,quantity:q.value===''?null:Number(q.value)}))),'small'));area.append(d);
  }
- function mealCard(area,s,f,p){
+ function mealCard(area,s,f,p,inv){
   const card=el('article',null,'food-panel'),name=p.outside?'Fuera del menú':p.recipe?.name??'Comida';
   card.append(el('p',SLOT_NAMES[p.slot]+' · '+(p.type==='train'?'Gimnasio':'Descanso')+(p.record?' · Registrada':p.prepared?' · Preparada':''),'muted'),el('h3',name));showRecipe(card,f,p.recipe,p.items);
   if(!p.record){
    if(!p.outside&&['lunch','dinner'].includes(p.slot)){const start=new Date(p.date+'T'+(p.slot==='lunch'?'13:00':'20:00')).getTime(),end=start+2*3600000;if(s.tasks.some(t=>t.fixedStart!=null&&t.fixedStart<end&&t.fixedEnd>start))card.append(el('p','Hay un compromiso en esta franja. Puedes mantener el plato o marcar fuera del menú.','muted'));}
-   const inv=inventory(f,p.location),missing=(p.items??[]).filter(i=>i.quantity!=null&&inv.get(i.product).quantity<i.quantity);
+   const missing=(p.items??[]).filter(i=>i.quantity!=null&&inv.get(i.product).quantity<i.quantity);
    if(missing.length&&!p.prepared&&!p.outside)card.append(el('p','Revisar o comprar: '+missing.map(i=>product(f,i.product)?.name).join(', '),'muted'));
+   card.append(action('Registrar comida','foodMeal',{id:p.id,outside:p.outside,items:p.outside?[]:p.items},'small food-primary'));
+   const options=el('details');options.append(el('summary','Opciones y correcciones'));card.append(options);
    const choices=f.recipes.filter(r=>r.slot===p.slot&&r.types.includes(p.type));
-   if(!p.prepared){if(choices.length>1){const select=pick(choices.map(r=>[r.id,r.name]),p.recipeId,'Plato');card.append(row(select,action('Cambiar','foodMealChoice',()=>({id:p.id,recipeId:select.value}))));}
-    card.append(row(action(p.outside?'Volver al menú':'Fuera del menú','foodMealChoice',{id:p.id,outside:!p.outside}),action(p.keep?'Liberar menú':'Mantener plato','foodMealChoice',{id:p.id,keep:!p.keep})));
-    if(!p.outside){card.append(action('Ya preparado','foodCook',{ids:[p.id]}));
+   if(!p.prepared){if(choices.length>1){const select=pick(choices.map(r=>[r.id,r.name]),p.recipeId,'Plato');options.append(row(select,action('Cambiar','foodMealChoice',()=>({id:p.id,recipeId:select.value}))));}
+    options.append(row(action(p.outside?'Volver al menú':'Fuera del menú','foodMealChoice',{id:p.id,outside:!p.outside}),action(p.keep?'Liberar menú':'Mantener plato','foodMealChoice',{id:p.id,keep:!p.keep})));
+    if(!p.outside){options.append(action('Ya preparado','foodCook',{ids:[p.id]}));
       const opts=p.recipe.ingredients.map((ing,i)=>{const select=pick(ing.options.map(id=>[id,product(f,id).name]),p.items[i]?.product??ing.options[0],'Alternativa '+(i+1));const quantity=input('number',p.items[i]?.quantity??'','Cantidad de ingrediente '+(i+1));quantity.disabled=ing.max==null;return {ing,select,quantity};});
       const details=el('details');details.append(el('summary','Elegir ingredientes y cantidades'));for(const x of opts)details.append(row(x.select,x.quantity,el('span',x.ing.unit,'muted')));
-      details.append(action('Guardar ingredientes','foodMealChoice',()=>({id:p.id,items:opts.map(x=>({product:x.select.value,unit:x.ing.unit,quantity:x.quantity.value===''?null:Number(x.quantity.value)}))})));card.append(details);
+      details.append(action('Guardar ingredientes','foodMealChoice',()=>({id:p.id,items:opts.map(x=>({product:x.select.value,unit:x.ing.unit,quantity:x.quantity.value===''?null:Number(x.quantity.value)}))})));options.append(details);
     }
    }
-   card.append(action('Registrar comida','foodMeal',{id:p.id,outside:p.outside,items:p.outside?[]:p.items},'small'));
-   itemEditor(card,f,p.outside?[]:p.items,items=>run('foodMeal',{id:p.id,items,outside:p.outside}),'Registrar con cambios');
-  }else itemEditor(card,f,p.record.items,items=>run('foodEditMeal',{id:p.record.id,items,outside:p.record.outside}),'Editar registro');
+   if(p.prepared){const prep=preparedFor(f,p.id);if(prep)options.append(action(prep.meals.length>1?'Deshacer preparación de todas las raciones':'Deshacer preparación','foodUndoCook',{id:prep.id}));}
+   itemEditor(options,f,p.outside?[]:p.items,items=>run('foodMeal',{id:p.id,items,outside:p.outside}),'Registrar con cambios');
+  }else{itemEditor(card,f,p.record.items,items=>run('foodEditMeal',{id:p.record.id,items,outside:p.record.outside}),'Editar registro');card.append(action('Deshacer registro','foodUndoMeal',{id:p.record.id}));}
   area.append(card);
  }
  function renderFood(s,f,area,now){
@@ -57,10 +62,14 @@ export function mountFood($,getState,run,button,nav){
    const plans=foodPlan(s,now);
    area.append(el('p','Previsión de hasta siete días; prevalece tu contexto real.','muted'));
    if(!plans.length)area.append(el('p','Configura el día o la previsión semanal para calcular el menú.','muted'));
-   const leftovers=Object.entries(f.plan).filter(([id,p])=>preparedFor(f,id)&&(p.date<day(now)||id.split('|').length>2));
+   const visible=new Set(plans.map(p=>p.id)),leftovers=Object.entries(f.plan).filter(([id,p])=>preparedFor(f,id)&&!visible.has(id));
    if(leftovers.length){area.append(el('h3','Preparaciones pendientes'));for(const [id,p] of leftovers){const card=el('article',null,'food-panel');card.append(el('p',recipe(f,p.recipeId)?.name+' · '+p.date+' · '+locations.find(x=>x[0]===p.location)?.[1]),el('p','Comprueba conservación antes de utilizar.','muted'));
-    const matches=plans.filter(x=>x.recipeId===p.recipeId&&x.location===p.location&&!x.prepared&&!x.record&&!x.outside);if(matches.length){const target=pick(matches.map(x=>[x.id,x.date+' · '+SLOT_NAMES[x.slot]]),matches[0].id,'Usar preparación en');card.append(row(target,action('Asociar','foodTransferPrepared',()=>({from:id,to:target.value}))));}area.append(card);}}
-   let previous='';for(const p of plans){if(p.date!==previous){area.append(el('h3',p.date+' · '+locations.find(x=>x[0]===p.location)?.[1]));previous=p.date;}mealCard(area,s,f,p);}
+    const matches=plans.filter(x=>x.recipeId===p.recipeId&&x.location===p.location&&!x.prepared&&!x.record&&!x.outside);if(matches.length){const target=pick(matches.map(x=>[x.id,x.date+' · '+SLOT_NAMES[x.slot]]),matches[0].id,'Usar preparación en');card.append(row(target,action('Asociar','foodTransferPrepared',()=>({from:id,to:target.value}))));}const prep=preparedFor(f,id);card.append(action(prep.meals.length>1?'Deshacer preparación de todas las raciones':'Deshacer preparación','foodUndoCook',{id:prep.id}));area.append(card);}}
+   const inventories=new Map(),groups=new Map();for(const p of plans){if(!groups.has(p.date))groups.set(p.date,[]);groups.get(p.date).push(p);}
+   for(const [date,rows] of groups){const heading=(date===day(now)?'Hoy · ':'')+date+' · '+locations.find(x=>x[0]===rows[0].location)?.[1];let section=area;
+    if(date===day(now))area.append(el('h3',heading));else{section=el('details',null,'food-day');section.append(el('summary',heading+' · '+rows.length+' comidas'));section.open=openDays.has(date);section.ontoggle=()=>{if(section.open)openDays.add(date);else openDays.delete(date);};area.append(section);}
+    for(const p of rows){if(!inventories.has(p.location))inventories.set(p.location,inventory(f,p.location));mealCard(section,s,f,p,inventories.get(p.location));}
+   }
   }else if(foodTab==='recipes'){
    for(const r of f.recipes){const card=el('article',null,'food-panel');card.append(el('h3',r.name),el('p',r.types.map(t=>t==='train'?'Gimnasio':'Descanso').join(' / ')+' · '+SLOT_NAMES[r.slot],'muted'));showRecipe(card,f,r);area.append(card);}
   }else if(foodTab==='forecast'){
@@ -113,19 +122,27 @@ export function mountFood($,getState,run,button,nav){
      if(shopTab==='stock'){editStock(card,f,p,st);}else{const q=input('number',1,'Cantidad de '+p.name);card.append(row(q,el('span',p.unit),action('Añadir','foodManual',()=>({location:loc,product:p.id,quantity:Number(q.value)}))));}
      results.append(card);}
    };find.oninput=draw;draw();
-   if(shopTab==='stock'){const due=reviewStock(f,loc,now);if(due.length)area.append(el('p','Revisar conservación (estimación, no fecha de seguridad): '+due.join(', '),'muted'));if(inv.shortages.length)area.append(el('p','Hay consumos sin existencias confirmadas. Comprueba el inventario; no se han borrado registros.','muted'));}
+   if(shopTab==='stock'){const due=reviewStock(f,loc,now,inv);if(due.length)area.append(el('p','Revisar conservación (estimación, no fecha de seguridad): '+due.join(', '),'muted'));if(inv.shortages.length)area.append(el('p','Hay consumos sin existencias confirmadas. Comprueba el inventario; no se han borrado registros.','muted'));}
    else{const name=input('text','','Nombre del producto'),unit=pick([['u','Unidades'],['g','Gramos'],['ml','Mililitros']],'u','Unidad'),cat=input('text','Otros','Categoría'),storage=pick(STORES.map(x=>[x,x]),'despensa','Almacenamiento');
     form(area,'Crear producto',[label('Nombre',name),label('Unidad',unit),label('Categoría',cat),label('Almacenamiento',storage)],()=>run('foodProduct',{product:{id:'custom-'+crypto.randomUUID(),name:name.value,unit:unit.value,category:cat.value,storage:storage.value,reviewDays:null}}));}
   }
  }
- function render(force=false){const view=nav.current(),s=getState(),f=foodData(s),now=Date.now();if(!['food','shopping'].includes(view))return;if(!initialized){loc=locations.some(x=>x[0]===s.contexts?.[day(now)]?.location)?s.contexts[day(now)].location:'valladolid';initialized=true;}const token=[view,f,day(now)];if(!force&&last&&last[0]===view&&last[1]===f&&last[2]===token[2])return;last=token;
+ function render(force=false){const view=nav.current(),s=getState(),f=foodData(s),now=Date.now();if(!['food','shopping'].includes(view))return;const home=s.contexts?.[day(now)]?.location;
+  const token=[view,f,day(now),home],sameView=last?.[0]===view;
+  if(!force&&sameView&&last[1]===f&&last[2]===token[2]&&last[3]===home)return;
+  if(!force&&sameView&&dirty){
+   if(last[2]===token[2]&&last[3]===home&&JSON.stringify(last[1])===JSON.stringify(f)){last=token;return;}
+   stale=true;const area=$(view==='food'?'food-content':'shopping-content');if(!area.querySelector('.food-draft-warning')){const note=el('div',null,'food-draft-warning');note.append(el('p','Los datos han cambiado. Tu edición sigue aquí; revísala antes de actualizar la vista.'),button('Actualizar vista',()=>render(true),'outline small'));area.prepend(note);}return;
+  }
+  if(home!==lastHome){if(locations.some(x=>x[0]===home))loc=home;lastHome=home;}
+  dirty=false;stale=false;last=token;
   if(view==='food')renderFood(s,f,$('food-content'),now);else renderShop(s,f,$('shopping-content'),now);
  }
- function hero(t,now){const s=getState(),f=foodData(s),a=foodTask(s,t,now),area=$('food-hero');const opened=area.querySelector('details')?.open;area.replaceChildren();area.hidden=!a;if(!a||!f)return;
+ function hero(t,now){const s=getState(),f=foodData(s),a=foodTask(s,t,now),area=$('food-hero');const token=[f,t?.id,JSON.stringify(a)];if(heroToken?.every((x,i)=>x===token[i]))return;heroToken=token;const opened=area.querySelector('details')?.open;area.replaceChildren();area.hidden=!a;if(!a||!f)return;
   if(a.kind==='shop'){area.append(button('Abrir lista de la compra',()=>nav.show('shopping'),'outline small'));return;}
   if(a.kind==='batch'){area.append(el('p','Preparar las raciones previstas; se descontarán ingredientes una sola vez.','muted'));return;}
   if(a.kind==='thaw'){area.append(el('p',a.items.map(i=>product(f,i.product)?.name+' · '+fmt(i.quantity,product(f,i.product)?.unit)).join(', '),'muted'));return;}
   const p=f.plan[a.id];if(!p)return;area.append(el('strong',foodTaskName(s,t,now)));showRecipe(area,f,recipe(f,p.recipeId),p.items);if(opened&&area.querySelector('details'))area.querySelector('details').open=true;area.append(button('Abrir alimentación',()=>nav.show('food'),'outline small'));
  }
- return {render,hero};
+ return {render,hero,hasDraft:()=>dirty&&['food','shopping'].includes(nav.current())};
 }

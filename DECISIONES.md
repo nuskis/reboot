@@ -294,3 +294,5 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 - Preparación anticipada y descongelación como propuestas, nunca inventar tiempos fijos ni forzar. Alimentación y Compra en Mi espacio, receta accesible desde Hoy. Uso offline tras primera carga, sincronización JSON 1 sin cambiar protocolo.
 
 - 0.7.1: pasar a mañana una fase de inicio del gimnasio o cancelar fuerza hoy cambia el contexto de entrenamiento y las comidas pendientes; conserva registros y preparaciones, permite volver a activar el entrenamiento con Editar día. Un aplazamiento dentro del mismo día no cambia el menú.
+
+- 0.7.2: conservar procedencia de cambios de menú y domicilio en una preparación; no inferir decisiones históricas ambiguas. Corrección de preparación solo si ninguna comida la ha consumido; correcciones de registros enlazados se aplican a ambas vistas. Los recuentos confirmados prevalecen sobre consumos anteriores. Las ediciones de compra posteriores no se sobrescriben al deshacer compras antiguas. No se amplía el alcance funcional.

@@ -1,4 +1,11 @@
 # Cambios
+## 0.7.2 — Estabilización de alimentación y compra
+- Preparaciones vinculadas a domicilio y horizonte, corrección bidireccional de registros, protección de referencias concurrentes.
+- Inventario cronológico, cesta reversible incluso fuera de orden, lotes con fechas conservadas y descongelación acumulada.
+- Previsión y menú manual compatibles con viajes y recuperación de entreno; recuentos confirmados limpian avisos obsoletos.
+- Menos cálculos repetidos; acciones primarias visibles, previsión plegada y borradores protegidos frente a cambios remotos.
+- 14 regresiones sintéticas adicionales; JSON 1 y privacidad conservados.
+
 ## 0.7.1 — Coherencia del entrenamiento
 - Aplazar a mañana o cancelar el gimnasio actualiza el contexto de hoy, menú y compra; recupera aplazamientos previos y oculta sus dependencias sin perder registros.
 - Editar día permite recuperar el entrenamiento; el consumo registrado, las preparaciones y los entrenamientos realizados no se alteran.

@@ -54,7 +54,7 @@ function validateItems(f,items){check(Array.isArray(items)&&items.length<=100&&i
 function placeFor(p,where){return STORES.includes(where)?where:p.storage;}
 // Replay inventory movements in original order. Unknown stock is never inferred to be zero.
 export function inventory(f,location){
- const stocks=new Map(), shortages=[];
+ const stocks=new Map(), shortages=[],byId=new Map((f?.events??[]).map(e=>[e.id,e]));
  const get=id=>{if(!stocks.has(id))stocks.set(id,{product:id,known:false,lots:[],lastCheck:null});return stocks.get(id);};
  const add=(id,q,storage,at,opened=false)=>{const st=get(id);if(positive(q))st.lots.push({quantity:q,storage,at,opened});return st;};
  const take=(id,q,e,prefer)=>{const st=get(id);if(q==null){st.known=false;return;}let left=q;
@@ -62,23 +62,26 @@ export function inventory(f,location){
   for(const l of order){if(left<=0)break;const n=Math.min(left,l.quantity);l.quantity-=n;left-=n;}
   st.lots=st.lots.filter(l=>l.quantity>1e-8);if(left>1e-8){shortages.push({event:e.id,product:id,quantity:left});st.known=false;}
  };
- for(const e of f?.events??[]){if(e.location!==location||e.void)continue;
-  if(e.kind==='stock'){const st=get(e.product);st.known=e.quantity!==null;st.lots=[];st.lastCheck=e.at;if(e.quantity>0)add(e.product,e.quantity,e.storage,e.at,e.opened);}
+ const events=(f?.events??[]).filter(e=>e.location===location&&!e.void);
+ const effective=e=>e.kind==='meal'&&validDate(e.date)&&e.date<day(e.at)?new Date(e.date+'T23:59:59.999').getTime():e.at;
+ if(events.some(e=>effective(e)!==e.at))events.sort((a,b)=>effective(a)-effective(b));
+ for(const e of events){
+  if(e.kind==='stock'){const st=get(e.product);st.known=e.quantity!==null;st.lots=[];st.lastCheck=e.at;if(e.quantity!==null)for(let i=shortages.length-1;i>=0;i--)if(shortages[i].product===e.product)shortages.splice(i,1);if(e.quantity>0)add(e.product,e.quantity,e.storage,e.at,e.opened);}
   else if(e.kind==='buy'){add(e.product,e.quantity,e.storage,e.at);get(e.product).lastCheck=e.at;}
   else if(['cook','meal'].includes(e.kind)){
-   const prep=e.preparedFrom&&f.events.find(x=>x.id===e.preparedFrom&&!x.void);
+   const candidate=e.preparedFrom&&byId.get(e.preparedFrom),prep=candidate&&!candidate.void&&candidate.location===e.location?candidate:null;
    if(!prep){for(const i of e.items??[])take(i.product,i.quantity,e);}
    else{const used=new Map();for(const i of prep.mealItems?.[e.meal]??[])if(i.quantity!=null)used.set(i.product,(used.get(i.product)||0)+i.quantity);
     for(const i of e.items??[]){if(i.quantity==null)continue;const extra=Math.max(0,i.quantity-(used.get(i.product)||0));used.set(i.product,Math.max(0,(used.get(i.product)||0)-i.quantity));if(extra)take(i.product,extra,e);}
    }
   }
-  else if(e.kind==='move'){const st=get(e.product);const lot=st.lots.find(l=>l.storage===e.from&&l.quantity>=e.quantity);if(lot){lot.quantity-=e.quantity;st.lots=st.lots.filter(l=>l.quantity>1e-8);add(e.product,e.quantity,e.storage,e.at,e.opened);}else shortages.push({event:e.id,product:e.product,quantity:e.quantity});}
+  else if(e.kind==='move'){const st=get(e.product),lots=st.lots.filter(l=>l.storage===e.from).sort((a,b)=>a.at-b.at);if(lots.reduce((sum,l)=>sum+l.quantity,0)+1e-8>=e.quantity){let left=e.quantity;for(const lot of lots){if(left<=1e-8)break;const q=Math.min(left,lot.quantity);lot.quantity-=q;left-=q;add(e.product,q,e.storage,lot.at,lot.opened||e.opened);}st.lots=st.lots.filter(l=>l.quantity>1e-8);}else shortages.push({event:e.id,product:e.product,quantity:e.quantity});}
   else if(e.kind==='open'){const st=get(e.product);for(const l of st.lots.filter(l=>l.storage===e.storage))l.opened=true;}
  }
  return {get:id=>{const s=get(id);return {...s,quantity:s.lots.reduce((n,l)=>n+l.quantity,0),status:s.known?(s.lots.length?'available':'empty'):s.lots.length?'available':'unknown'};},shortages};
 }
-export function ingredientsFor(f,r,location){
- if(!r)return [];const inv=inventory(f,location);
+export function ingredientsFor(f,r,location,inv=inventory(f,location)){
+ if(!r)return [];
  return r.ingredients.map(i=>{
   const id=[...i.options].sort((a,b)=>{const x=inv.get(a),y=inv.get(b),score=z=>z.quantity>=(i.max??1)?2:z.status==='unknown'?1:0;return score(y)-score(x)||i.options.indexOf(a)-i.options.indexOf(b);})[0];
   return {product:id,unit:i.unit,quantity:i.max,label:i.label,min:i.min,max:i.max,options:i.options};
@@ -88,54 +91,69 @@ const doneMeal=(f,k)=>f.events.findLast(e=>e.kind==='meal'&&e.meal===k&&!e.void)
 const prepared=(f,k)=>f.events.findLast(e=>e.kind==='cook'&&e.meals.includes(k)&&!e.void);
 const pendingReady=(f,k)=>prepared(f,k)&&!doneMeal(f,k);
 export function preparedFor(f,k){return pendingReady(f,k);}
+function mealIndex(f){const meals=new Map(),cooks=new Map();for(const e of f.events){if(e.void)continue;if(e.kind==='meal')meals.set(e.meal,e);if(e.kind==='cook')for(const k of e.meals)cooks.set(k,e);}return {meals,cooks};}
 const travelDate=(s,now)=>s.tasks.filter(t=>t.trip&&t.fixedStart>=now).sort((a,b)=>a.fixedStart-b.fixedStart)[0]?.date;
 function dayContext(s,f,date){const actual=s.contexts?.[date];if(actual)return !actual.train&&s.history.some(h=>h.catalogKey==='training'&&['done','partial'].includes(h.status)&&day(h.at)===date)?{...actual,train:true}:actual;const o=f.overrides[date],habit=f.week[new Date(date+'T12:00:00').getDay()];const forecast=o??habit??null;return forecast&&s.tasks.some(t=>t.catalogKey==='training'&&t.date===date&&t.explicitTomorrow)?{...forecast,train:true}:forecast;}
-function chooseRecipe(f,pool,loc,prior){
- const inv=inventory(f,loc);
- const score=r=>ingredientsFor(f,r,loc).reduce((n,i)=>{const x=inv.get(i.product);const soon=x.lots.some(l=>l.storage!=='congelador'&&l.opened);return n+(x.quantity>=(i.max??1)?3:0)+(soon?2:0)-(x.status==='empty'?2:0);},0)+(r.id===prior?10:0);
- return [...pool].sort((a,b)=>score(b)-score(a)||a.id.localeCompare(b.id))[0];
+function chooseRecipe(f,pool,loc,prior,inv){
+ const score=r=>ingredientsFor(f,r,loc,inv).reduce((n,i)=>{const x=inv.get(i.product);const soon=x.lots.some(l=>l.storage!=='congelador'&&l.opened);return n+(x.quantity>=(i.max??1)?3:0)+(soon?2:0)-(x.status==='empty'?2:0);},0)+(r.id===prior?10:0);
+ return pool.map(r=>({r,score:score(r)})).sort((a,b)=>b.score-a.score||a.r.id.localeCompare(b.r.id))[0].r;
 }
 // Forecast is persisted only by an explicit context/food change, never by rendering.
+// The visible horizon is distinct from retained choices and actual records.
+function horizon(s,f,now){const dates=new Map(),trip=travelDate(s,now);let home=null;for(let i=0;i<7;i++){const date=day(now,i),c=dayContext(s,f,date);if(!c||!locOK(c.location)||typeof c.train!=='boolean'||trip&&date>=trip&&i>0)break;if(home===null)home=c.location;if(c.location!==home)break;dates.set(date,c);}return dates;}
+function archiveKey(plan,k,location){const root=k.split('|').slice(0,2).join('|')+'|'+location;let id=root,i=1;while(plan[id])id=root+'|'+i++;return id;}
 export function replanFood(s,now){
  const f=foodData(s);if(!f?.recipes.length)return;
- const today=day(now),trip=travelDate(s,now),original=f.plan, next={};
- for(const [k,p] of Object.entries(original))if(doneMeal(f,k)||prepared(f,k)||p.date>=today&&(p.keep||p.outside)||s.active?.foodBinding?.id===k)next[k]=p;
- let home=null;const last={};
- for(let i=0;i<7;i++){
-  const date=day(now,i);if(trip&&date>trip)break;
-  const c=dayContext(s,f,date);if(!c||!locOK(c.location)||typeof c.train!=='boolean')break;
-  if(home===null)home=c.location;if(c.location!==home||trip&&date===trip&&i>0)break;
-  const type=c.train?'train':'rest';
+ const today=day(now),original={...f.plan}, next={},idx=mealIndex(f),dates=horizon(s,f,now),active=s.active?.foodBinding;
+ const activeKeys=new Set(active?.ids??(active?.id?[active.id]:[]));
+ // Keep the original preparation in its own home, even if a running batch
+ // spans several rows and the context or travel changes before completion.
+ for(const k of Object.keys(original)){
+  const p=original[k],prep=idx.cooks.get(k);
+  if(k.split('|').length!==2||idx.meals.has(k))continue;
+  const actual=dayContext(s,f,p.date),current=dayContext(s,f,today);
+  const mismatch=actual&&actual.location!==p.location||activeKeys.has(k)&&current&&current.location!==p.location;
+  if(!mismatch||!prep&&!activeKeys.has(k))continue;
+  const archive=archiveKey(original,k,p.location);original[archive]=p;delete original[k];
+  if(prep){prep.meals=prep.meals.map(x=>x===k?archive:x);if(prep.mealItems?.[k]){prep.mealItems[archive]=prep.mealItems[k];delete prep.mealItems[k];}idx.cooks.delete(k);idx.cooks.set(archive,prep);}
+  if(activeKeys.delete(k)){activeKeys.add(archive);if(active.id===k)active.id=archive;if(active.ids)active.ids=active.ids.map(x=>x===k?archive:x);}
+ }
+ for(const [k,p] of Object.entries(original))if(idx.meals.has(k)||idx.cooks.has(k)||p.date>=today&&(p.keep||p.outside||p.outsideOrigin==='manual')||activeKeys.has(k))next[k]=p;
+ const last={},inventories=new Map();
+ for(const [date,c] of dates){
+  const type=c.train?'train':'rest';let inv=inventories.get(c.location);if(!inv){inv=inventory(f,c.location);inventories.set(c.location,inv);}
   for(const slot of SLOTS){
    const k=key(date,slot);let old=original[k];
-   if(old&&old.location!==c.location&&!doneMeal(f,k)&&s.active?.foodBinding?.id!==k){
-    const prep=prepared(f,k);if(prep){const archive=k+'|'+old.location;next[archive]=old;prep.meals=prep.meals.map(x=>x===k?archive:x);if(prep.mealItems?.[k]){prep.mealItems[archive]=prep.mealItems[k];delete prep.mealItems[k];}}
+   if(old&&old.location!==c.location&&!idx.meals.has(k)&&!activeKeys.has(k)){
+    // A choice from the other home is retained, not applied to the new home.
+    if(old.keep||old.outside||old.outsideOrigin==='manual')next[archiveKey({...original,...next},k,old.location)]=old;
     delete next[k];old=null;
    }
-   if(doneMeal(f,k)||prepared(f,k)||old?.keep||old?.outside||s.active?.foodBinding?.id===k){if(old)next[k]=old;continue;}
+   if(!old){const saved=Object.entries(original).find(([id,p])=>id.startsWith(k+'|')&&p.location===c.location&&!idx.cooks.has(id)&&!idx.meals.has(id)&&!activeKeys.has(id)&&(p.keep||p.outside||p.outsideOrigin==='manual'));if(saved){old=saved[1];delete next[saved[0]];delete original[saved[0]];}}
+   if(idx.meals.has(k)||idx.cooks.has(k)||old?.keep||old?.outside||activeKeys.has(k)){if(old)next[k]=old;continue;}
    const pool=f.recipes.filter(r=>r.slot===slot&&r.types.includes(type));if(!pool.length)continue;
    const weekDay=new Date(date+'T12:00:00').getDay();
    const outside=slot==='dinner'&&weekDay===f.freeDay&&!old;
-   const r=old?.type===type&&old.location===c.location&&pool.find(r=>r.id===old.recipeId)||chooseRecipe(f,pool,c.location,last[type+slot]);
+   const r=old?.type===type&&old.location===c.location&&pool.find(r=>r.id===old.recipeId)||chooseRecipe(f,pool,c.location,last[type+slot],inv);
    const same=old?.recipeId===r.id&&old.location===c.location;
-   next[k]={date,slot,location:c.location,type,recipeId:r.id,outside:old?.outside??outside,items:same?old.items:ingredientsFor(f,r,c.location)};last[type+slot]=r.id;
+   next[k]={date,slot,location:c.location,type,recipeId:r.id,outside:old?.outside??outside,...(old?.outsideOrigin?{outsideOrigin:old.outsideOrigin}:!old?{outsideOrigin:'weekly'}:{}),items:same?old.items:ingredientsFor(f,r,c.location,inv)};last[type+slot]=r.id;
   }
  }
  f.plan=next;
 }
-export function foodPlan(s,now){const f=foodData(s);if(!f)return [];const today=day(now);return Object.entries(f.plan).filter(([id,p])=>id.split('|').length===2&&p.date>=today&&p.date<=day(now,6)).sort(([,a],[,b])=>a.date.localeCompare(b.date)||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)).map(([id,p])=>({...p,id,recipe:recipe(f,p.recipeId),prepared:!!preparedFor(f,id),record:doneMeal(f,id)}));}
-export function shoppingList(s,location,now){
- const f=foodData(s);if(!f||!locOK(location))return [];const inv=inventory(f,location), needs=new Map(),trip=travelDate(s,now),today=day(now);
- const eligible=date=>{for(let i=0;i<7;i++){const d=day(now,i);if(d>date)return false;if(trip&&d>=trip&&d!==today)return false;const c=dayContext(s,f,d);if(!c||c.location!==location)return false;if(d===date)return true;}return false;};
+export function foodPlan(s,now){const f=foodData(s);if(!f)return [];const dates=horizon(s,f,now),idx=mealIndex(f),today=day(now);return Object.entries(f.plan).filter(([id,p])=>id.split('|').length===2&&(dates.get(p.date)?.location===p.location||p.date===today&&idx.meals.has(id))).sort(([,a],[,b])=>a.date.localeCompare(b.date)||SLOTS.indexOf(a.slot)-SLOTS.indexOf(b.slot)).map(([id,p])=>({...p,id,recipe:recipe(f,p.recipeId),prepared:idx.cooks.has(id)&&!idx.meals.has(id),record:idx.meals.get(id)}));}
+export function shoppingList(s,location,now,inv=null){
+ const f=foodData(s);if(!f||!locOK(location))return [];inv??=inventory(f,location);const needs=new Map();
  const ensure=id=>{if(!needs.has(id))needs.set(id,{product:id,needed:0,review:false,dates:[]});return needs.get(id);};
- for(const row of foodPlan(s,now).filter(r=>r.location===location&&!r.outside&&!r.record&&!r.prepared&&eligible(r.date))){
+ for(const row of foodPlan(s,now).filter(r=>r.location===location&&!r.outside&&!r.record&&!r.prepared)){
   for(const i of row.items??[]){const n=ensure(i.product);if(i.quantity==null)n.review=true;else n.needed+=i.quantity;n.dates.push(row.date);}
  }
  for(const [id,r] of Object.entries(f.rules[location]??{})){const n=ensure(id);n.minimum=r.minimum;const st=inv.get(id);if(r.frequency&&st.lastCheck&&now-st.lastCheck>=r.frequency*86400000)n.dueCheck=true;}
  // Learn observed repurchase intervals, without treating an estimate as missing stock.
- for(const p of foodProducts(f)){const purchases=f.events.filter(e=>e.kind==='buy'&&!e.void&&e.location===location&&e.product===p.id);const dates=[...new Set(purchases.map(e=>day(e.at)))];if(dates.length>=3){
+ const buys=new Map();for(const e of f.events)if(e.kind==='buy'&&!e.void&&e.location===location){if(!buys.has(e.product))buys.set(e.product,[]);buys.get(e.product).push(e);}
+ for(const [id,purchases] of buys){const dates=[...new Set(purchases.map(e=>day(e.at)))];if(dates.length>=3){
    const gaps=dates.slice(1).map((d,i)=>(atDay(d)-atDay(dates[i]))/86400000).filter(n=>n>0).sort((a,b)=>a-b);
-   const elapsed=(now-atDay(dates.at(-1)))/86400000;if(gaps.length&&elapsed>=gaps[Math.floor(gaps.length/2)]&&inv.get(p.id).lastCheck<=purchases.at(-1).at)ensure(p.id).dueCheck=true;
+   const elapsed=(now-atDay(dates.at(-1)))/86400000;if(gaps.length&&elapsed>=gaps[Math.floor(gaps.length/2)]&&inv.get(id).lastCheck<=purchases.at(-1).at)ensure(id).dueCheck=true;
  }}
  const manual=f.manual[location]??{};
  for(const id of Object.keys(manual))ensure(id);
@@ -149,8 +167,7 @@ export function shoppingList(s,location,now){
  return out.sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name));
 }
 export function basket(f,loc,now){return (f?.events??[]).filter(e=>e.kind==='buy'&&!e.void&&e.location===loc&&day(e.at)===day(now));}
-export function reviewStock(f,loc,now){
- const inv=inventory(f,loc);
+export function reviewStock(f,loc,now,inv=inventory(f,loc)){
  return foodProducts(f).flatMap(p=>{const st=inv.get(p.id),due=st.lots.some(l=>l.storage!=='congelador'&&p.reviewDays!=null&&now-l.at>=Math.max(1,p.reviewDays-(l.opened?1:0))*86400000);return due?[p.name]:[];});
 }
 function mealRow(f,id){const p=f.plan[id];check(p,'La comida ya no está en la planificación.');return p;}
@@ -158,6 +175,19 @@ function setMeal(f,id,p,items,now,{outside=false,usePrepared=true}={}){
  const previous=doneMeal(f,id),prep=usePrepared?prepared(f,id):null;
  if(previous){previous.items=items;previous.outside=outside;previous.preparedFrom=prep?.id??null;previous.recipeId=p.recipeId;return previous;}
  return addEvent(f,{kind:'meal',location:p.location,meal:id,recipeId:p.recipeId,items,outside,preparedFrom:prep?.id??null},now);
+}
+// Explicit list edits start a new request. Purchase corrections replay only
+// deductions belonging to that request (including out-of-order reversals).
+function manualRequest(f,loc,id){return f.manualRequests?.[loc]?.[id];}
+function newManualRequest(f,loc,id,q){f.manualRequests??={valladolid:{},mataro:{}};const r={token:eventId(f),quantity:q??0};f.manualRequests[loc][id]=r;return r;}
+function updateManual(f,loc,id,r){const bought=f.events.reduce((sum,e)=>sum+(e.kind==='buy'&&!e.void&&e.location===loc&&e.product===id&&e.manualToken===r.token?e.quantity:0),0),q=Math.max(0,r.quantity-bought);if(q)f.manual[loc][id]={quantity:q};else delete f.manual[loc][id];}
+function adoptManual(f,loc,id){
+ const existing=manualRequest(f,loc,id);if(existing)return existing;
+ const current=f.manual[loc][id]?.quantity??0,buys=f.events.filter(e=>e.kind==='buy'&&!e.void&&e.location===loc&&e.product===id),chain=[];
+ // Only reconstruct an unambiguous consecutive legacy chain ending at the
+ // current list value. A later manual edit must not be overwritten.
+ let q=current;for(let i=buys.length-1;i>=0;i--){const e=buys[i];if(!e.manual||e.manualToken||(e.manualAfter?.quantity??0)!==q)break;chain.unshift(e);q=e.manual.quantity;}
+ const r=newManualRequest(f,loc,id,chain.length?q:current);for(const e of chain)e.manualToken=r.token;return r;
 }
 export function foodAction(s,action,data,now){
  const before=foodData(s);if(!before)s.foodData=[createFood()];const f=foodData(s),loc=data.location;
@@ -169,28 +199,28 @@ export function foodAction(s,action,data,now){
  }else if(action==='foodInit'){}
  else if(action==='foodWeek'){check(Number.isInteger(data.weekday)&&data.weekday>=0&&data.weekday<=6&&locOK(loc)&&typeof data.train==='boolean');f.week[data.weekday]={location:loc,train:data.train};}
  else if(action==='foodOverride'){check(validDate(data.date)&&locOK(loc)&&typeof data.train==='boolean');f.overrides[data.date]={location:loc,train:data.train};}
- else if(action==='foodFreeDay'){check([5,6].includes(data.weekday));f.freeDay=data.weekday;for(const p of Object.values(f.plan))if(p.date>=day(now)&&p.slot==='dinner'&&!p.keep&&!doneMeal(f,key(p.date,p.slot))&&!prepared(f,key(p.date,p.slot)))p.outside=new Date(p.date+'T12:00:00').getDay()===data.weekday;}
+ else if(action==='foodFreeDay'){check([5,6].includes(data.weekday));const oldDay=f.freeDay;f.freeDay=data.weekday;for(const [id,p] of Object.entries(f.plan)){const weekday=new Date(p.date+'T12:00:00').getDay();if(p.date>=day(now)&&p.slot==='dinner'&&!p.keep&&!doneMeal(f,id)&&!prepared(f,id)&&p.outsideOrigin!=='manual'&&(p.outsideOrigin==='weekly'||!p.outside&&weekday!==oldDay)){p.outside=weekday===data.weekday;p.outsideOrigin='weekly';}}}
  else if(action==='foodProduct'){const p=validateProduct(data.product);check(!product(f,p.id)&&!foodProducts(f).some(x=>norm(x.name)===norm(p.name)&&x.unit===p.unit),'Ya existe un producto con ese nombre y unidad.');f.products.push(p);}
  else if(action==='foodFavorite'){check(product(f,data.product));f.favorites=f.favorites.includes(data.product)?f.favorites.filter(x=>x!==data.product):[...f.favorites,data.product];}
  else if(action==='foodStock'||action==='foodManual'||action==='foodBuy'||action==='foodRule'||action==='foodMove'||action==='foodOpen'){
   check(locOK(loc)&&product(f,data.product));const p=product(f,data.product),id=p.id;
   if(action==='foodStock'){check(data.quantity===null||amount(data.quantity));addEvent(f,{kind:'stock',location:loc,product:id,quantity:data.quantity,storage:placeFor(p,data.storage),opened:!!data.opened},now);}
-  if(action==='foodManual'){check(data.quantity===null||positive(data.quantity));if(data.quantity===null)delete f.manual[loc][id];else f.manual[loc][id]={quantity:data.quantity};}
-  if(action==='foodBuy'){check(positive(data.quantity));const manual=clone(f.manual[loc][id]??null);const e=addEvent(f,{kind:'buy',location:loc,product:id,quantity:data.quantity,storage:placeFor(p,data.storage),manual},now);if(manual?.quantity>data.quantity)f.manual[loc][id]={quantity:manual.quantity-data.quantity};else delete f.manual[loc][id];e.manualAfter=clone(f.manual[loc][id]??null);}
+  if(action==='foodManual'){check(data.quantity===null||positive(data.quantity));updateManual(f,loc,id,newManualRequest(f,loc,id,data.quantity));}
+  if(action==='foodBuy'){check(positive(data.quantity));const r=adoptManual(f,loc,id);const e=addEvent(f,{kind:'buy',location:loc,product:id,quantity:data.quantity,storage:placeFor(p,data.storage),manual:clone(f.manual[loc][id]??null),...(f.manual[loc][id]?{manualToken:r.token}:{})},now);updateManual(f,loc,id,r);e.manualAfter=clone(f.manual[loc][id]??null);}
   if(action==='foodRule'){check(amount(data.minimum)&&Number.isInteger(data.frequency)&&data.frequency>=0&&data.frequency<=365);f.rules[loc][id]={minimum:data.minimum,frequency:data.frequency};}
-  if(action==='foodMove'){check(positive(data.quantity)&&STORES.includes(data.from)&&STORES.includes(data.storage)&&data.from!==data.storage&&inventory(f,loc).get(id).lots.some(l=>l.storage===data.from&&l.quantity>=data.quantity),'No hay esa cantidad en el almacenamiento indicado.');addEvent(f,{kind:'move',location:loc,product:id,quantity:data.quantity,from:data.from,storage:data.storage,opened:!!data.opened},now);}
+  if(action==='foodMove'){check(positive(data.quantity)&&STORES.includes(data.from)&&STORES.includes(data.storage)&&data.from!==data.storage&&inventory(f,loc).get(id).lots.filter(l=>l.storage===data.from).reduce((sum,l)=>sum+l.quantity,0)+1e-8>=data.quantity,'No hay esa cantidad en el almacenamiento indicado.');addEvent(f,{kind:'move',location:loc,product:id,quantity:data.quantity,from:data.from,storage:data.storage,opened:!!data.opened},now);}
   if(action==='foodOpen'){check(STORES.includes(data.storage));addEvent(f,{kind:'open',location:loc,product:id,storage:data.storage},now);}
  }else if(action==='foodUndoBuy'){
-  const e=f.events.find(e=>e.id===data.id&&e.kind==='buy'&&!e.void);check(e,'La compra ya se ha deshecho.');e.void=true;if(e.manual&&JSON.stringify(f.manual[e.location][e.product]??null)===JSON.stringify(e.manualAfter??null))f.manual[e.location][e.product]=e.manual;
+  const e=f.events.find(e=>e.id===data.id&&e.kind==='buy'&&!e.void);check(e,'La compra ya se ha deshecho.');const r=adoptManual(f,e.location,e.product);e.void=true;if(e.manualToken===r.token)updateManual(f,e.location,e.product,r);
  }else if(action==='foodPurchaseEdit'){
-  const e=f.events.find(e=>e.id===data.id&&e.kind==='buy'&&!e.void);check(e&&positive(data.quantity));if(e.manual&&JSON.stringify(f.manual[e.location][e.product]??null)===JSON.stringify(e.manualAfter??null)){const left=Math.max(0,e.manual.quantity-data.quantity);if(left)f.manual[e.location][e.product]={quantity:left};else delete f.manual[e.location][e.product];e.manualAfter=clone(f.manual[e.location][e.product]??null);}e.quantity=data.quantity;
+  const e=f.events.find(e=>e.id===data.id&&e.kind==='buy'&&!e.void);check(e&&positive(data.quantity));const r=adoptManual(f,e.location,e.product);e.quantity=data.quantity;if(e.manualToken===r.token)updateManual(f,e.location,e.product,r);
  }else if(action==='foodTransferPrepared'){
   const source=mealRow(f,data.from),target=mealRow(f,data.to),prep=prepared(f,data.from);
   check(prep&&!doneMeal(f,data.from)&&!prepared(f,data.to)&&!doneMeal(f,data.to)&&source.location===target.location&&source.recipeId===target.recipeId&&!target.outside,'No se puede asociar esta preparación a ese plato.');
   prep.meals=prep.meals.map(x=>x===data.from?data.to:x);prep.mealItems??={};prep.mealItems[data.to]=prep.mealItems[data.from]??source.items;delete prep.mealItems[data.from];target.items=source.items;
  }else if(action==='foodMealChoice'){
   const p=mealRow(f,data.id);check(!doneMeal(f,data.id)&&!prepared(f,data.id),'La preparación o registro ya existe.');if(data.recipeId){const r=recipe(f,data.recipeId);check(r?.slot===p.slot&&r.types.includes(p.type));p.recipeId=r.id;p.items=ingredientsFor(f,r,p.location);}
-  if(typeof data.outside==='boolean')p.outside=data.outside;if(typeof data.keep==='boolean')p.keep=data.keep;
+  if(typeof data.outside==='boolean'){p.outside=data.outside;p.outsideOrigin='manual';}if(typeof data.keep==='boolean')p.keep=data.keep;
   if(data.items){const r=recipe(f,p.recipeId),items=validateItems(f,data.items);check(items.length===r.ingredients.length&&items.every((i,j)=>{const a=r.ingredients[j];return a.options.includes(i.product)&&i.unit===a.unit&&(a.max==null?i.quantity===null:i.quantity!=null&&i.quantity<=(a.max)&&i.quantity>=(a.min??0));}),'Elige una alternativa y cantidad contemplada en la receta.');p.items=items;}
  }else if(action==='foodCook'){
   const ids=[...new Set(data.ids??[])];check(ids.length>0&&ids.length<=7);const rows=ids.map(id=>mealRow(f,id));check(rows.every((p,i)=>p.location===rows[0].location&&!p.outside&&!doneMeal(f,ids[i])&&!prepared(f,ids[i])));
@@ -203,8 +233,8 @@ export function foodAction(s,action,data,now){
  }else if(action==='foodEditMeal'){
   const e=f.events.find(x=>x.id===data.id&&x.kind==='meal'&&!x.void);check(e);e.items=validateItems(f,data.items);e.outside=!!data.outside;e.note=String(data.note??'').slice(0,250);
   if(data.usePrepared===false)e.preparedFrom=null;
- }else if(action==='foodUndoMeal'){
-  const e=f.events.find(x=>x.id===data.id&&x.kind==='meal'&&!x.void);check(e);e.void=true;
+ }else if(action==='foodUndoMeal'||action==='foodUndoCook'){
+  const e=f.events.find(x=>x.id===data.id&&x.kind===(action==='foodUndoCook'?'cook':'meal')&&!x.void);check(e);check(e.kind!=='cook'||!f.events.some(x=>x.preparedFrom===e.id&&!x.void),'Corrige primero las comidas que utilizaron esta preparación.');e.void=true;
  }else throw Error('Acción de alimentación desconocida.');
  replanFood(s,now);return s;
 }
@@ -215,13 +245,17 @@ export function foodTask(s,t,now){
  if(!slot)return null;const id=key(t.date??day(now),slot),p=f.plan[id];if(!p||s.contexts?.[p.date]?.location&&s.contexts[p.date].location!==p.location)return null;
  return {kind:k?.startsWith('prep-')?'cook':'meal',id,location:p.location};
 }
-export function foodTaskAllowed(s,t,now){const f=foodData(s);if(!f?.recipes.length)return true;const a=foodTask(s,t,now);if(a?.kind==='cook'){const p=f.plan[a.id];return !!p&&!p.outside&&!prepared(f,a.id)&&!doneMeal(f,a.id);}if(a?.kind==='meal')return !doneMeal(f,a.id);return true;}
-export function completeFoodTask(s,binding,now){
+export function foodTaskAllowed(s,t,now){const f=foodData(s);if(!f?.recipes.length)return true;const a=foodTask(s,t,now);if(a?.kind==='cook'){const p=f.plan[a.id];return !!p&&!p.outside&&!prepared(f,a.id)&&!doneMeal(f,a.id);}if(a?.kind==='meal')return !doneMeal(f,a.id);if(a?.kind==='batch'){const eligible=new Set(foodPlan(s,now).filter(p=>p.location===a.location&&!p.outside&&!p.record&&!p.prepared).map(p=>p.id));return a.ids.every(id=>eligible.has(id));}return true;}
+export function completeFoodTask(s,binding,now,sourcePlan={}){
  const f=foodData(s);if(!f||!binding)return;
+ const resolve=id=>{const p=sourcePlan[id]??f.plan[id];if(!p||p.location!==binding.location)return null;if(f.plan[id]?.location===p.location){if(!doneMeal(f,id)&&!prepared(f,id))f.plan[id]=clone(p);return id;}
+  if(!f.plan[id]){f.plan[id]=clone(p);return id;}const archive=archiveKey(f.plan,id,p.location);f.plan[archive]=clone(p);return archive;};
+ if(binding.id){const id=resolve(binding.id);if(!id)return;binding={...binding,id};}
+ if(binding.ids)binding={...binding,ids:binding.ids.map(resolve).filter(Boolean)};
  if(binding.kind==='meal'){const p=f.plan[binding.id];if(p&&!doneMeal(f,binding.id))setMeal(f,binding.id,p,p.outside?[]:p.items??[],now,{outside:p.outside});}
  if(binding.kind==='cook'){const p=f.plan[binding.id];if(p&&!p.outside&&!prepared(f,binding.id)&&!doneMeal(f,binding.id))addEvent(f,{kind:'cook',location:p.location,meals:[binding.id],items:p.items??[],mealItems:{[binding.id]:p.items??[]}},now);}
  if(binding.kind==='batch'){const ids=binding.ids.filter(id=>f.plan[id]&&!prepared(f,id)&&!doneMeal(f,id)&&!f.plan[id].outside);if(ids.length)addEvent(f,{kind:'cook',location:binding.location,meals:ids,items:ids.flatMap(id=>f.plan[id].items??[]),mealItems:Object.fromEntries(ids.map(id=>[id,f.plan[id].items??[]]))},now);}
- if(binding.kind==='thaw'){for(const i of binding.items){const st=inventory(f,binding.location).get(i.product);if(st.lots.some(l=>l.storage==='congelador'&&l.quantity>=i.quantity))addEvent(f,{kind:'move',location:binding.location,product:i.product,quantity:i.quantity,from:'congelador',storage:'nevera',opened:false},now);}}
+ if(binding.kind==='thaw'){for(const i of binding.items){const st=inventory(f,binding.location).get(i.product);if(st.lots.filter(l=>l.storage==='congelador').reduce((n,l)=>n+l.quantity,0)+1e-8>=i.quantity)addEvent(f,{kind:'move',location:binding.location,product:i.product,quantity:i.quantity,from:'congelador',storage:'nevera',opened:false},now);}}
  replanFood(s,now);
 }
 export function foodTaskName(s,t,now){const a=foodTask(s,t,now),f=foodData(s),p=a?.id&&f.plan[a.id];if(!p)return t.name;return p.outside?'Comida fuera del menú':recipe(f,p.recipeId)?.name??t.name;}
@@ -232,22 +266,22 @@ export function refreshFoodState(state,now){
  // Manage only our own suggested tasks; explicitly edited/active tasks remain intact.
  const offers=[];
  if(c&&locOK(c.location)&&!s.closed?.[date]){
-  const list=shoppingList(s,c.location,now).filter(x=>!x.review&&x.quantity>0);
+  const inv=inventory(f,c.location),list=shoppingList(s,c.location,now,inv).filter(x=>!x.review&&x.quantity>0);
   if(list.length>=3||list.some(x=>x.first===date||x.first===day(now,1))){
    offers.push({catalogKey:'shopping:'+c.location,name:'Comprar y guardar la compra',seconds:40*60,location:c.location,foodAction:{kind:'shop',location:c.location}});
   }
   const plan=foodPlan(s,now).filter(p=>p.location===c.location&&!p.prepared&&!p.record&&!p.outside);
   const pairs=plan.filter(p=>p.recipe?.batch&&p.date===date);
   for(const p of pairs){const next=plan.find(x=>x.date===day(now,1)&&x.recipeId===p.recipeId);if(!next)continue;
-   const items=[...p.items,...next.items],inv=inventory(f,c.location),totals=new Map();
+   const items=[...p.items,...next.items],totals=new Map();
    for(const i of items)if(i.quantity!=null)totals.set(i.product,(totals.get(i.product)||0)+i.quantity);
    if([...totals].every(([id,q])=>inv.get(id).quantity>=q)){offers.push({catalogKey:'batch-cook',name:'Preparar dos raciones',seconds:40*60,location:c.location,foodAction:{kind:'batch',location:c.location,ids:[p.id,next.id]}});break;}
   }
-  const inv=inventory(f,c.location),thaw=new Map();
-  for(const p of plan.filter(p=>p.date===day(now,1)))for(const i of p.items){
-   if(i.quantity==null)continue;const st=inv.get(i.product),fresh=st.lots.filter(l=>l.storage!=='congelador').reduce((n,l)=>n+l.quantity,0),need=Math.max(0,i.quantity-fresh);
-   if(need&&st.lots.some(l=>l.storage==='congelador'&&l.quantity>=need))thaw.set(i.product,Math.max(thaw.get(i.product)||0,need));
-  }
+  const thaw=new Map(),totals=new Map();
+  for(const p of plan.filter(p=>p.date===day(now,1)))for(const i of p.items)if(i.quantity!=null)totals.set(i.product,(totals.get(i.product)||0)+i.quantity);
+  // Reserve any remaining fresh stock for today's pending meals first.
+  const todayNeeds=new Map();for(const p of plan.filter(p=>p.date===date))for(const i of p.items)if(i.quantity!=null)todayNeeds.set(i.product,(todayNeeds.get(i.product)||0)+i.quantity);
+  for(const [product,quantity] of totals){const st=inv.get(product),fresh=Math.max(0,st.lots.filter(l=>l.storage!=='congelador').reduce((n,l)=>n+l.quantity,0)-(todayNeeds.get(product)||0)),frozen=st.lots.filter(l=>l.storage==='congelador').reduce((n,l)=>n+l.quantity,0),need=Math.min(frozen,Math.max(0,quantity-fresh));if(need>0)thaw.set(product,need);}
   if(thaw.size)offers.push({catalogKey:'food-thaw',name:'Revisar alimentos congelados para mañana',seconds:5*60,location:c.location,ready:new Date(now).setHours(18,0,0,0),foodAction:{kind:'thaw',location:c.location,items:[...thaw].map(([product,quantity])=>({product,quantity}))}});
  }
  const desired=new Map(offers.map(t=>[t.catalogKey,t]));

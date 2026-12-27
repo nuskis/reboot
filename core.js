@@ -1,12 +1,12 @@
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.7.1';
-import {planningScope} from './planning-cache.js?v=0.7.1';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.7.1';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.7.1';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.7.1';
-import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.7.1';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.7.2';
+import {planningScope} from './planning-cache.js?v=0.7.2';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.7.2';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.7.2';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.7.2';
+import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.7.2';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.7.1';
+export const VERSION = '0.7.2';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -249,7 +249,7 @@ function reconcileGymDecision(state,now){
   if(!moved&&!skipped)return state;
   const s=structuredClone(state);s.contexts[date].train=false;
   if(moved){
-    const tomorrow=day(now,1);if(s.contexts[tomorrow])s.contexts[tomorrow].train=true;
+    const tomorrow=day(now,1);if(s.contexts[tomorrow]){s.gymPostponements??={};s.gymPostponements[date]={tomorrow,previous:!!s.contexts[tomorrow].train};s.contexts[tomorrow].train=true;}
     for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.date<=date&&t.id!==s.active?.id){t.dueSince??=t.date;t.date=tomorrow;t.ready=now;t.explicitTomorrow=true;}
   }
   return s;
@@ -313,24 +313,43 @@ function refreshBase(state,now=Date.now()) {
   return syncGymPreparation(s,now);
 }
 export const elapsed = (s, now = Date.now()) => s.active ? Math.max(0, Math.floor((now-s.active.started)/1000)) : 0;
+// A meal/preparation recorded from Hoy has one identity in both ledgers.
+function linkedFoodHistory(s,e){
+ const ref=e.plannerRecord;if(!ref)return null;
+ const matches=s.history.filter(h=>h.status==='done'&&h.at===ref.at);
+ const expected=e.kind==='meal'?h=>h.catalogKey===e.meal?.split('|')[1]:e.kind==='cook'?h=>h.catalogKey==='batch-cook'||h.catalogKey==='prep-breakfast'||h.catalogKey?.startsWith('prep-lunch:')||h.catalogKey?.startsWith('prep-dinner:'):e.kind==='move'?h=>h.catalogKey==='food-thaw':()=>false;
+ const direct=matches.find(h=>h.id===ref.id&&expected(h));if(direct)return direct;
+ // Prior versions could remap the planner ID without the food link. Repair
+ // only uniquely identifiable same-time, same-kind realizations; never guess.
+ const candidates=matches.filter(expected);return candidates.length===1?candidates[0]:null;
+}
 export function change(state,action,data={},now=Date.now()){
-  if(action.startsWith('food'))return refreshFoodState(foodAction(structuredClone(state),action,data,now),now);
   const f=foodData(state);
-  if(!f)return changeBase(state,action,data,now);
-  const target=action==='record'?(state.tasks.find(t=>t.catalogKey===data.key&&t.date<=day(now))??{catalogKey:data.key,date:day(now)}):state.tasks.find(t=>t.id===(state.active?.id??data.id));
-  const binding=action==='record'?foodTask(state,target,now):state.active?.foodBinding??foodTask(state,target,now);
-  const next=changeBase(state,action,data,now);
-  if(['start','startNow'].includes(action)&&next.active&&!state.active){const t=next.tasks.find(t=>t.id===next.active.id),b=foodTask(next,t,now);if(b)next.active.foodBinding=structuredClone(b);}
-  if(['done','finish','record'].includes(action)&&binding&&next.history.slice(state.history.length).some(h=>h.status==='done'&&(target?.id==null||h.id===target.id))){
-    const oldCount=foodData(next).events.length;completeFoodTask(next,binding,now);
-    const h=next.history.slice(state.history.length).find(h=>h.status==='done'&&(target?.id==null||h.id===target.id));
-    for(const e of foodData(next).events.slice(oldCount)){e.plannerRecord={id:h.id,at:h.at};}
+  if(action.startsWith('food')){
+    const event=['foodUndoMeal','foodUndoCook'].includes(action)&&f?.events.find(e=>e.id===data.id&&!e.void);
+    const linked=event&&linkedFoodHistory(state,event);
+    const next=foodAction(structuredClone(state),action,data,now);
+    if(linked)return change(next,'undoCompletion',{id:linked.id,at:linked.at,record:linked},now);
+    return refresh(next,now);
   }
-  if(action==='undoCompletion'){
-    for(const e of foodData(next).events.filter(x=>x.plannerRecord?.id===data.id&&x.plannerRecord?.at===data.at&&!x.void)){
-      if(e.kind==='cook'&&foodData(next).events.some(x=>x.preparedFrom===e.id&&!x.void))throw Error('Corrige primero las comidas que utilizaron esta preparación.');
+  if(!f)return changeBase(state,action,data,now);
+  let base=state;
+  if(action==='undoCompletion'||action==='undoShower'){
+    base=structuredClone(state);
+    for(const e of foodData(base).events.filter(x=>!x.void)){
+      const h=linkedFoodHistory(state,e);if(!h||h.id!==data.id||h.at!==data.at)continue;
+      if(e.kind==='cook'&&foodData(base).events.some(x=>x.preparedFrom===e.id&&!x.void))throw Error('Corrige primero las comidas que utilizaron esta preparación.');
       e.void=true;
     }
+  }
+  const target=action==='record'?(state.tasks.find(t=>t.catalogKey===data.key&&t.date<=day(now))??{catalogKey:data.key,date:day(now)}):state.tasks.find(t=>t.id===(state.active?.id??data.id))??(data.id==null?available(state,now)[0]:null);
+  const binding=action==='record'?foodTask(state,target,now):state.active?.foodBinding??foodTask(state,target,now);
+  const next=changeBase(base,action,data,now);
+  if(['start','startNow'].includes(action)&&next.active&&!state.active){const t=next.tasks.find(t=>t.id===next.active.id),b=foodTask(next,t,now);if(b)next.active.foodBinding=structuredClone(b);}
+  if(['done','finish','record'].includes(action)&&binding&&next.history.slice(state.history.length).some(h=>h.status==='done'&&(target?.id==null||h.id===target.id))){
+    const oldCount=foodData(next).events.length;completeFoodTask(next,binding,now,f.plan);
+    const h=next.history.slice(state.history.length).find(h=>h.status==='done'&&(target?.id==null||h.id===target.id));
+    for(const e of foodData(next).events.slice(oldCount)){e.plannerRecord={id:h.id,at:h.at};}
   }
   return refreshFoodState(next,now);
 }
@@ -351,6 +370,7 @@ function changeBase(state, action, data = {}, now = Date.now()) {
     s.contexts[date]={location:data.location,work:data.work,train:data.train};
     // An explicit switch back to gym today supersedes the earlier postponement.
     if(data.train&&!gymTodayProgress(s,now)){
+      const postponed=s.gymPostponements?.[date];if(postponed){if(s.contexts[postponed.tomorrow]?.train===true)s.contexts[postponed.tomorrow].train=postponed.previous;delete s.gymPostponements[date];}
       for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.explicitTomorrow&&t.date===day(now,1)&&t.dueSince<=date){t.date=date;t.ready=now;delete t.explicitTomorrow;delete t.deferred;}
       if(was?.train===false&&!s.tasks.some(t=>t.catalogKey==='training'&&t.date<=date)&&s.history.some(h=>h.catalogKey==='training'&&h.status==='cancelled'&&h.reason==='omit'&&day(h.at)===date)){
         const d=definition('training');s.tasks.push({id:s.nextId++,name:d.name,catalogKey:d.key,requires:d.requires,seconds:(data.location==='mataro'?120:d.minutes)*60,date,ready:now});
@@ -363,6 +383,7 @@ function changeBase(state, action, data = {}, now = Date.now()) {
     if(!validContext(data))throw Error('Responde las tres preguntas del día.');
     if(data.wake!=null&&!validMinute(data.wake))throw Error('Hora de despertar no válida.');
     s.contexts[data.date]={location:data.location,work:data.work,train:data.train};
+    for(const [date,p] of Object.entries(s.gymPostponements??{}))if(p.tomorrow===data.date)delete s.gymPostponements[date];
     s.preferences??={};s.preferences.wake??={};
     if(Object.hasOwn(data,'wake')){if(data.wake==null)delete s.preferences.wake[data.date];else s.preferences.wake[data.date]=data.wake;}
     return syncGymPreparation(s,now);

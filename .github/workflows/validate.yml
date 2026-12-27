@@ -24,7 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
       - uses: actions/checkout@v4
         with:
-          ref: 1fce1991d17c4d90f515a992c29ce328b5e372e4
+          ref: 598ef3c64785fc7efe883cda53d3e5819d9cf7a4
           path: legacy
           persist-credentials: false
       - name: UI funcional Chromium

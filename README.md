@@ -1,4 +1,4 @@
-# Reboot 0.7.0
+# Reboot 0.7.1
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -105,6 +105,8 @@ Motor determinista: gimnasio matinal cuando cabe, cuidado posterior, rutinas fac
 ### Estabilización 0.6.4
 El índice de historial se crea únicamente durante una previsión o selección; los cálculos no escriben datos ni se reutilizan tras cambios. Benchmark reproducible: `TZ=Europe/Madrid node tests/planner-benchmark.mjs` (0/600/1800/7300 registros sintéticos; milisegundos de plan y selector). Se protegen comidas principales, compromisos y trayectos; el sueño recomendado avisa sin impedir elegir voluntariamente. Los pasos aplazados no retrasan los otros pasos y el tiempo simultáneo real no se recorta.
 
-### Alimentación y compra (0.7.0)
+### Alimentación y compra (0.7.1)
 Desde Mi espacio → Alimentación, importa un JSON privado (versión 1, productos y recetas; los ingredientes admiten opciones y rangos o cantidades no indicadas). No se distribuye ningún recetario personal. La previsión usa contexto real, semana habitual y excepciones hasta siete días o antes del siguiente viaje; no reescribe comidas registradas ni preparadas. La selección de la receta es estable; la compra usa las cantidades máximas de intervalos como estimación de aprovisionamiento y los registros pueden corregirse. Las estimaciones de conservación son avisos de revisión, no fechas de seguridad. La compra general tiene una lista por domicilio, mínimos, catálogo y cesta reversible. La sección de inventario permite revisar cantidades, almacenamiento y apertura. El historial de alimentación guarda ingredientes y unidades, sin nutrición ni precios.
 El almacenamiento conserva el esquema JSON 1 y el campo aditivo y atómico foodData. Los movimientos se reproducen para calcular existencias; preparación y consumo separan efectos, las correcciones conservan el registro, y una compra anulada se revierte. Sin red, tras la primera carga online y activación del service worker, se conserva la app pública en caché y los datos permanecen locales; no se cachean llamadas privadas. La sincronización existente reanuda el envío al reconectar. No borrar datos al actualizar. Pruebas: npm test y tests/food-browser.mjs con servidor HTTP local y Chromium.
+
+Si se aplaza el gimnasio a mañana o se omite la fuerza, Hoy y el menú se recalculan sin modificar comidas registradas ni preparadas. Editar día permite volver a activarlo.

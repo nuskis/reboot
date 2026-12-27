@@ -1,12 +1,12 @@
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.7.0';
-import {planningScope} from './planning-cache.js?v=0.7.0';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.7.0';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.7.0';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.7.0';
-import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.7.0';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.7.1';
+import {planningScope} from './planning-cache.js?v=0.7.1';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.7.1';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.7.1';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.7.1';
+import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.7.1';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.7.0';
+export const VERSION = '0.7.1';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -237,7 +237,24 @@ export function notices(s,now=Date.now(),forecast=null){
 }
 // One pending instance per catalog key. Completed/cancelled instances govern recurrence;
 // changing today's answers only hides incompatible tasks, never deletes them.
-export function refresh(state,now=Date.now()) {return refreshFoodState(refreshBase(state,now),now);}
+// The day answer is a plan, but an explicit decision to skip/move strength
+// training must change it too. Recover decisions saved by 0.7.1 on reload.
+const gymStartKeys=['gym-prepare','gym-out','training'];
+const gymTodayProgress=(s,now)=>s.history.some(h=>h.catalogKey==='training'&&['done','partial'].includes(h.status)&&day(h.at)===day(now));
+function reconcileGymDecision(state,now){
+  const date=day(now),c=context(state,now);
+  if(!c?.train||gymTodayProgress(state,now)||state.tasks.some(t=>t.id===state.active?.id&&t.catalogKey==='training'))return state;
+  const moved=state.tasks.some(t=>gymStartKeys.includes(t.catalogKey)&&t.explicitTomorrow&&t.date===day(now,1)&&t.dueSince<=date);
+  const skipped=!state.tasks.some(t=>t.catalogKey==='training'&&t.date<=date)&&state.history.some(h=>h.catalogKey==='training'&&h.status==='cancelled'&&h.reason==='omit'&&day(h.at)===date);
+  if(!moved&&!skipped)return state;
+  const s=structuredClone(state);s.contexts[date].train=false;
+  if(moved){
+    const tomorrow=day(now,1);if(s.contexts[tomorrow])s.contexts[tomorrow].train=true;
+    for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.date<=date&&t.id!==s.active?.id){t.dueSince??=t.date;t.date=tomorrow;t.ready=now;t.explicitTomorrow=true;}
+  }
+  return s;
+}
+export function refresh(state,now=Date.now()) {return refreshFoodState(refreshBase(reconcileGymDecision(state,now),now),now);}
 function refreshBase(state,now=Date.now()) {
   const c=context(state,now);
   let s=state;
@@ -330,7 +347,15 @@ function changeBase(state, action, data = {}, now = Date.now()) {
   if(['goalEdit','goalRecord','goalCorrect','goalReminder'].includes(action))return goalAction(s,action,data,now);
   if(action==='context'){
     if(!validContext(data)) throw Error('Responde las tres preguntas del día.');
-    s.contexts[day(now)]={location:data.location,work:data.work,train:data.train};
+    const date=day(now),was=context(s,now);
+    s.contexts[date]={location:data.location,work:data.work,train:data.train};
+    // An explicit switch back to gym today supersedes the earlier postponement.
+    if(data.train&&!gymTodayProgress(s,now)){
+      for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.explicitTomorrow&&t.date===day(now,1)&&t.dueSince<=date){t.date=date;t.ready=now;delete t.explicitTomorrow;delete t.deferred;}
+      if(was?.train===false&&!s.tasks.some(t=>t.catalogKey==='training'&&t.date<=date)&&s.history.some(h=>h.catalogKey==='training'&&h.status==='cancelled'&&h.reason==='omit'&&day(h.at)===date)){
+        const d=definition('training');s.tasks.push({id:s.nextId++,name:d.name,catalogKey:d.key,requires:d.requires,seconds:(data.location==='mataro'?120:d.minutes)*60,date,ready:now});
+      }
+    }
     return refresh(s,now);
   }
   if(action==='prepareTomorrow'){

@@ -53,3 +53,20 @@ test('manual buy, partial quantity and reversal; no price fields',()=>{
  s=run(s,'foodBuy',{location:loc,product:'soap',quantity:1});assert.equal(shoppingList(s,loc,n).find(x=>x.id==='soap').quantity,2);
  const e=basket(foodData(s),loc,n)[0];s=run(s,'foodUndoBuy',{id:e.id});assert.equal(shoppingList(s,loc,n).find(x=>x.id==='soap').quantity,3);
 });
+test('moving strength to tomorrow changes today meal and shopping; old 0.7.0 state also recovers',()=>{
+ let s=seed();const id=s.tasks.find(t=>t.catalogKey==='training').id;
+ s=run(s,'foodWeek',{weekday:new Date(tomorrow+'T12:00:00').getDay(),location:loc,train:false});
+ const legacy=structuredClone(s);Object.assign(legacy.tasks.find(t=>t.id===id),{date:tomorrow,dueSince:date,explicitTomorrow:true});
+ for(const a of [run(s,'tomorrow',{id}),refresh(legacy,n)]){
+  assert.equal(a.contexts[date].train,false);assert.equal(foodPlan(a,n).find(p=>p.date===date).recipeId,'rest');assert.equal(foodPlan(a,n).find(p=>p.date===tomorrow).recipeId,'train');
+  assert.ok(!schedule(a,n).some(r=>['training','gym-prepare','gym-out','gym-back','gym-late-shower','gym-late-care'].includes(r.task.catalogKey)));
+  assert.equal(shoppingList(a,loc,n).find(x=>x.id==='other-sample').needed,80);
+  const restored=run(a,'context',{location:loc,work:false,train:true});assert.equal(restored.contexts[date].train,true);assert.equal(restored.tasks.find(t=>t.catalogKey==='training').date,date);
+ }
+});
+test('omitting strength switches meals without losing completed food; editing the day can reinstate it',()=>{
+ let s=seed();const id=s.tasks.find(t=>t.catalogKey==='training').id;
+ s=run(s,'omit',{id});assert.equal(s.contexts[date].train,false);assert.equal(foodPlan(s,n)[0].recipeId,'rest');
+ s=run(s,'context',{location:loc,work:false,train:true});assert.equal(s.contexts[date].train,true);assert.equal(foodPlan(s,n)[0].recipeId,'train');assert.ok(s.tasks.some(t=>t.catalogKey==='training'&&t.date===date));
+ s=run(s,'record',{key:'training'});s=run(s,'context',{location:loc,work:false,train:false});assert.equal(foodPlan(s,n)[0].recipeId,'train');
+});

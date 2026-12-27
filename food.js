@@ -89,7 +89,7 @@ const prepared=(f,k)=>f.events.findLast(e=>e.kind==='cook'&&e.meals.includes(k)&
 const pendingReady=(f,k)=>prepared(f,k)&&!doneMeal(f,k);
 export function preparedFor(f,k){return pendingReady(f,k);}
 const travelDate=(s,now)=>s.tasks.filter(t=>t.trip&&t.fixedStart>=now).sort((a,b)=>a.fixedStart-b.fixedStart)[0]?.date;
-function dayContext(s,f,date){const actual=s.contexts?.[date];if(actual)return actual;const o=f.overrides[date],habit=f.week[new Date(date+'T12:00:00').getDay()];return o??habit??null;}
+function dayContext(s,f,date){const actual=s.contexts?.[date];if(actual)return !actual.train&&s.history.some(h=>h.catalogKey==='training'&&['done','partial'].includes(h.status)&&day(h.at)===date)?{...actual,train:true}:actual;const o=f.overrides[date],habit=f.week[new Date(date+'T12:00:00').getDay()];const forecast=o??habit??null;return forecast&&s.tasks.some(t=>t.catalogKey==='training'&&t.date===date&&t.explicitTomorrow)?{...forecast,train:true}:forecast;}
 function chooseRecipe(f,pool,loc,prior){
  const inv=inventory(f,loc);
  const score=r=>ingredientsFor(f,r,loc).reduce((n,i)=>{const x=inv.get(i.product);const soon=x.lots.some(l=>l.storage!=='congelador'&&l.opened);return n+(x.quantity>=(i.max??1)?3:0)+(soon?2:0)-(x.status==='empty'?2:0);},0)+(r.id===prior?10:0);

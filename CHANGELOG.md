@@ -1,4 +1,12 @@
 # Cambios
+## 0.6.4 — Estabilización
+- Índice temporal de historial, reutilización de cálculos y menos repintados.
+- Comidas principales protegidas de las reservas de gimnasio; validación común de inicio con compromisos y desplazamientos, también en descansos.
+- Avisos de sueño y cronómetros simultáneos; separación de pasos aplazados.
+- Controles faciales visibles antes del detalle, foco conservado y contraste mejorado.
+- Sin cambios de esquema, datos, historial ni protocolo de sincronización.
+- 195/195 Node, tres suites Chromium y reversión 0.6.3: [52090795544](https://github.com/nuskis/reboot/actions/runs/52090795544).
+
 ## 0.6.3 — inteligencia del planificador
 - Gimnasio prioritario de mañana compatible con compromisos y trabajo; higiene básica previa y ducha/arreglo posterior sin duplicidades.
 - Rutina facial agrupada, pasos ordenados y seguimiento individual; elección de actividades más accesible.
@@ -106,10 +114,3 @@
 - Interfaz móvil independiente, gestión básica de actividades, temporizador sin alarma y persistencia local.
 - Acciones de ejecución, aplazamiento, exclusión y replanificación básica.
 - Pruebas unitarias de lógica y persistencia.
-
-## 0.6.4 — Estabilización
-- Índice temporal de historial, reutilización de cálculos y menos repintados.
-- Comidas principales protegidas de las reservas de gimnasio; validación común de inicio con compromisos y desplazamientos, también en descansos.
-- Avisos de sueño y cronómetros simultáneos; separación de pasos aplazados.
-- Controles faciales visibles antes del detalle, foco conservado y contraste mejorado.
-- Sin cambios de esquema, datos, historial ni protocolo de sincronización.

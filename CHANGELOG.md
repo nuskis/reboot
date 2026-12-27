@@ -1,4 +1,7 @@
 # Cambios
+## 0.11.2 — Apertura de fuerza por ubicación
+- Adelanta la ventana mínima de fuerza en Valladolid a las 06:30 y unifica la validación de inicio con la reserva; mantiene las demás ubicaciones, duraciones y dependencias.
+
 ## 0.11.1 — Reuniones y despertar explícito
 - Tipo de compromiso laboral fijo: integra las reuniones en la previsión de trabajo, sin duplicar minutos, y registra únicamente tiempo real; conserva edición, cancelación y corrección de historial.
 - El despertar explícito anterior a las 06:00 habilita rutinas silenciosas sin alterar horarios comerciales/laborales ni la duración de fuerza. Resumen de mañana con desglose de reuniones y aviso del entrenamiento sin hueco.

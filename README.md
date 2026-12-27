@@ -1,4 +1,4 @@
-# Reboot 0.11.1
+# Reboot 0.11.2
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -130,3 +130,6 @@ El catálogo conserva las claves anteriores. Inglés admite lectura, preparació
 
 ### Reuniones de trabajo y despertar temprano (0.11.1)
 En + → Compromiso, selecciona «Reunión de trabajo» (también se puede editar un compromiso existente). Los tramos futuros de reuniones computan como trabajo en la previsión; únicamente el tiempo confirmado o cronometrado reduce el trabajo real pendiente. No se clasifica por el nombre ni se atribuyen minutos de reuniones vencidas sin confirmar. Si se configura despertar antes de las 06:00, las rutinas silenciosas se ajustan; horarios de comercio, trabajo, entrenamiento y tareas ruidosas se conservan. El resumen de mañana distingue trabajo en reuniones y entrenamiento sin hueco.
+
+### Apertura de fuerza (0.11.2)
+La ventana mínima de fuerza en Valladolid comienza a las 06:30; en Mataró y las demás ubicaciones se conserva la referencia anterior. La misma ventana rige reservas e inicio directo. No se adelantan otras franjas ni se acorta la sesión; solo se reserva si encajan también preparación, desplazamientos, comidas, trabajo y descanso.

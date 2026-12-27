@@ -340,3 +340,6 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 ## 0.11.1 — Correcciones de uso real
 - Reunión de trabajo es un tipo explícito de compromiso fijo (sin inferir por nombre); cuenta dentro del tiempo laboral previsto, no como carga adicional. Solo minutos confirmados o cronometrados cuentan como realizados; editar/quitar/revertir recalcula y conserva datos. No convertir citas personales ni contactos en reuniones.
 - Despertar explícito anterior a las 06:00 adelanta rutinas silenciosas, no horarios comerciales, franjas de trabajo, tareas ruidosas ni duración/ventana de entrenamiento. La reserva sigue respetando 0.10.0; si no cabe, explicarlo también en el resumen de mañana.
+
+## 0.11.2 — Hora de acceso a fuerza
+- Confirmada la referencia de apertura de Valladolid a las 06:30. Mantener 07:00 en las demás ubicaciones. Una única ventana para reserva e inicio; el desayuno ligero y los trayectos preceden a fuerza, la sesión completa sigue condicionada por las demás reglas de 0.10.0 y 0.11.1. No adelantar otras franjas.

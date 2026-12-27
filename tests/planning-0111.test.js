@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,change,day,previewTomorrow,schedule,refresh,notices} from '../core.js';
+import {initial,change,day,previewTomorrow,schedule,refresh,notices,activityFits,activityWindow} from '../core.js';
 import {workRowSeconds} from '../planner.js';
 import {CATALOG} from '../catalog.js';
 const at=(h,m=0,d=28)=>new Date(2026,11,d,h,m).getTime(), min=60000;
@@ -40,8 +40,18 @@ test('despertar explícito a las cinco adelanta rutina silenciosa, conserva las 
  for(const [a,b] of [[at(10),at(11)],[at(11,30),at(12,30)],[at(15),at(17)]])s=meeting(s,n,a,b);
  const before=structuredClone(s),p=previewTomorrow(s,n);assert.deepEqual(s,before);
  assert.equal(p.start,at(5));assert.equal(p.rows[0].start,at(5));assert.equal(p.workPlanned,240*60);assert.equal(p.meetingPlanned,240*60);
- const gym=p.rows.find(x=>x.task.catalogKey==='training');assert.equal(gym.seconds,90*60);assert.ok(gym.start>=at(7));assert.ok(!p.trainingMissing);
+ const gym=p.rows.find(x=>x.task.catalogKey==='training');assert.equal(gym.seconds,90*60);assert.equal(gym.start,at(6,30));assert.ok(!p.trainingMissing);
  assert.ok(p.rows.every((r,i)=>!i||r.start>=p.rows[i-1].end));assert.ok(p.rows.filter(r=>r.task.catalogKey?.startsWith('laundry:')).every(r=>r.start>=at(9)));
  // Same plan at real wake: never schedule before actual time.
  const actual=refresh(s,at(5,15));assert.ok(schedule(actual,at(5,15)).every(r=>r.start>=at(5,15)));
+});
+
+test('la apertura de fuerza se aplica por ubicación también al inicio directo',()=>{
+ const n=at(5);for(const [location,opening] of [['valladolid',at(6,30)],['mataro',at(7)]]){
+  let s=change(initial(),'context',{location,work:false,train:true},n);s.preferences={...s.preferences,wake:{default:300}};
+  const t=s.tasks.find(t=>t.catalogKey==='training');assert.equal(activityWindow(s,t,n).start,opening);
+  assert.ok(!activityFits(s,t,n,opening-min,false));assert.ok(activityFits(s,t,n,opening,false));
+  const rows=schedule(s,n),gym=rows.find(x=>x.task.catalogKey==='training');assert.ok(gym&&gym.start>=opening);
+  assert.equal(gym.seconds,(location==='valladolid'?90:120)*60);assert.ok(rows.every((r,i)=>!i||r.start>=rows[i-1].end));
+ }
 });

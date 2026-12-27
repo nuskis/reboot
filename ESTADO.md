@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.11.3**. Entrenamiento prioritario diario; candidata pendiente de puerta de pruebas.
+**Versión: 0.11.3**. Entrenamiento prioritario diario; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -61,3 +61,5 @@
 - **Puerta 0.11.2 superada:** [52169924782](https://github.com/nuskis/reboot/actions/runs/52169924782), candidata 0268f19e978e14265adc119f9c855e468eda1d98. 246/246 Node y seis suites Chromium; regresión de apertura por ubicación, inicio directo y reserva completa con reuniones y despertar a las 05:00. Sin cambios de esquema, datos ni protocolo. No se repite Supabase real ni se prueban dispositivos físicos. Recargar sin borrar almacenamiento y revisar la previsión de mañana tras clasificar reuniones.
 
 - 0.11.3: tres opciones de entrenamiento por día, reserva integral prioritaria con déficit laboral explícito, objetivo intacto salvo edición manual. Escenario sintético de despertar temprano con tres compromisos, sin acceso a datos personales.
+
+- **Puerta 0.11.3 superada:** [52172733179](https://github.com/nuskis/reboot/actions/runs/52172733179), candidata ae2749af7dcb851b0523f39d8af4ddb70b25461a. 251/251 Node y seis suites Chromium; escenario sintético completo, persistencia y controles móviles. No se ha ejecutado Supabase real ni accedido a datos personales.

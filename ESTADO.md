@@ -33,3 +33,5 @@
 - **Puerta 0.7.0 superada:** [52097446132](https://github.com/nuskis/reboot/actions/runs/52097446132), código e9d1fab11bdbd926aff8884219bf5d67608982f2. 201/201 Node, cuatro suites Chromium incluida reversión con 0.6.4 y compra móvil offline. Persistencia local, aislamiento de domicilios, corrección de cesta y registro, protección de preparaciones y ausencia de doble descuento. Sin cambios de protocolo; no se repite Supabase real. Importación del recetario únicamente desde archivo privado.
 
 - **Puerta 0.7.1 superada:** [52099429694](https://github.com/nuskis/reboot/actions/runs/52099429694), código b5fe2f1d9a638c3b4a8bb4c18852558c328fa83b. 203/203 Node, cuatro suites Chromium, incluida recuperación móvil de un aplazamiento 0.7.0, recálculo del menú y reversión con versión previa; sin cambio de protocolo ni acceso a datos personales.
+
+- 0.7.2, benchmark sintético reproducible (35 productos adicionales, 10 recetas, siete días, compras y consumos alternados; medianas de 7, mismo estado): actualizar 0/1000/5000 movimientos 1,4/10,0/35,6 → 1,3/10,4/35,4 ms; regenerar menú 1,1/22,8/102,0 → 0,9/8,1/39,3 ms. No representa tiempos en dispositivo físico.

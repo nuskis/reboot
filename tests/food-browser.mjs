@@ -12,7 +12,7 @@ try{
  await dlg.getByRole('button',{name:'Guardar día',exact:true}).click();await dlg.waitFor({state:'hidden'});
  await p.locator('#nav-space').click();await p.locator('#show-food').click();
  await p.getByLabel('Recetario JSON').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
- await p.getByRole('button',{name:'Importar recetario'}).click();await p.getByText('Plato sintético',{exact:true}).waitFor();
+ await p.getByRole('button',{name:'Importar recetario'}).click();await p.getByRole('heading',{name:'Plato sintético',exact:true}).waitFor();
  // Reproduce a 0.7.1 postponement already stored on a phone, then reload.
  await p.locator('#nav-today').click();await p.locator('#context-edit').click();await dlg.locator('select').nth(2).selectOption('yes');await dlg.getByRole('button',{name:'Guardar día',exact:true}).click();await dlg.waitFor({state:'hidden'});
  await p.locator('#nav-space').click();await p.locator('#show-food').click();await p.getByText('Comida · Gimnasio',{exact:true}).waitFor();

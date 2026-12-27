@@ -59,7 +59,7 @@ try {
  const shop=async p=>{await p.locator('#nav-space').click();await p.locator('#show-shopping').click()};
  const pack={version:1,title:'Prueba sintética privada',products:[{id:'sample',name:'Producto sintético',unit:'g',category:'Prueba',storage:'despensa',reviewDays:5}],recipes:[{id:'sample-meal',name:'Plato sintético',slot:'lunch',types:['train','rest'],ingredients:[{options:['sample'],unit:'g',min:100,max:100}]}]};
  await food(a);await a.getByLabel('Recetario JSON').setInputFiles({name:'fixture.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(pack))});
- await a.getByRole('button',{name:'Importar recetario'}).click();await a.getByText('Plato sintético',{exact:true}).waitFor();await signed(a);await refresh(b);
+ await a.getByRole('button',{name:'Importar recetario'}).click();await a.getByRole('heading',{name:'Plato sintético',exact:true}).waitFor();await signed(a);await refresh(b);
  await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.foodData?.[0]?.recipes?.some(r=>r.id==='sample-meal'));
  await shop(a);await a.getByRole('button',{name:'Catálogo',exact:true}).click();await a.getByLabel('Buscar producto').fill('Producto sintético');
  await a.getByLabel('Cantidad de Producto sintético').fill('500');await a.getByRole('button',{name:'Añadir',exact:true}).click();await signed(a);

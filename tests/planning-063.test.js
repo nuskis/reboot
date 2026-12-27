@@ -53,3 +53,11 @@ test('hueco de 5 minutos: actividad divisible sin superar cita o convertir minut
  s=change(s,'startNow',choice,n);s=change(s,'finish',{},n+5*min);
  assert.ok(s.history.some(h=>h.catalogKey==='english'&&h.status==='done'&&h.seconds===300));
 });
+
+test('elegir actividad respeta la salida y preparación de una clase con compromiso real',()=>{
+ const n=at(17);let s=context(n);s=change(s,'plan',{name:'Clase sintética',sport:'pole',start:at(18),end:at(19)},n);
+ s=change(s,'add',{name:'Pendiente larga',minutes:50},n);
+ const t=s.tasks.find(t=>t.name==='Pendiente larga'),departure=schedule(s,n).find(r=>r.task.catalogKey==='pole-prepare');
+ assert.ok(departure);const choice=startChoices(s,n).find(x=>x.id===t.id);
+ if(choice)assert.ok(n+choice.seconds*1000<=departure.start);
+});

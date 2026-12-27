@@ -123,6 +123,10 @@ export function startChoices(s,now=Date.now(),forecast=schedule(s,now)){
   const limit=Math.min(sleepEnd(s,now),...fixed.map(t=>t.fixedStart));
   if(limit<=now)return [];
   const result=[],seen=new Set(),add=x=>{const id=x.key??x.id;if(!seen.has(id)){seen.add(id);result.push(x);}};
+  // Departure/preparation tied to a real fixed class is a genuine boundary.
+  // Gym reservations remain preferences and are not treated as appointments.
+  const protectedTravel=forecast.filter(r=>['pole-prepare','pole-out'].includes(r.task.catalogKey)&&r.end>now&&fixed.some(t=>t.sport==='pole'));
+  const protectedLimit=Math.min(limit,...protectedTravel.map(r=>Math.max(now,r.start)));
   const normal=(t,r)=>{
     if(!t||t.provisional||t.goalId||t.fixedStart!=null||isRoutineAnchor(t.catalogKey)||t.date>day(now)||excluded(s,t)||!compatible(s,t,now))return;
     const d=definition(t.catalogKey),current=r&&r.start<=now&&r.end>now;
@@ -139,7 +143,7 @@ export function startChoices(s,now=Date.now(),forecast=schedule(s,now)){
       if(last&&now<last.at+breakMinutes(s,last.at)*MIN)return;
     }
     const planned=current?(r.planned||r.seconds):estimate(s,t,now);
-    let boundary=Math.min(limit,activityWindow(s,candidate,now).end);
+    let boundary=Math.min(protectedTravel.some(x=>x.task.id===t.id&&x.start<=now)?limit:protectedLimit,activityWindow(s,candidate,now).end);
     if(t.catalogKey==='work'){
       const slots=workWindows(s,now),slot=slots?.find(([a,b])=>now>=stamp(now,a)&&now<stamp(now,b));
       if(slots&&!slot)return;
@@ -151,7 +155,7 @@ export function startChoices(s,now=Date.now(),forecast=schedule(s,now)){
     const seconds=wanted<=room?wanted:split&&room>=Math.min(wanted,minimumSession(t))?room:0;
     if(seconds>0)add({id:t.id,name:t.name,seconds,planned:!intentional(t)&&['goal','personal'].includes(d?.priority)&&t.catalogKey!=='work'?seconds:planned});
   };
-  const routine=(t,key)=>{const d=stepDefinition(key);if(!d)return;const x=advanceRoutine(s,t,d,now,limit);if(x)add(x);};
+  const routine=(t,key)=>{const d=stepDefinition(key);if(!d)return;const x=advanceRoutine(s,t,d,now,protectedLimit);if(x)add(x);};
   for(const r of forecast){
     const t=s.tasks.find(t=>t.id===(r.task.routineAnchorId??r.task.id));
     if(r.routineSteps?.length){for(const step of r.routineSteps)routine(t,step.id);}

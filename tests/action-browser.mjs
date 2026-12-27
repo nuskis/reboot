@@ -84,6 +84,7 @@ try {
  assert(await fp.getByRole('button',{name:'Elegir otra actividad',exact:true}).isVisible());
  await fp.locator('#facial-steps summary').click();assert.match(await fp.locator('#facial-steps').innerText(),/Aplicar sérum facial[\s\S]*Aplicar crema hidratante facial[\s\S]*Aplicar protector solar/);
  await fp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await fp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.routineStep==='am-serum');
  await fp.clock.fastForward(60000);await fp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await fp.waitForFunction(()=>document.querySelector('#facial-steps').textContent.includes('Paso actual: Aplicar crema hidratante facial'));
  await fp.locator('#actions').getByRole('button',{name:'Aplazar paso',exact:true}).click();
@@ -100,8 +101,10 @@ try {
  await tp.getByRole('button',{name:'Combinar con…',exact:true}).click();
  await tp.locator('#dialog').getByLabel('Actividad compatible').selectOption('english');
  await tp.getByRole('button',{name:'Empezar también',exact:true}).click();
- await tp.clock.fastForward(120000);
+ await tp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.extras?.english?.started>0);
+ await tp.clock.fastForward(121000);
  await tp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await tp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
  const saved=await tp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
  assert(saved.history.some(h=>h.catalogKey==='english'&&h.concurrent&&h.seconds>=120));
  assert(saved.history.some(h=>h.id===tripTask.id&&h.seconds>=120&&!h.concurrent));

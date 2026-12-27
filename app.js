@@ -66,7 +66,7 @@ function render(){
   const facial=facialPeriod(state.active?.routineStep??currentStep?.id);
   const faceSteps=facial?facialSteps(state,facial,now):[];
   const faceCurrent=state.active?.routineStep??currentStep?.id;
-  const faceOpen=$('facial-steps').querySelector('details')?.open??false;
+  const faceOpen=state.active?.routineStep&&facial?true:$('facial-steps').querySelector('details')?.open??false;
   $('facial-steps').hidden=!facial;$('facial-steps').replaceChildren();
   if(facial){
     const summary=document.createElement('p');summary.className='muted';summary.textContent='Paso actual: '+stepDefinition(faceCurrent).name;
@@ -129,7 +129,7 @@ function render(){
     const choices=startChoices(state,now,forecast);
     const first=next[0],step=first?.routineSteps?.[0]?.id;
     const advance=first&&choices.find(x=>step?x.key===step:x.id===first.task.id);
-    const choose=()=>open('chooseActivity');
+    const choose=()=>open('chooseActivity',t?{skipKey:currentStep?.id,skipId:t.routineAnchorId??t.id}:null);
     if(!t){
       if(advance)$('actions').replaceChildren(button('Adelantar · '+advance.name,()=>run('startNow',advance)),...$('actions').children);
       if(choices.some(x=>x!==advance))$('actions').append(button('Elegir actividad',choose,'outline secondary-action'));
@@ -237,7 +237,7 @@ function open(action,target){
     if(options.length){const selected=selectField('Actividad compatible',options.map(x=>[x.key,x.name]),options[0].key);save('Empezar también',()=>finish('activityExtra',{key:selected.value,operation:'start',expectedActive}));}
     else textField('No hay combinaciones disponibles ahora.');
   }else if(action==='chooseActivity'){
-    const choices=startChoices(state);
+    const choices=startChoices(state).filter(x=>x.key?x.key!==target?.skipKey:x.id!==target?.skipId);
     if(!choices.length)textField('No hay actividades que puedas iniciar ahora.');
     else{
       const selected=selectField('Actividad',choices.map(x=>[String(x.key??x.id),x.name+' · '+duration(x.seconds)]),String(choices[0].key??choices[0].id));

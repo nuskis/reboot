@@ -8,6 +8,7 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     constructor(tag='div'){this.tagName=tag;this.children=[];this.value='';this.textContent='';this.hidden=false;this.open=false;this.classList={toggle(){},add(){}}}
     append(...items){for(const item of items){if(item.parentElement)item.parentElement.children=item.parentElement.children.filter(x=>x!==item);item.parentElement=this;this.children.push(item)}}
     replaceChildren(...items){this.children=items}
+    querySelector(tag){return this.children.find(x=>x.tagName===tag)||null}
     setAttribute(){}
     addEventListener(event,fn){this['on'+event]=fn}
     click(){this.onclick?.()}

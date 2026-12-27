@@ -68,6 +68,44 @@ try {
  await idlePage.locator('#timer').waitFor({state:'visible'});
  assert.equal(await idlePage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.id),other.id);
  await idleContext.close();
+ // The grouped facial card exposes ordered steps and keeps individual records.
+ const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
+ let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);
+ face.preferences??={};face.preferences.personalRoutines={valladolid:{'am-serum':1,'am-sunscreen':1}};
+ face.excluded=CATALOG.filter(d=>d.key!=='care').map(d=>'catalog:'+d.key);
+ face.tasks=face.tasks.filter(t=>t.catalogKey==='care');
+ for(const key of ['am-outfit','am-deodorant','am-hair','am-dress'])face=change(face,'routineStep',{key,operation:'done'},faceAt);
+ face=change(face,'add',{name:'Alternativa sintética',minutes:10},faceAt);
+ const faceContext=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:390,height:844}});
+ await faceContext.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),face);
+ const fp=await faceContext.newPage();fp.on('pageerror',e=>errors.push(e.message));
+ await fp.clock.install({time:new Date(faceAt)});await fp.goto(url);
+ await fp.getByRole('heading',{name:'Rutina facial de mañana',exact:true}).waitFor();
+ assert(await fp.getByRole('button',{name:'Elegir otra actividad',exact:true}).isVisible());
+ await fp.locator('#facial-steps summary').click();assert.match(await fp.locator('#facial-steps').innerText(),/Aplicar sérum facial[\s\S]*Aplicar crema hidratante facial[\s\S]*Aplicar protector solar/);
+ await fp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await fp.clock.fastForward(60000);await fp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await fp.waitForFunction(()=>document.querySelector('#facial-steps').textContent.includes('Paso actual: Aplicar crema hidratante facial'));
+ await fp.locator('#actions').getByRole('button',{name:'Aplazar paso',exact:true}).click();
+ await fp.waitForFunction(()=>document.querySelector('#facial-steps').textContent.includes('Paso actual: Aplicar protector solar'));
+ assert.equal(await fp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.routineKey==='am-serum'&&h.status==='done').length),1);
+ await faceContext.close();
+ // Optional secondary clock for safe passenger transport, no duplicated main duration.
+ let trip=change(initial(),'context',{location:'other',work:false,train:false},n);
+ trip=change(trip,'plan',{name:'Tren sintético',sport:'travel',origin:'A',destination:'B',transport:'train',needs:[],start:n,end:n+3600000},n);
+ const tripTask=trip.tasks.find(t=>t.trip);trip=change(trip,'start',{id:tripTask.id,executionId:'synthetic-trip'},n);
+ const tripContext=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:390,height:844}});
+ await tripContext.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),trip);
+ const tp=await tripContext.newPage();tp.on('pageerror',e=>errors.push(e.message));await tp.clock.install({time:new Date(n)});await tp.goto(url);
+ await tp.getByRole('button',{name:'Combinar con…',exact:true}).click();
+ await tp.locator('#dialog').getByLabel('Actividad compatible').selectOption('english');
+ await tp.getByRole('button',{name:'Empezar también',exact:true}).click();
+ await tp.clock.fastForward(120000);
+ await tp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ const saved=await tp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ assert(saved.history.some(h=>h.catalogKey==='english'&&h.concurrent&&h.seconds>=120));
+ assert(saved.history.some(h=>h.id===tripTask.id&&h.seconds>=120&&!h.concurrent));
+ await tripContext.close();
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN controles Chromium: editar, avance parcial, aplazar, mañana, excluir, cancelar, editar/quitar compromiso, cerrar y reabrir.');
 } catch(e){if(p)console.log('Diagnóstico controles:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;}finally{await browser.close();}

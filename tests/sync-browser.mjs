@@ -93,24 +93,24 @@ try {
  for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='shower')&&s.history.some(h=>h.catalogKey==='reading')&&s.tasks.some(t=>t.catalogKey==='shower')});
   // Independent offline preference edits. The other browser stays connected.
  await mobile.setOffline(true);
- await settings(a);await a.locator('#fields select').first().selectOption('low');
- await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.energy?.['2026-12-26']==='low');
+ await settings(a);await a.locator('#fields').getByLabel('Trabajo previsto hoy (minutos, opcional)').fill('300');
+ await a.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await a.locator('#dialog').waitFor({state:'hidden'});await awaitState(a,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.workMinutes?.['2026-12-26']===300);
  await settings(b);await b.locator('#fields').getByLabel('Hora habitual de levantarme (opcional)').fill('07:00');
  await b.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await b.locator('#dialog').waitFor({state:'hidden'});await awaitState(b,()=>JSON.parse(localStorage.getItem('reboot:state:v1'))?.preferences?.wake?.default===420);await signed(b);
  await mobile.setOffline(false);await refresh(a);await signed(a);await refresh(b);await signed(b);
- for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s?.preferences?.energy?.['2026-12-26']==='low'&&s?.preferences?.wake?.default===420});
+ for(const p of [a,b])await awaitState(p,()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s?.preferences?.workMinutes?.['2026-12-26']===300&&s?.preferences?.wake?.default===420});
  for(const p of [a,b])assert.equal((await state(p)).preferences.wake.default,420);
  // A genuine incompatible preference edit is NOT silently overwritten.
  await mobile.setOffline(true);
- const energy=async(p,value)=>{await settings(p);await p.locator('#fields').getByLabel('Energía hoy').selectOption(value);await p.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
- await energy(a,'normal');await energy(b,'high');await signed(b);
+ const workMinutes=async(p,value)=>{await settings(p);await p.locator('#fields').getByLabel('Trabajo previsto hoy (minutos, opcional)').fill(value);await p.locator('#dialog-actions').getByRole('button',{name:'Guardar',exact:true}).click();await p.locator('#dialog').waitFor({state:'hidden'});};
+ await workMinutes(a,'310');await workMinutes(b,'320');await signed(b);
  await mobile.setOffline(false);await refresh(a);
  await a.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
  await a.locator('#cloud-alert').click();assert.match(await a.locator('#cloud-conflict-text').innerText(),/preferencias modificadas/);
- assert.equal((await state(a)).preferences.energy['2026-12-26'],'normal');assert.equal((await state(b)).preferences.energy['2026-12-26'],'high');
- assert(await a.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.energy['2026-12-26']==='normal'&&x.remote.preferences.energy['2026-12-26']==='high')));
+ assert.equal((await state(a)).preferences.workMinutes['2026-12-26'],310);assert.equal((await state(b)).preferences.workMinutes['2026-12-26'],320);
+ assert(await a.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.workMinutes['2026-12-26']===310&&x.remote.preferences.workMinutes['2026-12-26']===320)));
  await a.locator('#cloud-use-remote').click();await signed(a);
- assert.equal((await state(a)).preferences.energy['2026-12-26'],'high');
+ assert.equal((await state(a)).preferences.workMinutes['2026-12-26'],320);
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
 
  // Same confirmed ancestor is recovered after metadata disappears on one browser.

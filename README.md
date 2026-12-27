@@ -1,4 +1,4 @@
-# Reboot 0.6.2
+# Reboot 0.6.3
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -98,3 +98,6 @@ Objetivos diarios, porcentajes de mantenimiento por vivienda, grupos de hitos, c
 
 ### Elección voluntaria de actividad
 Desde tiempo libre, adelantar la siguiente actividad que cabe o elegir otra pendiente. La previsión se recalcula desde la hora real en cada acción; las horas aproximadas no son citas. Se conservan compromisos, dependencias, ventanas operativas, pausas laborales y días futuros.
+
+### Planificador 0.6.3
+Motor determinista: gimnasio matinal cuando cabe, cuidado posterior, rutinas faciales agrupadas visualmente con pasos individuales, preferencias y duraciones aprendidas de registros reales, huecos compatibles y elección voluntaria. Sin energía ni agrupación por habitación. Combinaciones voluntarias de audio con tareas domésticas o lectura/idiomas/audio como pasajero en transporte compatible; el tiempo principal no se duplica. No hay migración destructiva ni servicio adicional.

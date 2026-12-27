@@ -52,7 +52,7 @@ test('objetivos personales: prioridad explícita, energía y tiempo reducen carg
  const now=at(9,0,26);let s=ctx(now);const base=goalRows(s,now);
  assert.ok(base.reduce((n,x)=>n+x.seconds,0)>60*60);
  s=change(s,'goalPreference',{key:'history',value:'priority'},now);assert.ok(goalRows(s,now).some(r=>r.task.catalogKey==='history'));
- s=change(s,'preferences',{energy:'low'},now);assert.ok(goalRows(s,now).filter(r=>definition(r.task.catalogKey).effort>=2).every(r=>r.task.catalogKey==='history'));
+ const prioritized=goalRows(s,now);s=change(s,'preferences',{energy:'low'},now);assert.deepEqual(goalRows(s,now),prioritized);
  s=change(s,'plan',{name:'Ocupado',start:at(9,0,26),end:at(22,0,26)},now);assert.equal(goalRows(s,now).length,0);
 });
 test('necesidad doméstica se mide por estancias, no por días de ausencia; retorno escalonado',()=>{

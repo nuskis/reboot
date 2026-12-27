@@ -18,9 +18,9 @@ test('sábado de la captura: entrenamiento y obligaciones antes de ocio, tarde c
  assert.ok(r.some(x=>x.start>=at(21)&&hobby(x)));
  assert.ok(!row(r,'rest'));
 });
-test('baja energía: alternativas concretas, no cuotas de aprendizaje ni descansos voluntarios impuestos',()=>{
+test('energía heredada no cambia las alternativas concretas, no cuotas de aprendizaje ni descansos voluntarios impuestos',()=>{
  let s=ctx();const standard=schedule(s,at(6));s=change(s,'preferences',{energy:'low'},at(6));
- const r=schedule(s,at(6));valid(r);assert.ok(r.filter(hobby).length>2);assert.ok(r.filter(hobby).every(x=>definition(x.task.catalogKey).effort<2));
+ const r=schedule(s,at(6));valid(r);assert.ok(r.filter(hobby).length>2);assert.deepEqual(r,standard);
  assert.ok(!row(r,'rest'));assert.ok(covers(r,at(15),at(20))>=240);
  assert.ok(r.filter(x=>kind(x.task)==='goal'&&definition(x.task.catalogKey).effort>=2).length<=standard.filter(x=>kind(x.task)==='goal'&&definition(x.task.catalogKey).effort>=2).length);
  s=change(s,'chooseRest',{minutes:15},at(15));assert.equal(s.active.id,find(s,'rest').id);assert.equal(find(s,'rest').seconds,900);

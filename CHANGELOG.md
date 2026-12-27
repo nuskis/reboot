@@ -1,4 +1,10 @@
 # Cambios
+## 0.6.3 — inteligencia del planificador
+- Gimnasio prioritario de mañana compatible con compromisos y trabajo; higiene básica previa y ducha/arreglo posterior sin duplicidades.
+- Rutina facial agrupada, pasos ordenados y seguimiento individual; elección de actividades más accesible.
+- Prioridad adaptativa, variedad, aprendizaje de duración, huecos útiles y simultaneidad opcional con registros separados. Sin energía ni agrupación por habitación.
+- Candidata: publicación condicionada a la puerta de pruebas.
+
 ## 0.6.2 — planificación flexible
 - Adelantar la próxima actividad viable o elegir otra pendiente desde tiempo libre; selección explícita sin cambiar las demás.
 - Inicio validado contra compromisos y dependencias reales; previsión recalculada desde el reloj, manteniendo el esquema de datos.

@@ -56,8 +56,8 @@ try {
  await p.locator('#proposals-section summary').click();assert.equal(await p.locator('#view-history').isVisible(),false);
  assert.match(await p.locator('#proposals').innerText(),/Propuesta/);assert.doesNotMatch(await p.locator('#proposals').innerText(),/Cita sintética/);
  await p.locator('#commitments-section summary').click();await p.locator('#proposals-section summary').click();
- await settings();await field('Energía hoy').selectOption('low');await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- assert.equal((await state()).preferences.energy[date],'low');
+ await settings();assert.equal(await field('Energía hoy').count(),0);await field('Hora habitual de levantarme (opcional)').fill('07:00');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).preferences.wake.default,420);
  // Correct an accidental shower completion through the real history control.
  await plus('record');await field('Actividad').selectOption('shower');await click('Registrar como hecha',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
@@ -84,10 +84,10 @@ try {
  const goalSeed=acceptGoalBatches(await state(),[{batch_id:'rollback',payload:[{id:'rollback',name:'Objetivo de reversión sintético',metric:'sum',period:'year',start:'2026-12-01',target:5}]}]);
  await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),goalSeed);
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.6.1',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.6.2',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.6.2',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.6.3',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);

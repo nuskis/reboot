@@ -50,3 +50,5 @@
 - 0.6.1: validar métricas diarias, mensuales únicas, grupos y mantenimiento localizado; no adivinar cifras pendientes. Probar cronómetros concurrentes y sincronización de ambos dispositivos sin duplicar jornada. No incluir contenido personal ni identificadores de cuenta en GitHub.
 
 - 0.6.2: la hora de previsión no bloquea la elección voluntaria. Validar el inicio desde el reloj real, mantener compromisos y dependencias, sin completar otras tareas ni persistir la previsión. Probar adelanto, elección de otra pendiente y recálculo mediante controles reales.
+
+- 0.6.3: no usar energía heredada ni estancia interior en el plan. Priorizar gimnasio por la mañana sin desplazar compromisos ni trabajo viable; ducha y arreglo posteriores. Rutina facial como tarjeta agrupada, pasos ordenados y registros independientes. Combinaciones voluntarias compatibles, sin doble tiempo principal. Preferencias y duración aprendidas localmente; límites reales, no deuda de hábitos.

@@ -18,9 +18,9 @@ test('acostarse antes registra hora, cierra sin destruir avances ni duplicar reg
  s=change(s,'bedtime',{},now);assert.equal(s.closed[day(now)],true);assert.ok(s.tasks.some(x=>x.id===t.id));assert.equal(s.history.find(h=>h.catalogKey==='sleep').at,now);assert.equal(schedule(s,now).length,0);
  s=change(s,'bedtime',{},now);assert.equal(s.history.filter(h=>h.catalogKey==='sleep').length,1);s=change(s,'reopen',{},now);assert.ok(!s.closed[day(now)]);assert.ok(s.tasks.some(x=>x.id===t.id));
 });
-test('no inventar despertador: hora y duración explícitas adelantan la recomendación, energía baja también',()=>{
+test('no inventar despertador: hora y duración explícitas adelantan la recomendación, el valor antiguo de energía no influye',()=>{
  const now=at(21,30);let s=night();assert.equal(sleepRecommendation(s,now),at(22,15));
- s=change(s,'preferences',{energy:'low'},now);assert.equal(sleepRecommendation(s,now),at(21,30));
+ s=change(s,'preferences',{energy:'low'},now);assert.equal(sleepRecommendation(s,now),at(22,15));
  s=change(s,'preferences',{energy:'auto',wake:360,wakeTomorrow:300,sleepMinutes:480},now);
  assert.equal(sleepRecommendation(s,now),at(21));assert.equal(s.preferences.wake.default,360);assert.equal(s.preferences.wake[day(now,1)],300);
  s=change(s,'preferences',{energy:'auto',wakeTomorrow:null},now);assert.equal(sleepRecommendation(s,now),at(22));
@@ -29,12 +29,12 @@ test('aprende de horas de acostarse tempranas sin tomar una sola noche como nuev
  let s=context(at(9));for(const d of [22,23,24]){s.contexts[day(at(19,45,d))]={location:'valladolid',work:false,train:false};s.history.push({catalogKey:'sleep',status:'done',at:at(19,45,d)});}
  assert.equal(sleepEnd(s,at(9)),at(19,45));
 });
-test('ubicación y cansancio filtran aficiones; fuera de casa no se presuponen materiales',()=>{
+test('ubicación filtra aficiones; fuera de casa no se presuponen materiales',()=>{
  const now=at(10);
  for(const loc of ['valladolid','mataro','other']){
   const s=context(now,loc),keys=hobbies(s,now).map(x=>x.task.catalogKey);
   assert.ok(keys.length);assert.ok(!keys.includes('solo')&&!keys.includes('leisure'));if(loc!=='valladolid')assert.ok(!keys.includes('miniatures')&&!keys.includes('puzzle')&&!keys.includes('decor'));if(loc==='other')assert.ok(!keys.includes('plant-hobby'));
-  const low=change(s,'preferences',{energy:'low'},now);assert.ok(hobbies(low,now).every(x=>definition(x.task.catalogKey).effort<2));
+  const low=change(s,'preferences',{energy:'low'},now);assert.deepEqual(hobbies(low,now),hobbies(s,now));
  }
 });
 test('favoritos, variedad, omisión contextual y aplazamiento sin rechazo; exclusión persistente',()=>{

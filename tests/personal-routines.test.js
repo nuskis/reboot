@@ -14,7 +14,7 @@ test('55 pasos seleccionados, 4 grupos y exclusiones estrictas',()=>{
 });
 test('día libre, laboral, baja energía y ubicación externa: bloques útiles y café independiente',()=>{
  for(const work of [false,true]){const n=at(6),s=ctx(n,'valladolid',work),r=schedule(s,n);assert.equal(r[0].task.catalogKey,'morning-wash');assert.ok(row(s,'coffee',n));assert.ok(row(s,'care',n));}
- let s=ctx();const full=blockSeconds(s,'morning-wash',at(6))+blockSeconds(s,'coffee',at(6));s=change(s,'preferences',{energy:'low'},at(6));assert.ok(blockSeconds(s,'morning-wash',at(6))+blockSeconds(s,'coffee',at(6))<full);
+ let s=ctx();const full=blockSeconds(s,'morning-wash',at(6))+blockSeconds(s,'coffee',at(6));s=change(s,'preferences',{energy:'low'},at(6));assert.ok(blockSeconds(s,'morning-wash',at(6))+blockSeconds(s,'coffee',at(6))===full);
  s=ctx(at(6),'other');assert.ok(!routineGroups(s,at(6)).flatMap(g=>g.steps).some(d=>d.home&&d.applicable));assert.ok(row(s,'coffee',at(6)));
 });
 test('gimnasio: café y desayuno ligero antes, ducha y desayuno completo antes de cuidado',()=>{

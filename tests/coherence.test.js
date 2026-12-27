@@ -53,7 +53,7 @@ test('domicilio, energía, tiempo personal y ausencia no generan cuotas ni deuda
  assert.ok(maintenance(v)<=90&&maintenance(m)<=30&&maintenance(o)===0);
  assert.ok(!entry(m,'linen:mataro',now));
  assert.ok(rows(v,now).some(x=>definition(x.task.catalogKey)?.priority==='personal'));
- v=change(v,'preferences',{energy:'low'},now);assert.ok(maintenance(v)<=65);
+ const beforeEnergy=maintenance(v);v=change(v,'preferences',{energy:'low'},now);assert.equal(maintenance(v),beforeEnergy);
  const old=get(v,'shopping:valladolid');v=setup(now,'other',false,false,v);assert.ok(get(v,old.catalogKey));assert.ok(rows(v,now).every(x=>!x.task.location));
 });
 test('colada por casa: no iniciar nueva carga pendiente ni lavar si no hay hueco de secado',()=>{
@@ -75,7 +75,7 @@ test('previsión pura no destruye estado, avances, aplazamientos ni actividad en
 test('descanso laboral protege el siguiente tramo de actividades exigentes y no acumula trabajo antiguo',()=>{
  let now=at(9),s=setup(now,'valladolid',true,false);
  s=change(s,'preferences',{energy:'low'},now);s=change(s,'record',{key:'work',minutes:50},now);
- assert.ok(rows(s,now).filter(x=>x.start<now+20*min).every(x=>!['required','goal','maintenance'].includes(definition(x.task.catalogKey)?.priority)));
+ assert.ok(rows(s,now).filter(x=>x.start<now+10*min).every(x=>!['required','goal','maintenance'].includes(definition(x.task.catalogKey)?.priority)));
  const old=get(s,'work').id;
  s=setup(at(9,0,26),'valladolid',true,false,s);
  assert.notEqual(get(s,'work').id,old);

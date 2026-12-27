@@ -66,7 +66,7 @@ test('hora de dormir editable y aprendizaje con al menos tres registros',()=>{
 test('duraciones aprendidas por ubicación y tipo de día; edición manda',()=>{
  let s=context(initial(),at(9));const t=find(s,'reading');
  for(const d of [22,23,24]){s.contexts[day(at(20,0,d))]={location:'other',work:false,train:false};s.history.push({id:t.id,catalogKey:'reading',status:'done',at:at(20,0,d),seconds:35*60});}
- assert.equal(estimate(s,t,at(9)),30*60);assert.equal(estimate(s,{...t,customDuration:true},at(9)),25*60);
+ assert.equal(estimate(s,t,at(9)),35*60);assert.equal(estimate(s,{...t,customDuration:true},at(9)),25*60);
 });
 test('compromiso vencido visible, confirmación y edición no destructivas',()=>{
  let s=context(initial(),at(9));s=plan(s,at(10),at(10,30));const p=s.tasks.find(t=>t.fixedStart!=null);

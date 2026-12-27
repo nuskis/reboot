@@ -272,3 +272,11 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 ### 0.6.2 — inicio voluntario y previsión dinámica
 - La previsión es orientativa. Durante tiempo libre se puede adelantar la siguiente actividad viable o elegir otra; también se puede cambiar de propuesta sin iniciar dos cronómetros. Un aplazamiento voluntario se puede revocar al iniciar la tarea elegida, sin alterar las demás.
 - Validar desde el reloj real, sin ocupar compromisos, saltar dependencias, modificar fechas futuras ni crear registros ficticios. Mantener las ventanas operativas y secuencias reales; recalcular tras cada acción.
+
+## 0.6.3 — inteligencia del planificador (aprobado)
+- Gimnasio preferente por la mañana, con aseo básico antes, ducha y arreglo después; mantener trabajo, comida, desplazamientos y compromisos.
+- Agrupar rutinas faciales matinal/nocturna con pasos ordenados, frecuencias existentes y acciones individuales; conservar lo realizado si se interrumpe. Alternar actividades relacionadas y variedad, sin agrupación por estancia interior.
+- Prioridades adaptativas por objetivos, preferencias e historial real, sin deuda de hábitos ni gestión de energía. Aprovechar huecos con actividades divisibles útiles; proteger descanso y obligaciones.
+- Dependencias estrictas solo si son necesarias (p. ej. lavado antes de tender); franjas de preferencia flexibles, restricciones reales intactas. Aprender automáticamente duraciones de registros comparables, conservar duración fija y corrección manual.
+- Combinación opcional con cronómetro y progreso independientes: trabajo con caminadora/formación, audio con tareas domésticas, lectura/idiomas/audio en transporte de pasajeros compatible. No se asigna automáticamente ni duplica el tiempo de la actividad principal.
+- Mostrar Elegir actividad durante tiempo libre y propuesta alternativa cuando haya opciones viables. Sin servicios externos adicionales ni migraciones destructivas.

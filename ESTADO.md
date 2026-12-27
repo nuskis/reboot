@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.6.1**. Código validado para publicación; despliegue por GitHub Pages desde main.
+**Candidata: 0.6.2**. Publicación anterior: 0.6.1. Pendiente de validación Chromium antes de promover a main.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos es el único módulo nuevo; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.

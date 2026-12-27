@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initial,change,schedule,startChoices,day} from '../core.js';
+const n=new Date(2026,11,26,8,10).getTime(), min=60000;
+const ctx=()=>change(initial(),'context',{location:'other',work:false,train:false},n);
+test('café adelantado en un hueco: previsión pura, registro individual y recálculo desde el reloj',()=>{
+ let s=ctx();s.tasks=s.tasks.filter(t=>t.catalogKey==='coffee');
+ const coffee=s.tasks[0];coffee.ready=n+2*min;
+ const before=structuredClone(s),r=schedule(s,n);
+ assert.equal(r[0].start,n+2*min);assert.equal(r[0].routineSteps[0].id,'am-coffee-prepare');
+ assert.equal(startChoices(s,n)[0].key,'am-coffee-prepare');assert.deepEqual(s,before);
+ s=change(s,'startNow',{key:'am-coffee-prepare',executionId:'synthetic'},n);
+ assert.equal(s.active.started,n);assert.equal(s.active.routineStep,'am-coffee-prepare');
+ assert.equal(schedule(s,n)[0].start,n);assert.deepEqual(startChoices(s,n),[]);
+ s=change(s,'finish',{},n+min);
+ assert.equal(s.history.filter(h=>h.routineKey==='am-coffee-prepare'&&h.status==='done').length,1);
+ assert.ok(!s.history.some(h=>h.routineKey==='am-coffee-enjoy'));
+ assert.ok(schedule(s,n+min).every(r=>r.start>=n+min));
+});
+test('selección de una pendiente aplazada adelanta solo la elegida; no mueve compromisos ni mañana',()=>{
+ let s=initial();s=change(s,'add',{name:'Primera',minutes:10},n);s=change(s,'add',{name:'Segunda',minutes:10},n);
+ const [a,b]=s.tasks;s=change(s,'defer',{id:a.id,minutes:20},n);s=change(s,'defer',{id:b.id,minutes:25},n);
+ s=change(s,'plan',{name:'Cita',start:n+30*min,end:n+60*min},n);
+ const fixed=s.tasks.find(t=>t.fixedStart!=null);
+ assert.ok(schedule(s,n)[0].start>n);
+ assert.deepEqual(new Set(startChoices(s,n).map(x=>x.id)),new Set([a.id,b.id]));
+ s=change(s,'startNow',{id:b.id},n);assert.equal(s.active.id,b.id);assert.equal(s.tasks.find(t=>t.id===a.id).ready,n+20*min);
+ assert.equal(schedule(s,n).find(r=>r.task.id===fixed.id).start,fixed.fixedStart);
+ s=change(s,'finish',{},n+4*min);assert.equal(s.history.at(-1).seconds,240);
+ s=change(s,'tomorrow',{id:a.id},n+20*min);assert.ok(!startChoices(s,n+20*min).some(x=>x.id===a.id));
+ assert.throws(()=>change(s,'startNow',{id:a.id},n+20*min));
+});
+test('no adelanta una actividad que no cabe antes de un compromiso ni inventa dependencias',()=>{
+ let s=ctx();s.tasks=s.tasks.filter(t=>['coffee','morning-wash'].includes(t.catalogKey));
+ assert.ok(!startChoices(s,n).some(x=>x.key==='am-coffee-prepare'));
+ s=change(s,'routineStep',{key:'am-bathroom',operation:'done'},n);
+ assert.ok(!startChoices(s,n).some(x=>x.key==='am-coffee-enjoy'));
+ s=change(s,'plan',{name:'Cita',start:n+2*min,end:n+30*min},n);
+ assert.ok(!startChoices(s,n).some(x=>x.key==='am-coffee-prepare'));
+ assert.throws(()=>change(s,'startNow',{key:'am-coffee-prepare'},n));
+ assert.equal(schedule(s,n).find(r=>r.task.fixedStart!=null).start,n+2*min);
+});

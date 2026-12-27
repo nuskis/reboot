@@ -1,4 +1,4 @@
-# Reboot 0.6.1
+# Reboot 0.6.2
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -95,3 +95,6 @@ Validación 0.6.0: [52014588261](https://github.com/nuskis/reboot/actions/runs/5
 
 ### Métricas ampliadas
 Objetivos diarios, porcentajes de mantenimiento por vivienda, grupos de hitos, criterios, metas pendientes y registros mensuales únicos. Los cronómetros opcionales simultáneos se inician dentro de un bloque de trabajo; no aumentan el tiempo laboral. La ventana laboral, cuando se configura mediante un criterio privado, limita el plan. Ninguna meta personal se incluye en el repositorio.
+
+### Elección voluntaria de actividad
+Desde tiempo libre, adelantar la siguiente actividad que cabe o elegir otra pendiente. La previsión se recalcula desde la hora real en cada acción; las horas aproximadas no son citas. Se conservan compromisos, dependencias, ventanas operativas, pausas laborales y días futuros.

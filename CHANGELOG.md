@@ -1,4 +1,8 @@
 # Cambios
+## 0.6.2 — planificación flexible
+- Adelantar la próxima actividad viable o elegir otra pendiente desde tiempo libre; selección explícita sin cambiar las demás.
+- Inicio validado contra compromisos y dependencias reales; previsión recalculada desde el reloj, manteniendo el esquema de datos.
+
 ## 0.6.1 — compatibilidad de objetivos
 - Periodo diario, porcentaje doméstico por vivienda, grupos de hitos, metas pendientes y criterios sin cifra, registro mensual único.
 - Cronómetros simultáneos de caminadora y formación durante trabajo, tiempo real independiente y ventanas laborales configurables.

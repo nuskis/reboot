@@ -268,3 +268,7 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 - Mantenimiento semanal: solo tareas correspondientes a la vivienda declarada y su necesidad real, sin multiplicar pendientes ni acumular deuda.
 - Caminadora y formación laboral: inicio voluntario dentro de trabajo activo, relojes concurrentes persistentes y cierre conjunto; no cuentan como trabajo adicional ni desplazan pausas. Ventanas laborales privadas configurables.
 - Las métricas se vinculan a realizaciones reales; las manuales no se infieren de actividades relacionadas. Los datos personales se entregan exclusivamente por el buzón privado, con IDs estables.
+
+### 0.6.2 — inicio voluntario y previsión dinámica
+- La previsión es orientativa. Durante tiempo libre se puede adelantar la siguiente actividad viable o elegir otra; también se puede cambiar de propuesta sin iniciar dos cronómetros. Un aplazamiento voluntario se puede revocar al iniciar la tarea elegida, sin alterar las demás.
+- Validar desde el reloj real, sin ocupar compromisos, saltar dependencias, modificar fechas futuras ni crear registros ficticios. Mantener las ventanas operativas y secuencias reales; recalcular tras cada acción.

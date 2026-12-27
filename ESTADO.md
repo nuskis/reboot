@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.9.0**. Rediseño de presentación; puerta de pruebas superada.
+**Versión: 0.9.1**. Auditoría funcional selectiva; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -44,4 +44,4 @@
 
 - **Puerta 0.9.0 superada:** [52145329670](https://github.com/nuskis/reboot/actions/runs/52145329670), candidata 18e2e6309191b4901d800397b22b37fd3ae77fbe. 226/226 Node, seis suites Chromium (incluida reversión a 0.8.0, simultaneidad, dos pestañas, compra offline y rediseño a 320/390/768 px, teclado, contraste, pestañas, datos reales sintéticos y cronómetro circular/en exceso). No se repite Supabase real al no modificar protocolo ni esquema; no se consultan datos personales ni se modifica Mi aventura diaria. Siguiente: recargar ambos dispositivos sin borrar almacenamiento y comprobar uso cotidiano.
 
-- Candidata 0.9.1: auditoría selectiva de planificación, objetivos, hogar, alimentación, viajes y controles. Correcciones compatibles en próximas actividades, avisos y objetivos. Criterios: 230 pruebas Node, seis suites Chromium existentes ampliadas, sin alterar protocolo. Pendiente de validar y publicar.
+- Candidata 0.9.1: auditoría selectiva de planificación, objetivos, hogar, alimentación, viajes y controles. Correcciones compatibles en próximas actividades, avisos y objetivos. Criterios: 230 pruebas Node, seis suites Chromium existentes ampliadas, sin alterar protocolo. **Puerta superada:** [52154664491](https://github.com/nuskis/reboot/actions/runs/52154664491), candidata c35a99ebb337776cee5e7a0c520ed365f9922a89; 230/230 pruebas Node locales y CI, seis suites Chromium en CI, incluida la vista de siguientes tramos de trabajo. Sin cambios de protocolo ni acceso a datos personales; no se repite Supabase real. Benchmark puntual sintético, no dispositivo físico. La publicación se realiza tras esta puerta; comprobar despliegue.

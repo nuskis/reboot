@@ -58,3 +58,5 @@
 - 0.7.0: alimentación y compra sin datos privados en GitHub. Recetario importado explícitamente en la cuenta/dispositivo; código y pruebas solo sintéticos. Inventario por domicilio, movimientos reversibles, distinguir desconocido de agotado y cocinar de comer. No inferir seguridad alimentaria ni imponer restricciones a la ingesta. Los cambios concurrentes del bloque de alimentación se tratan como una unidad para no mezclar movimientos incompatibles. Cache offline solo de archivos públicos, nunca API o datos privados.
 
 - 0.9.0: pantallas y controles de presentación, no cambiar reglas de planificación, datos ni confirmaciones existentes. Teal/coral, solo oscuro, acceso a módulos reales, contraste y navegación móvil/teclado.
+
+- 0.9.1: auditorías selectivas basadas en riesgos, jornadas sintéticas y controles reales; agrupar errores y mejoras menores compatibles. Consultar cambios importantes o contradictorios; preservar datos y reglas vigentes.

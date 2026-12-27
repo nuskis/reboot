@@ -89,7 +89,7 @@ export function ingredientsFor(f,r,location,inv=inventory(f,location)){
 }
 const doneMeal=(f,k)=>f.events.findLast(e=>e.kind==='meal'&&e.meal===k&&!e.void);
 const prepared=(f,k)=>f.events.findLast(e=>e.kind==='cook'&&e.meals.includes(k)&&!e.void);
-const pendingReady=(f,k)=>prepared(f,k)&&!doneMeal(f,k);
+const pendingReady=(f,k)=>!doneMeal(f,k)?prepared(f,k):undefined;
 export function preparedFor(f,k){return pendingReady(f,k);}
 function mealIndex(f){const meals=new Map(),cooks=new Map();for(const e of f.events){if(e.void)continue;if(e.kind==='meal')meals.set(e.meal,e);if(e.kind==='cook')for(const k of e.meals)cooks.set(k,e);}return {meals,cooks};}
 const travelDate=(s,now)=>s.tasks.filter(t=>t.trip&&t.fixedStart>=now).sort((a,b)=>a.fixedStart-b.fixedStart)[0]?.date;

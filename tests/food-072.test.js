@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial,change,day,refresh,schedule} from '../core.js';
-import {foodData,foodPlan,shoppingList,inventory,reviewStock,foodTaskAllowed} from '../food.js';
+import {foodData,foodPlan,shoppingList,inventory,reviewStock,foodTaskAllowed,preparedFor} from '../food.js';
 import {mergeConcurrent} from '../sync-merge.js';
 const n=new Date(2026,11,28,8).getTime(),today=day(n),tomorrow=day(n,1),loc='valladolid',id=today+'|lunch',at=n+5*3600000;
 const pack={version:1,products:[{id:'xx',name:'P sintético',unit:'g',category:'Prueba',storage:'nevera',reviewDays:5},{id:'yy',name:'Q sintético',unit:'g',category:'Prueba',storage:'nevera',reviewDays:5}],recipes:[{id:'l',name:'Comida sintética',types:['train','rest'],slot:'lunch',ingredients:[{options:['xx'],unit:'g',min:100,max:100}],batch:'l'},{id:'d',name:'Cena sintética',types:['train','rest'],slot:'dinner',ingredients:[{options:['xx'],unit:'g',min:100,max:100}]}]};
@@ -42,7 +42,7 @@ test('05: purchase corrections out of order and subsequent manual edits',()=>{
  legacy=run(legacy,'foodManual',{location:loc,product:'soap',quantity:5});legacy=run(legacy,'foodUndoBuy',{id:'f2'});assert.equal(shoppingList(legacy,loc,n).find(p=>p.id==='soap').quantity,5);
 });
 test('06: undo preparation safely; do not refund ingredients consumed by a meal',()=>{
- let s=run(stock(seed(),500),'foodCook',{ids:[id]});let e=foodData(s).events.find(e=>e.kind==='cook');assert.equal(qty(s),400);
+ let s=run(stock(seed(),500),'foodCook',{ids:[id]});let e=foodData(s).events.find(e=>e.kind==='cook');assert.equal(qty(s),400);assert.equal(preparedFor(foodData(s),id).id,e.id);
  const corrected=run(s,'foodUndoCook',{id:e.id});assert.equal(qty(corrected),500);assert.equal(foodPlan(corrected,n).find(p=>p.id===id).prepared,false);
  s=run(s,'foodMeal',{id});assert.throws(()=>run(s,'foodUndoCook',{id:e.id}),/Corrige primero/);assert.equal(qty(s),400);
 });

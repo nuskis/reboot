@@ -64,5 +64,20 @@ try{
  assert.match(await wp.locator('#next').innerText(),/Trabajar/);
  assert.equal(await wp.locator('#next li').count(),2);
  await wc.close();
+ // A blocked training decision offers real actions without auto-changing it.
+ let gym=change(initial(),'context',{location:'valladolid',work:false,train:true},now);
+ gym=change(gym,'plan',{name:'Cita larga sintética',start:now,end:now+12*3600000},now);
+ const {p:gp,c:gc}=await open(gym,320);
+ const saved=()=>gp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ const beforeGym=await saved(),training=beforeGym.tasks.find(t=>t.catalogKey==='training');
+ await gp.getByRole('button',{name:'Revisar el día',exact:true}).click();
+ await gp.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Tu día');
+ await gp.locator('#close').click();assert.deepEqual(await saved(),beforeGym);
+ await gp.getByRole('button',{name:'Pasar entreno a mañana',exact:true}).click();
+ await gp.waitForFunction(date=>JSON.parse(localStorage.getItem('reboot:state:v1')).contexts[date].train===false,day(now));
+ const afterGym=await saved();assert.equal(afterGym.tasks.find(t=>t.id===training.id).seconds,training.seconds);
+ assert.equal(afterGym.tasks.find(t=>t.id===training.id).date,day(now,1));assert.deepEqual(afterGym.history,beforeGym.history);
+ assert(await gp.locator('#gym-alternatives').isHidden());assert(await gp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await gc.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
 }finally{await browser.close()}

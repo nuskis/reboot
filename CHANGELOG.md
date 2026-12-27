@@ -1,4 +1,9 @@
 # Cambios
+## 0.10.0 — Equilibrio contextual
+- Prioridad semanal por progreso real, sin cuotas, acumulación de deuda ni duplicar el motor.
+- Reserva de fuerza completa comprobada contra trabajo viable, comidas principales, compromisos, pausas y descanso. Alternativas explícitas si no encaja.
+- Sin edición nueva de avances parciales ni cambios de esquema, sincronización o catálogo.
+
 ## 0.9.1 — Auditoría funcional selectiva
 - Próximos tramos de trabajo visibles durante cronómetro, avisos de comidas vigentes y reinicio coherente de objetivos especiales recurrentes.
 - Caché de prioridad limitada a cada cálculo. Regresiones sintéticas de jornadas y controles móviles. Sin modificaciones de datos ni protocolo de sincronización.

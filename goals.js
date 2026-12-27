@@ -1,7 +1,7 @@
 // Goals are optional private data, not catalog entries. All calculations are pure.
-import {maintenanceProgress} from './goal-maintenance.js?v=0.9.1';
-import {definition} from './catalog.js?v=0.9.1';
-import {memo} from './planning-cache.js?v=0.9.1';
+import {maintenanceProgress} from './goal-maintenance.js?v=0.10.0';
+import {definition} from './catalog.js?v=0.10.0';
+import {memo} from './planning-cache.js?v=0.10.0';
 export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
 export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
 export const PERIODS={once:'Único',day:'Diario',week:'Semanal',month:'Mensual',year:'Anual'};
@@ -129,7 +129,11 @@ export function goalBoost(s,t,now,projected=[]){
   if(!g.actions.includes(t.catalogKey)||g.workOnly)continue;
   const related=projected.filter(r=>g.actions.includes(r.task.catalogKey)).length;
   const urgency=g.deadline?Math.max(0,8-Math.floor((Date.parse(g.deadline+'T23:59:59')-now)/86400000)):0;
-  score=Math.max(score,Math.max(0,4*g.priority+urgency+Math.max(0,5-(p.percent??0)/20)-related*8));
+  // Weekly goals use their real current-period progress, not last week's
+  // shortfall. A projected opportunity only dampens priority within this plan.
+  const remaining=p.percent==null?0.5:Math.max(0,1-Math.min(100,p.percent)/100);
+  const opportunity=g.period==='week'?10*remaining:Math.max(0,5-(p.percent??0)/20);
+  score=Math.max(score,Math.max(0,4*g.priority+urgency+opportunity-related*8));
  }return Math.min(24,score);
 }
 export function reminderCandidates(s,now){

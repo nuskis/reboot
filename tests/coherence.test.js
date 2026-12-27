@@ -20,6 +20,8 @@ test('ducha matinal seguida de arreglarse, también en día de trabajo',()=>{
 });
 test('ducha tras entrenamiento, no por la noche por el mero hecho de declarar entreno',()=>{
  let s=setup(at(7),'valladolid',true,true);
+ // A genuinely feasible work day: the tight six-hour case is covered by 0.10.0.
+ s=change(s,'preferences',{workMinutes:300},at(7));
  const train=entry(s,'training',at(7)),sh=entry(s,'shower',at(7));
  assert.ok(train&&sh&&sh.start>=train.end&&sh.end<=train.end+120*min);
  assert.ok(!entry(s,'shower',at(21,18)));

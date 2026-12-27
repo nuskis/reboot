@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.9.1';
-import {catalogHistory} from './planning-cache.js?v=0.9.1';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.9.1';
-import {planningScope} from './planning-cache.js?v=0.9.1';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.9.1';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.9.1';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.9.1';
-import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.9.1';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.10.0';
+import {catalogHistory} from './planning-cache.js?v=0.10.0';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.10.0';
+import {planningScope} from './planning-cache.js?v=0.10.0';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.10.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.10.0';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.10.0';
+import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.10.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.9.1';
+export const VERSION = '0.10.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -215,6 +215,16 @@ export function simultaneousChoices(s,now=Date.now()){
   return [...Object.keys(extras),...allowed].map(key=>({key,name:definition(key)?.name??key,started:extras[key]?.started}));
 }
 export function nextStep(s,now=Date.now()){return schedule(s,now).find(x=>x.start<=now&&x.end>=now)||null}
+// Only a pending training decision, not a closed day or an ongoing session.
+export function trainingWithoutSlot(s,now=Date.now(),forecast=()=>schedule(s,now)){
+  const t=s.tasks.find(t=>t.catalogKey==='training'&&t.date<=day(now));
+  if(!t||!context(s,now)?.train||s.closed?.[day(now)]||t.id===s.active?.id||now>=sleepEnd(s,now))return null;
+  return (typeof forecast==='function'?forecast():forecast).some(r=>r.task.id===t.id)?null:t;
+}
+export function canMoveTraining(s,t,now){
+  // Do not move an underway/partially recorded gym visit via this shortcut.
+  return !!t&&!s.active&&!t.partial&&t.ready<=now&&!s.history.some(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&['gym-out','training'].includes(h.catalogKey));
+}
 export function notices(s,now=Date.now(),forecast=null){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
   if(plans.some(t=>t.fixedEnd<=now&&t.id!==s.active?.id))out.push('Hay un compromiso vencido sin confirmar. Revísalo en pendientes.');
@@ -234,7 +244,7 @@ export function notices(s,now=Date.now(),forecast=null){
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
   if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&rows().filter(r=>r.task.catalogKey==='work').reduce((n,r)=>n+r.seconds,0)<work.seconds)
     out.push('No encaja todo el trabajo previsto con los compromisos y las pausas de hoy. Revisa la jornada si necesitas ajustar su duración.');
-  if(context(s,now)?.train&&s.tasks.some(t=>t.catalogKey==='training'&&t.date<=day(now))&&!rows().some(r=>r.task.catalogKey==='training')&&now<sleepEnd(s,now))out.push('No hay hueco completo para entrenar con preparación, trayectos y cuidados. Revisa el contexto o tus compromisos.');
+  if(trainingWithoutSlot(s,now,rows))out.push('No hay hueco completo para entrenar con preparación, trayectos y cuidados. Revisa el día; si aún no has iniciado la sesión, puedes pasarla a mañana.');
   if(plans.some(t=>t.sport==='pole'&&t.fixedEnd>now)&&s.tasks.some(t=>['pole-prepare','pole-out','pole-back','pole-after-care'].includes(t.catalogKey)&&t.date<=day(now)&&!rows().some(r=>r.task.id===t.id)))out.push('Algún preparativo o trayecto de pole no encaja; revisa tiempos y compromisos.');
   if(now>=sleepEnd(s,now)&&s.tasks.some(t=>t.date<=day(now)&&important(t)&&compatible(s,t,now)))out.push('Quedan obligaciones pendientes al cerrar el día.');
   return out;

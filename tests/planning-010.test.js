@@ -1,0 +1,67 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {initial,change,day,schedule,notices,trainingWithoutSlot,canMoveTraining} from '../core.js';
+import {acceptGoalBatches,goalBoost,progress} from '../goals.js';
+import {breakMinutes} from '../planner.js';
+const at=(h,m=0,d=25)=>new Date(2026,11,d,h,m).getTime(), min=60000;
+const ctx=(n,work,train,location='valladolid')=>change(initial(),'context',{location,work,train},n);
+const rows=(s,n)=>schedule(s,n),find=(r,k)=>r.find(x=>x.task.catalogKey===k),work=r=>r.filter(x=>x.task.catalogKey==='work').reduce((n,x)=>n+x.seconds,0);
+const goal=(id,key,target=240)=>({id,name:'Objetivo sintético '+id,metric:'duration',period:'week',start:'2026-12-01',target,actions:[key],sources:[key]});
+const goals=(s,payload)=>acceptGoalBatches(s,[{batch_id:'weekly-synthetic',payload}]);
+test('equilibrio semanal: progreso real (también simultáneo), prioridad acotada y sin sumar objetivos duplicados ni deuda',()=>{
+ const n=at(15),s=goals(ctx(n,false,false),[goal('a','english'),goal('b','catalan'),goal('c','english')]);
+ const t={catalogKey:'english'},other={catalogKey:'catalan'};
+ const initialBoost=goalBoost(s,t,n);
+ assert.equal(initialBoost,goalBoost(s,other,n)); assert.ok(initialBoost<=24);
+ s.history.push({catalogKey:'english',status:'partial',seconds:180*60,at:n-min,concurrent:true});
+ assert.equal(progress(s,s.goalData.goals.a,n).value,180);
+ assert.ok(goalBoost(s,t,n)<goalBoost(s,other,n));
+ assert.ok(goalBoost(s,other,n,[{task:other}])<goalBoost(s,other,n));
+ const snapshot=structuredClone(s);rows(s,n);assert.deepEqual(s,snapshot);
+ s.history.push({catalogKey:'english',status:'done',seconds:3600,at:n});
+ assert.equal(goalBoost(s,t,n),0);
+ assert.equal(goalBoost(s,t,at(15,0,28)),initialBoost);
+});
+test('decisión de entrenar hoy prevalece sobre objetivos semanales, con trabajo viable, comida y cita',()=>{
+ const n=at(7);let s=goals(ctx(n,true,true),[goal('a','english'),goal('b','catalan')]);
+ s=change(s,'preferences',{workMinutes:240},n);
+ s=change(s,'plan',{name:'Cita sintética',start:at(15),end:at(15,30)},n);
+ const before=structuredClone(s),r=rows(s,n),gym=find(r,'training');
+ assert.ok(gym);assert.equal(gym.seconds,5400);
+ assert.ok(gym.start<find(r,'english').start);assert.equal(work(r),240*60);
+ for(const key of ['breakfast','lunch','dinner'])assert.ok(find(r,key),key);
+ assert.ok(r.some(x=>x.task.name==='Cita sintética'&&x.start===at(15)&&x.end===at(15,30)));
+ assert.ok(r.every((x,i)=>!i||r[i-1].end<=x.start));assert.deepEqual(s,before);
+ s=change(s,'context',{location:'valladolid',work:true,train:false},n);
+ assert.ok(!find(rows(s,n),'training'));assert.ok(!find(rows(s,n),'pole'));
+});
+test('trabajo ajustado: el entrenamiento no roba minutos viables ni se reduce; moverlo es una decisión expresa',()=>{
+ const n=at(7);let s=ctx(n,true,true);
+ const before=structuredClone(s),r=rows(s,n),t=trainingWithoutSlot(s,n,r);
+ assert.equal(work(r),360*60);assert.ok(t);assert.equal(t.seconds,5400);
+ assert.ok(!find(r,'gym-out'));assert.deepEqual(s,before);
+ assert.ok(notices(s,n,r).some(x=>x.includes('hueco completo')));
+ assert.ok(canMoveTraining(s,t,n));
+ s=change(s,'tomorrow',{id:t.id},n);
+ assert.equal(s.contexts[day(n)].train,false);assert.equal(s.tasks.find(x=>x.id===t.id).date,day(n,1));
+ assert.equal(s.tasks.find(x=>x.id===t.id).seconds,5400);assert.deepEqual(s.history,before.history);
+ assert.ok(!trainingWithoutSlot(s,n,rows(s,n)));
+});
+test('reserva tras trabajo real: no consume su pausa ni invade el límite de fuerza',()=>{
+ const n=at(10);let s=ctx(n,true,true);
+ s=change(s,'preferences',{workMinutes:110},n);
+ s=change(s,'record',{key:'work',minutes:50},n);
+ const r=rows(s,n),gym=find(r,'training'),prepare=find(r,'gym-prepare');
+ assert.ok(gym&&prepare);assert.ok(prepare.start>=n+breakMinutes(s,n)*min);assert.equal(gym.seconds,5400);
+ assert.ok(gym.end<=at(19));
+});
+test('sin hueco y con avance previo, no se mueve automáticamente ni se ofrece traslado de sesión iniciada',()=>{
+ const n=at(16);let s=ctx(n,false,true);
+ const t=s.tasks.find(t=>t.catalogKey==='training');
+ t.partial=true;t.seconds=1800;
+ s.history.push({id:t.id,catalogKey:'training',at:n-min,status:'partial',seconds:3600});
+ s=change(s,'plan',{name:'Cita sintética',start:n,end:at(21)},n);
+ const before=structuredClone(s),r=rows(s,n);
+ assert.ok(!find(r,'training'));assert.ok(!canMoveTraining(s,trainingWithoutSlot(s,n,r),n));
+ assert.deepEqual(s,before);
+});

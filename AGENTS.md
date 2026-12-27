@@ -60,3 +60,5 @@
 - 0.9.0: pantallas y controles de presentación, no cambiar reglas de planificación, datos ni confirmaciones existentes. Teal/coral, solo oscuro, acceso a módulos reales, contraste y navegación móvil/teclado.
 
 - 0.9.1: auditorías selectivas basadas en riesgos, jornadas sintéticas y controles reales; agrupar errores y mejoras menores compatibles. Consultar cambios importantes o contradictorios; preservar datos y reglas vigentes.
+
+- 0.10.0: un único motor de previsión y prioridad acotada; comprobar el día completo antes de aceptar una reserva de fuerza. No alterar duración, trasladar ni registrar automáticamente una sesión; decisiones explícitas del día antes del equilibrio semanal, sin invadir trabajo viable, necesidades básicas ni compromisos. No ampliar la edición de avances ni el esquema.

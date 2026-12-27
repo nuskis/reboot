@@ -1,4 +1,4 @@
-# Reboot 0.9.1
+# Reboot 0.10.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -121,3 +121,6 @@ Tema exclusivamente oscuro teal/coral, controles accesibles y compactos. Hoy inc
 
 ### Auditoría 0.9.1
 Los próximos bloques incluyen tramos sucesivos de trabajo aunque compartan identificador. Los avisos de comidas se limitan a ventanas aún vigentes; las ingestas pasadas siguen registrables. El estado recurrente de objetivos especiales y la caché de prioridad respetan el periodo y la previsión pura.
+
+### Equilibrio contextual 0.10.0
+Los objetivos semanales orientan la prioridad según progreso real del periodo actual; no se acumula deuda ni hay cuotas o agenda semanal. Las decisiones del día prevalecen. Si eliges entrenar, Reboot intenta encajar fuerza completa por la mañana o en otra franja viable, comprobando compromisos, pausas, trabajo y comidas principales en el mismo motor. Si no cabe, conserva el pendiente y ofrece Revisar el día o Pasar entreno a mañana (si no se inició). No recorta la duración automáticamente. El historial y la sincronización no cambian.

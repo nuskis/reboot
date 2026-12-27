@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.9.1';
-import {mountFood} from './food-ui.js?v=0.9.1';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.9.1';
-import {mountGoals} from './goals-ui.js?v=0.9.1';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.9.1';
-import {backup,equal} from './sync.js?v=0.9.1';
-import {mountCloud} from './sync-ui.js?v=0.9.1';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.9.1';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.9.1';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.9.1';
-import {mountNavigation} from './navigation.js?v=0.9.1';
+import {HOME_ROOMS} from './home-catalog.js?v=0.10.0';
+import {mountFood} from './food-ui.js?v=0.10.0';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.10.0';
+import {mountGoals} from './goals-ui.js?v=0.10.0';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.10.0';
+import {backup,equal} from './sync.js?v=0.10.0';
+import {mountCloud} from './sync-ui.js?v=0.10.0';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.10.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.10.0';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.10.0';
+import {mountNavigation} from './navigation.js?v=0.10.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -210,6 +210,9 @@ function render(){
   $('meal-conflict').hidden=!conflict;
   if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
   $('warnings').textContent=notices(state,now,forecast).join(' ');
+  const unplacedTraining=trainingWithoutSlot(state,now,forecast),gymAlternatives=$('gym-alternatives');
+  gymAlternatives.hidden=!unplacedTraining;
+  gymAlternatives.replaceChildren(...(unplacedTraining?[button('Revisar el día',()=>open('context'),'outline small'),...(canMoveTraining(state,unplacedTraining,now)?[button('Pasar entreno a mañana',()=>run('tomorrow',{id:unplacedTraining.id}),'outline small')]:[])]:[]));
   const scheduledIds=new Set(forecast.map(x=>x.task.routineAnchorId??x.task.id));
   const others=state.tasks.filter(x=>x.date<=day(now,1)&&(x.fixedStart!=null||x.id!==state.active?.id&&x.id!==(t?.routineAnchorId??t?.id)));
   const commitments=others.filter(x=>x.fixedStart!=null).sort((a,b)=>a.fixedStart-b.fixedStart);

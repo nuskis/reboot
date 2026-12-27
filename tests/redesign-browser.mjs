@@ -40,7 +40,7 @@ try{
   await p.locator('#nav-space').click();assert(await p.locator('#show-routines').isVisible());
   assert.match(await p.locator('#stat-history').innerText(),/registros hoy/);
   await p.locator('#show-routines').click();await p.getByRole('button',{name:'Rutina de mañana',exact:true}).click();
-  assert.equal(await p.locator('#dialog-title').innerText(),'Rutina de mañana');await p.locator('#close').click();
+  await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Rutina de mañana');await p.locator('#close').click();
   await p.locator('#nav-today').click();assert.deepEqual(await state(),before);
   await primary.click();await p.locator('#timer-ring').waitFor({state:'visible'});
   const initialRing=await p.locator('#timer-ring').evaluate(e=>e.style.getPropertyValue('--remaining'));

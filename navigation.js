@@ -25,6 +25,7 @@ export function mountNavigation($,onView=()=>{}){
   }
   function show(view){
     if(!views.includes(view))return;
+    const leaving=document.activeElement?.closest?.('section[id^=view-]');
     current=view;closeMenus();
     for(const id of views)$('view-'+id).hidden=id!==view;
     const space=['space','history','account','goals','food','shopping'].includes(view);
@@ -32,6 +33,7 @@ export function mountNavigation($,onView=()=>{}){
     $('nav-space').setAttribute('aria-current',space?'page':'false');
     $('today-tools').hidden=view!=='today';
     onView(view);
+    if(leaving?.hidden){const heading=$('view-'+view).querySelector('h1,h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}}
     if(typeof window.scrollTo==='function')window.scrollTo(0,0);
   }
   for(const id of menus)$(id+'-toggle').onclick=()=>{

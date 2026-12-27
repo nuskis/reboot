@@ -67,7 +67,7 @@ function renderSpace(){
   const now=Date.now(),c=context(state,now),f=foodData(state),rooms=HOME_ROOMS[c?.location];
   $('show-home').hidden=!rooms;
   $('stat-home').textContent=rooms?Object.keys(state.homeRatings?.[c.location]??{}).filter(k=>rooms[k]).length+'/'+Object.keys(rooms).length+' valoradas':'';
-  const real=state.history.filter(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&h.reason!=='routine-resolved');
+  const real=state.history.filter(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&!['routine-resolved','reassess'].includes(h.reason));
   $('stat-routines').textContent=real.filter(h=>h.routineKey&&h.status==='done').length+' pasos hechos hoy';
   $('stat-food').textContent=f?.recipes.length?f.recipes.length+' recetas':'Sin recetario';
   $('stat-shopping').textContent=f&&rooms?(f.events??[]).filter(e=>e.location===c.location&&e.kind==='buy'&&!e.void&&day(e.at)===day(now)).length+' en la cesta hoy':'Lista e inventario';
@@ -336,7 +336,7 @@ function open(action,target){
     const label={wake:'Al despertar y café',dress:'Ducha y cuidado personal',close:'Cierre del día',night:'Autocuidado nocturno'};
     if(night&&minute(now)>=1080&&!state.active&&!state.closed?.[day()])$('fields').append(button('Adelantar rutina de noche',()=>{if(run('earlyNight'))navigate('personalRoutine',{period,group:'close'})},'outline small'));
     const reopen=group=>navigate('personalRoutine',{period,group});
-    const actionFor=(d,operation,group)=>{if(run('routineStep',{key:d.id,operation})){if(operation==='start')$('dialog').close();else reopen(group)}};
+    const actionFor=(d,operation,group)=>{if(run('routineStep',{key:d.id,operation})){if(operation==='start'){$('dialog').close();if(nav.current()!=='today')nav.show('today');}else reopen(group)}};
     for(const g of groups){
       const relevant=g.steps.filter(d=>d.applicable&&(!d.derived||d.tasks.length||d.status==='done'));
       if(!relevant.length)continue;
@@ -354,14 +354,14 @@ function open(action,target){
             for(const task of chosen){
               const r=forecast.find(x=>x.task.id===task.id);
               if(chosen.length>1)controls.append(item(task.name,time(r.start)));
-              const choice=availableNow.find(x=>x.id===task.id);if(choice)controls.append(button('Empezar',()=>{if(run('startNow',choice))$('dialog').close()},'outline small'));
+              const choice=availableNow.find(x=>x.id===task.id);if(choice)controls.append(button('Empezar',()=>{if(run('startNow',choice)){$('dialog').close();if(nav.current()!=='today')nav.show('today');}},'outline small'));
               if(!d.derived||state.history.some(h=>h.catalogKey===definition(task.catalogKey)?.after&&h.status==='done'))controls.append(button('Hecho',()=>{if(run('record',{key:task.catalogKey}))reopen(g.group)},'outline small'));
               if(task.ready<=now)controls.append(button('Omitir',()=>{if(run('omit',{id:task.id}))reopen(g.group)},'outline small'),button('Aplazar',()=>{if(run('defer',{id:task.id}))reopen(g.group)},'outline small'));
             }
             if(!chosen.length&&!d.derived&&d.cfg!==-1&&d.keys.length&&d.link!=='shower'&&d.link!=='pet-dry'&&d.link!=='pet-wet-night')controls.append(button('Ya hecho',()=>{if(run('record',{key:d.keys[0]}))reopen(g.group)},'outline small'));
           }else{
             const anchor=forecast.find(r=>isRoutineAnchor(r.task.catalogKey)&&anchorKey(r.task.catalogKey)===d.anchor&&(!r.task.routinePhase||r.routineSteps?.[0]?.id===d.id)&&r.start<=now&&r.end>now);
-            if(availableNow.some(x=>x.key===d.id))controls.append(button('Empezar',()=>{if(run('startNow',{key:d.id}))$('dialog').close()},'outline small'));
+            if(availableNow.some(x=>x.key===d.id))controls.append(button('Empezar',()=>{if(run('startNow',{key:d.id})){$('dialog').close();if(nav.current()!=='today')nav.show('today');}},'outline small'));
             else if(anchor&&d.status!=='deferred'||d.id==='am-bathroom'&&minute(now)>=360&&minute(now)<780&&bathroomPending(state,now))controls.append(button('Empezar',()=>actionFor(d,'start',g.group),'outline small'));
             controls.append(button('Hecho',()=>actionFor(d,'done',g.group),'outline small'),button('Omitir',()=>actionFor(d,'omit',g.group),'outline small'));
             if(d.status!=='deferred')controls.append(button('Aplazar',()=>actionFor(d,'defer',g.group),'outline small'));

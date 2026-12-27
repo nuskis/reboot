@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.7.1**. Corrección del aplazamiento de gimnasio; producción previa 0.7.0.
+**Versión: 0.7.1**. Corrección del aplazamiento de gimnasio; código validado para publicación.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -31,3 +31,5 @@
 - 0.7.0: recetario de importación privada, alimentación y compra en Mi espacio. Motor de inventario reversible, selección de platos y previsión por vivienda, preparaciones, registros y caché de archivos públicos. Sin acceso a estados personales ni modificación del servicio de sincronización.
 
 - **Puerta 0.7.0 superada:** [52097446132](https://github.com/nuskis/reboot/actions/runs/52097446132), código e9d1fab11bdbd926aff8884219bf5d67608982f2. 201/201 Node, cuatro suites Chromium incluida reversión con 0.6.4 y compra móvil offline. Persistencia local, aislamiento de domicilios, corrección de cesta y registro, protección de preparaciones y ausencia de doble descuento. Sin cambios de protocolo; no se repite Supabase real. Importación del recetario únicamente desde archivo privado.
+
+- **Puerta 0.7.1 superada:** [52099429694](https://github.com/nuskis/reboot/actions/runs/52099429694), código b5fe2f1d9a638c3b4a8bb4c18852558c328fa83b. 203/203 Node, cuatro suites Chromium, incluida recuperación móvil de un aplazamiento 0.7.0, recálculo del menú y reversión con versión previa; sin cambio de protocolo ni acceso a datos personales.

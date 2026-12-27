@@ -2,6 +2,7 @@
 ## 0.7.1 — Coherencia del entrenamiento
 - Aplazar a mañana o cancelar el gimnasio actualiza el contexto de hoy, menú y compra; recupera aplazamientos previos y oculta sus dependencias sin perder registros.
 - Editar día permite recuperar el entrenamiento; el consumo registrado, las preparaciones y los entrenamientos realizados no se alteran.
+- 203/203 Node y cuatro suites Chromium: [52099429694](https://github.com/nuskis/reboot/actions/runs/52099429694).
 
 ## 0.7.0 — Alimentación y compra
 - Recetario privado importable, previsión semanal flexible, registro editable y preparaciones sin dobles descuentos.

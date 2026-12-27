@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.11.0**. Actividades y propósitos; 241 pruebas Node locales superadas, pendiente puerta CI. La última versión publicada es 0.10.0.
+**Versión: 0.11.0**. Actividades y propósitos; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -49,3 +49,5 @@
 - **Puerta 0.10.0 superada:** [52156616255](https://github.com/nuskis/reboot/actions/runs/52156616255), candidata 3ecfd0a33ec900b95e5ae79646c517f2ccf1e8bb. 235/235 Node locales y CI (230 anteriores, la prueba de ducha usa jornada viable, cinco nuevas regresiones); seis suites Chromium con controles reales, incluida alternativa de entrenamiento en móvil y conservación de duración/historial. Benchmark puntual 7300 registros: planificación 217 ms, selector 7 ms; no dispositivo físico. Sin cambios de protocolo ni acceso a datos personales; no se repite Supabase real. Siguiente: recargar ambos dispositivos sin borrar almacenamiento y validar propuestas en jornadas normales y ajustadas.
 
 - 0.11.0: catálogo de inglés y clase Preply, documental, preferencia doméstica, ventanas de formación y caminadora opcional; sin modificar datos personales. No se incorporan metas, hitos ni métricas. Se reutilizan las 235 pruebas anteriores y se añaden seis regresiones sintéticas y controles UI.
+
+- **Puerta 0.11.0 superada:** [52167155115](https://github.com/nuskis/reboot/actions/runs/52167155115), candidata 0d39c7c403fb041aba89d9bc135424289633d082. 241/241 Node locales y CI; seis suites Chromium con controles reales, incluida alta/edición/registro de Preply. Sin acceso a datos personales ni cambios de esquema o protocolo; no se repite Supabase real ni se prueban dispositivos físicos. Los preparativos automáticos se limitan al día de la clase; la duración real requiere registro o cronómetro. Siguiente: recargar ambos dispositivos sin borrar almacenamiento y observar la variedad en jornadas reales antes de ampliar catálogo.

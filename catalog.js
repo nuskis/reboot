@@ -230,7 +230,7 @@ for(const d of CATALOG){
  if(!HOMES.includes(loc))continue;
  if(['tidy','kitchen','bath','floor','dust','vacuum','mop','lounge-tidy','bedroom-tidy','wardrobe-tidy','entrance-tidy','linen','clothes'].includes(k))d.superseded=true;
  if(k==='dishes'||k==='trash')Object.assign(d,{room:'kitchen',homeKind:'hygiene',homeEssential:true,homeClock:'visits',homeGroup:'hygiene'});
- if(k==='bed')Object.assign(d,{room:'bedroom',homeKind:'order',homeClock:'visits',homeGroup:'order'});
+ if(k==='bed')Object.assign(d,{...(loc==='mataro'?{minutes:3}:{}),room:'bedroom',homeKind:'order',homeClock:'visits',homeGroup:'order'});
  if(k==='plants')Object.assign(d,{room:'whole',homeKind:'maintenance',homeClock:'calendar'});
 }
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));

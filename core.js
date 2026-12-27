@@ -306,13 +306,14 @@ function refreshBase(state,now=Date.now()) {
     if(!compatible(s,candidate,now)||excluded(s,candidate)) continue;
     if(s.tasks.some(t=>t.catalogKey===key || (!t.catalogKey && normalized(t.name)===normalized(name) && t.location===location))) continue;
     const last=[...catalogHistory(state,key),...(entry.supersedes?catalogHistory(state,entry.supersedes).filter(h=>h.status==='done'):[])].sort((a,b)=>a.at-b.at).findLast(h=>['done','cancelled'].includes(h.status));
-    if(entry.homeKind&&!entry.homeCurtains){const needed=domesticNeed(state,entry,now);if(!needed.due||last?.status==='cancelled'&&day(last.at)===day(now))continue;}
+    if(entry.homeKind&&!entry.homeCurtains&&!key.startsWith('dishes:')){const needed=domesticNeed(state,entry,now);if(!needed.due||last?.status==='cancelled'&&day(last.at)===day(now))continue;}
+    const dishRepeat=key.startsWith('dishes:')&&last?.status==='done'&&day(last.at)===day(now)&&['breakfast','lunch','dinner'].some(k=>catalogHistory(state,k).some(h=>h.status==='done'&&h.at>last.at&&day(h.at)===day(now)));
     const recentTrain=['shower','care'].includes(key)&&s.history.findLast(h=>['training','pole'].includes(h.catalogKey)&&h.status==='done');
     const dueShower=['shower','care'].includes(key)&&recentTrain&&day(recentTrain.at)===day(now)&&(!last||last.at<recentTrain.at)&&!(recentTrain.at>=stamp(now,840)&&last&&day(last.at)===day(now));
     const effort=key==='rest'?recentEffort(s,now):0;
     const dueRest=key==='rest'&&last?.status==='done'&&now-last.at>=30*MIN&&effort>=50*60;
     const repeat=entry.repeatGap&&last?.status==='done'&&day(last.at)===day(now);
-    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&day(last.at)===day(now))continue;}else if(last&&!dueShower&&!dueRest&&!repeat){
+    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&day(last.at)===day(now))continue;}else if(last&&!dueShower&&!dueRest&&!repeat&&!dishRepeat){
       if(last.status==='cancelled'){if(day(last.at)===day(now))continue;}
       else if(entry.homeKind){if(!entry.homeCurtains&&day(last.at)===day(now))continue;}
       else if(entry.priority==='maintenance'){
@@ -320,7 +321,7 @@ function refreshBase(state,now=Date.now()) {
       }else if(day(last.at,interval)>day(now))continue;
     }
     if(s===state) s=structuredClone(state);
-    s.tasks.push({name,seconds:key==='work'?Math.max(60,workGoal(s,now)-worked(s,now)):(key==='training'&&c.location==='mataro'?120:minutes)*60,...(key==='work'?{workDay:day(now)}:{}),id:s.nextId++,date:day(now),ready:repeat?Math.max(now,last.at+entry.repeatGap*MIN):now,...(repeat?{repeat:true}:{}),catalogKey:key,...(location?{location}:{}),...(requires?{requires}:{})});
+    s.tasks.push({name,seconds:key==='work'?Math.max(60,workGoal(s,now)-worked(s,now)):(key==='training'&&c.location==='mataro'?120:minutes)*60,...(key==='work'?{workDay:day(now)}:{}),id:s.nextId++,date:day(now),ready:repeat?Math.max(now,last.at+entry.repeatGap*MIN):now,...(repeat?{repeat:true}:{}),...(dishRepeat?{homeMealRepeat:true}:{}),catalogKey:key,...(location?{location}:{}),...(requires?{requires}:{})});
   }
   for(const t of [...s.tasks]){
     if(t.catalogKey==='laundry:'+c.location&&t.id!==s.active?.id&&!intentional(t)){
@@ -699,7 +700,8 @@ function changeBase(state, action, data = {}, now = Date.now()) {
   if (!target||target.provisional) throw Error('No hay actividad disponible.');
   if (a && !(action==='exclude'&&definition(target.catalogKey)?.homeKind)&&!['finish','partial','cancelToday','cancelReplan','cancelTomorrow'].includes(action)) throw Error('Resuelve primero la actividad en curso.');
   if (!a && ['finish','cancelToday','cancelReplan','cancelTomorrow'].includes(action)) throw Error('No hay actividad en curso.');
-  if(a&&timerActions.includes(action))for(const [key,extra] of Object.entries(a.extras??{}))finishExtra(key,extra);
+  if(a&&action==='exclude'&&definition(target.catalogKey)?.homeKind&&(data.id!==a.id||data.expectedActive?.id!==a.id||data.expectedActive?.started!==a.started||data.expectedActive?.executionId!==a.executionId))throw Error('La actividad en curso ha cambiado.');
+  if(a&&(timerActions.includes(action)||action==='exclude'&&definition(target.catalogKey)?.homeKind))for(const [key,extra] of Object.entries(a.extras??{}))finishExtra(key,extra);
   switch(action) {
     case 'start': {
       if(target.catalogKey==='coffee'&&bathroomPending(s,now))throw Error('Primero ve al baño o resuelve ese paso.');
@@ -734,7 +736,7 @@ function changeBase(state, action, data = {}, now = Date.now()) {
     }
     case 'tomorrow': if(target.fixedStart!=null||isPrep(target))throw Error('Este elemento corresponde a su fecha.');move({...target,explicitTomorrow:true},day(now,1),now); break;
     case 'omit': log(target,'cancelled',null,'omit');remove(target.id);break;
-    case 'exclude': {if(a){if(data.id!==a.id||JSON.stringify(data.expectedActive)!==JSON.stringify(a))throw Error('La actividad en curso ha cambiado.');log(target,'partial',elapsed(s,now));s.active=null;}const key=exclusionKey(target);s.excluded.push(key);if(target.catalogKey)s.excluded.push('catalog:'+target.catalogKey);s.tasks=s.tasks.filter(t=>exclusionKey(t)!==key);break;}
+    case 'exclude': {if(a){log(target,'partial',elapsed(s,now));s.active=null;}const key=exclusionKey(target);s.excluded.push(key);if(target.catalogKey)s.excluded.push('catalog:'+target.catalogKey);s.tasks=s.tasks.filter(t=>exclusionKey(t)!==key);break;}
     case 'edit': {Object.assign(target,validate(),{customDuration:true});if(target.catalogKey){s.preferences??={};if(['gym-out','gym-back','pole-out','pole-back'].includes(target.catalogKey)){s.preferences.travel??={};const loc=context(s,now)?.location;if(loc){s.preferences.travel[loc]??={};s.preferences.travel[loc][target.catalogKey]=target.seconds/60;}}else{s.preferences.durations??={};s.preferences.durations[target.catalogKey]=target.seconds;}}break;}
     case 'cancelToday': log(target,'cancelled',null,'omit');remove(target.id);s.active=null;break;
     case 'cancelReplan': if(target.fixedStart!=null)throw Error('Cancela y añade un nuevo horario si es necesario.');log(target,'cancelled',null,'replan');move({...target,deferred:true},day(now),now+15*60000);s.active=null;break;

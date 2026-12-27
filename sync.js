@@ -18,7 +18,7 @@ export function generatedOnly(local,remote){
   if(Object.keys(local).some(key=>!allowed.has(key)))return false;
   if(Object.entries(local.homeIntroduced??{}).some(([loc,date])=>remote.homeIntroduced?.[loc]!==date))return false;
   if(Object.entries(local.contexts??{}).some(([date,c])=>!equal(c,remote.contexts?.[date])))return false;
-  const taskFields=new Set(['name','seconds','workDay','id','date','ready','catalogKey','location','requires','homePrerequisite']);
+  const taskFields=new Set(['name','seconds','workDay','id','date','ready','catalogKey','location','requires','homePrerequisite','homeMealRepeat']);
   return local.tasks.every(t=>definition(t.catalogKey)&&t.name===definition(t.catalogKey).name&&Object.keys(t).every(k=>taskFields.has(k)));
 }
 // Recognize a pure recalculation, not an actual action. Replaying only

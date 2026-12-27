@@ -59,7 +59,7 @@ function houseNeedUncached(s,t,now){
   const d=definition(t.catalogKey),today=day(now);
   if(t.foodAction?.kind==='shop')return {due:true,score:40};
   if(d?.priority!=='maintenance')return {due:true,score:0};
-  if(d.homeKind){const need=domesticNeed(s,d,now);return {...need,due:need.due||intentional(t)||t.homePrerequisite||!!d.homeCurtains};}
+  if(d.homeKind){const need=domesticNeed(s,d,now);return {...need,due:need.due||intentional(t)||t.homePrerequisite||t.homeMealRepeat||!!d.homeCurtains};}
   const last=s.history.findLast(h=>(h.catalogKey===t.catalogKey||d.supersedes&&h.catalogKey===d.supersedes)&&h.status==='done');
   const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!last||date>day(last.at))&&c.location===t.location).length;
   const interval=t.catalogKey.startsWith('laundry:')?2:d.interval;

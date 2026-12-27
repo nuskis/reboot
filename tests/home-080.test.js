@@ -55,3 +55,16 @@ test('rendimiento sintético: 365 días, previsión pura, sin deuda de visitas n
  const n=at(),s=initial();for(let i=365;i>0;i--){const a=n-i*86400000;s.contexts[day(a)]={location:i%3?'valladolid':'mataro',work:false,train:false};for(let k=0;k<15;k++)s.history.push({id:i*20+k,at:a+k*60000,status:'done',catalogKey:'reading',seconds:1200});}
  const x=ctx(s),before=structuredClone(x),start=performance.now(),p=schedule(x,n);startChoices(x,n,p);assert.ok(performance.now()-start<3000);assert.deepEqual(x,before);assert.ok(p.every((r,i)=>!i||r.start>=p[i-1].end));
 });
+test('platos: tras una nueva comida vuelve a proponerse sin duplicar registros ni tareas',()=>{
+ const n=at();let s=ctx();const d=task(s,'dishes:valladolid');s=change(s,'done',{id:d.id},n);assert.ok(!task(s,d.catalogKey));
+ s=change(s,'record',{key:'lunch'},n+60000);const next=task(s,d.catalogKey);assert.ok(next&&next.homeMealRepeat);assert.notEqual(next.id,d.id);
+ assert.equal(refresh(s,n+60000).tasks.filter(t=>t.catalogKey===d.catalogKey).length,1);
+});
+test('excluir actividad en curso conserva el avance y los cronómetros simultáneos',()=>{
+ const n=at(),s=ctx(),t=task(s,'counter-tidy:valladolid');
+ const started=change(s,'start',{id:t.id,executionId:'synthetic-home'},n);
+ started.active.extras={music:{started:n,location:'valladolid'}};
+ const after=change(started,'exclude',{id:t.id,expectedActive:started.active},n+60000);
+ assert.equal(after.active,null);assert.ok(after.history.some(h=>h.catalogKey===t.catalogKey&&h.status==='partial'&&h.seconds===60));
+ assert.ok(after.history.some(h=>h.catalogKey==='music'&&h.status==='done'&&h.concurrent&&h.seconds===60));assert.ok(!task(after,t.catalogKey));
+});

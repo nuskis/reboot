@@ -4,6 +4,7 @@
 - Inventario y cesta reversible por domicilio, catálogo y reposición; avisos de revisión de conservación.
 - Integración con Hoy y acceso desde Mi espacio; uso local sin conexión tras primera carga.
 - Datos JSON 1; sin calorías, precios ni datos privados en el repositorio.
+- 201/201 Node, cuatro suites Chromium y reversión con 0.6.4: [52097446132](https://github.com/nuskis/reboot/actions/runs/52097446132).
 
 ## 0.6.4 — Estabilización
 - Índice temporal de historial, reutilización de cálculos y menos repintados.

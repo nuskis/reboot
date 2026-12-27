@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.7.0**. Producción previa 0.6.4; pendiente de puerta de validación y despliegue.
+**Versión: 0.7.0**. Código validado para publicación; despliegue por GitHub Pages desde main.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -29,3 +29,5 @@
 - **Puerta 0.6.4 superada:** [52090795544](https://github.com/nuskis/reboot/actions/runs/52090795544), código 91e5ab111942244b222623f8bd7599d53351634d. 195/195 Node, tres suites Chromium (incluida reversión 0.6.3, controles reales, foco y móvil 320/390 px). Contraste blanco sobre azul 4,91:1. Sin cambios de protocolo; no se repite Supabase real ni se consultan datos personales.
 
 - 0.7.0: recetario de importación privada, alimentación y compra en Mi espacio. Motor de inventario reversible, selección de platos y previsión por vivienda, preparaciones, registros y caché de archivos públicos. Sin acceso a estados personales ni modificación del servicio de sincronización.
+
+- **Puerta 0.7.0 superada:** [52097446132](https://github.com/nuskis/reboot/actions/runs/52097446132), código e9d1fab11bdbd926aff8884219bf5d67608982f2. 201/201 Node, cuatro suites Chromium incluida reversión con 0.6.4 y compra móvil offline. Persistencia local, aislamiento de domicilios, corrección de cesta y registro, protección de preparaciones y ausencia de doble descuento. Sin cambios de protocolo; no se repite Supabase real. Importación del recetario únicamente desde archivo privado.

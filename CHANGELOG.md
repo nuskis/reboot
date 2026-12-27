@@ -2,6 +2,7 @@
 ## 0.6.2 — planificación flexible
 - Adelantar la próxima actividad viable o elegir otra pendiente desde tiempo libre; selección explícita sin cambiar las demás.
 - Inicio validado contra compromisos y dependencias reales; previsión recalculada desde el reloj, manteniendo el esquema de datos.
+- 183/183 Node, Chromium y reversión 0.6.1: [52074040039](https://github.com/nuskis/reboot/actions/runs/52074040039).
 
 ## 0.6.1 — compatibilidad de objetivos
 - Periodo diario, porcentaje doméstico por vivienda, grupos de hitos, metas pendientes y criterios sin cifra, registro mensual único.

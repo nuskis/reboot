@@ -48,3 +48,5 @@
 - 0.6.0: respetar O1–O23. Separar acciones relacionadas y métrica real, importar objetivos aprobados por buzón privado aditivo por cuenta, nunca publicar metas privadas ni leer instantáneas de la usuaria. No crear objetivos ni recomendar ajustes con IA en la app; no inferir resultados. Probar límites de periodos, reversión, controles y convergencia real en ambos sentidos antes de publicar.
 
 - 0.6.1: validar métricas diarias, mensuales únicas, grupos y mantenimiento localizado; no adivinar cifras pendientes. Probar cronómetros concurrentes y sincronización de ambos dispositivos sin duplicar jornada. No incluir contenido personal ni identificadores de cuenta en GitHub.
+
+- 0.6.2: la hora de previsión no bloquea la elección voluntaria. Validar el inicio desde el reloj real, mantener compromisos y dependencias, sin completar otras tareas ni persistir la previsión. Probar adelanto, elección de otra pendiente y recálculo mediante controles reales.

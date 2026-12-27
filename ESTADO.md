@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.6.2**. Publicación anterior: 0.6.1. Pendiente de validación Chromium antes de promover a main.
+**Versión: 0.6.2**. Código validado para publicación; despliegue por GitHub Pages desde main.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos es el único módulo nuevo; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -19,3 +19,5 @@
 - 0.6.1: métricas ampliadas, ventanas laborales privadas y cronómetros simultáneos; validación superada. Sin datos privados en el repositorio.
 
 - **Puerta 0.6.1 superada:** [52019639375](https://github.com/nuskis/reboot/actions/runs/52019639375), código 20390ffad4e05cfc21764c0fd8b7a85d612c6e94. 180/180 Node, UI Chromium y reversión con 0.6.0; dos sesiones Chromium independientes contra Supabase real, importación única, RLS, corrección, sincronización bidireccional, cronómetros paralelos sin duplicar jornada, recuperación y conflictos. Eliminada la cuenta sintética, cero usuarios, identidades, sesiones, estados y lotes asociados. Los datos personales no se han consultado.
+
+- **Puerta 0.6.2 superada:** [52074040039](https://github.com/nuskis/reboot/actions/runs/52074040039), código 7117a1739a98f66b659bbaea4927ab48833c2f83. 183/183 Node, dos suites Chromium con controles reales y reversión con 0.6.1. Inicio voluntario, elección de pendiente y recálculo sin saltar compromisos ni dependencias. Sin cambios en el protocolo de sincronización ni acceso a datos personales; no se ejecutó la prueba Supabase real en este bloque.

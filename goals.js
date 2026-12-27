@@ -1,7 +1,7 @@
 // Goals are optional private data, not catalog entries. All calculations are pure.
-import {maintenanceProgress} from './goal-maintenance.js?v=0.10.0';
-import {definition} from './catalog.js?v=0.10.0';
-import {memo} from './planning-cache.js?v=0.10.0';
+import {maintenanceProgress} from './goal-maintenance.js?v=0.11.0';
+import {definition} from './catalog.js?v=0.11.0';
+import {memo} from './planning-cache.js?v=0.11.0';
 export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
 export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
 export const PERIODS={once:'Único',day:'Diario',week:'Semanal',month:'Mensual',year:'Anual'};
@@ -13,6 +13,9 @@ const num=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e9;
 const manual=g=>['sum','value','milestone','months'].includes(g.metric);
 export {manual as manualGoal};
 export const goals=s=>Object.values(s.goalData?.goals??{});
+// A variant has one primary family; never infer another purpose from its name.
+const goalKeyMatches=(keys,key)=>keys.includes(key)||!!definition(key)?.goalFamily&&keys.includes(definition(key).goalFamily);
+export const englishPurpose=(s,now)=>goals(s).some(g=>['active','achieved'].includes(g.status)&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now))&&[...g.actions,...g.sources].some(k=>k==='english'||definition(k)?.goalFamily==='english'));
 export function classify(actions=[]){
  const k=actions[0]??'';
  return /training|walk|pole/.test(k)?'health':/english|catalan|ai|coding|history|learning/.test(k)?'learning':/finance/.test(k)?'finance':/reading|music|film|series|game/.test(k)?'leisure':/friends/.test(k)?'relationships':/care|shower/.test(k)?'care':/travel|culture/.test(k)?'experiences':k.includes(':')?'home':'other';
@@ -70,7 +73,7 @@ export function progress(s,g,now=Date.now()){
    return {range,records:[],value,reached,percent,status,denominator,completed};
  }
  const records=manual(g)?Object.entries(g.records??{}).map(([id,r])=>({id,...r})).filter(r=>!r.removed&&(g.metric==='months'?r.month&&r.month>=range.start.slice(0,7)&&(!range.end||r.month<=range.end.slice(0,7))&&r.month<=range.today.slice(0,7):inRange(iso(r.at)))):
- s.history.filter(h=>inRange(iso(h.at))&&g.sources.includes(h.catalogKey??h.sport)&& (g.metric==='count'?h.status==='done'&&h.reason!=='routine-resolved':['done','partial'].includes(h.status)&&Number.isFinite(h.seconds)&&h.seconds>=0)).map(h=>({id:recordKey(h),at:h.at,quantity:g.corrections?.[recordKey(h)]?.quantity??(g.metric==='count'?1:h.seconds/60),automatic:true}));
+ s.history.filter(h=>inRange(iso(h.at))&&goalKeyMatches(g.sources,h.catalogKey??h.sport)&& (g.metric==='count'?h.status==='done'&&h.reason!=='routine-resolved':['done','partial'].includes(h.status)&&Number.isFinite(h.seconds)&&h.seconds>=0)).map(h=>({id:recordKey(h),at:h.at,quantity:g.corrections?.[recordKey(h)]?.quantity??(g.metric==='count'?1:h.seconds/60),automatic:true}));
  records.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
  const value=g.metric==='months'?[...new Map(records.map(r=>[r.month,r.quantity])).values()].filter(n=>n===1).length:g.metric==='value'||g.metric==='milestone'?(records.at(-1)?.quantity??null):records.reduce((n,r)=>n+r.quantity,0);
  const reached=value!==null&&(g.direction==='down'?value<=g.target:value>=g.target);
@@ -78,7 +81,7 @@ export function progress(s,g,now=Date.now()){
  return {range,records,value,reached,percent,status:baseStatus==='active'&&reached?'achieved':baseStatus==='active'&&range.today<g.start?'pending':baseStatus==='active'&&g.deadline&&range.today>g.deadline?'failed':baseStatus};
 }
 export function periods(s,g,now=Date.now()){
- const dates=[now,...Object.values(g.records??{}).map(r=>r.at),...s.history.filter(h=>g.sources.includes(h.catalogKey??h.sport)).map(h=>h.at)];
+ const dates=[now,...Object.values(g.records??{}).map(r=>r.at),...s.history.filter(h=>goalKeyMatches(g.sources,h.catalogKey??h.sport)).map(h=>h.at)];
  if(g.period!=='once'&&g.metric!=='group'&&g.metric!=='criterion'&&g.metric!=='pending'){let cursor=new Date(g.deadline&&iso(now)>g.deadline?g.deadline+'T12:00:00':now);for(let i=0;i<(g.period==='day'?366:120);i++){const r=periodRange(g,cursor.getTime());if(r.key<g.start&&iso(cursor)<g.start)break;dates.push(cursor.getTime());cursor=new Date(r.key+'T12:00:00');cursor.setDate(cursor.getDate()-1);}}
  const found=new Map();for(const at of dates){if(at!==now&&(iso(at)<g.start||at>now))continue;const p=progress(s,g,at);if(!found.has(p.range.key)){const end=p.range.end?new Date(p.range.end+'T23:59:59').getTime():now;found.set(p.range.key,progress(s,g,Math.min(now,end)));}}
  return [...found.values()].sort((a,b)=>b.range.key.localeCompare(a.range.key));
@@ -102,7 +105,7 @@ export function goalAction(s,action,data,now){
    const r=g.records[data.record];if(!r||r.removed||!Object.hasOwn(g.records,data.record))throw Error('Registro no disponible.');
    g.changes[event]={at:now,action,record:data.record,before:r.quantity,after:data.remove?null:data.quantity};g.records[data.record]={...r,...(data.remove?{removed:true}:{quantity:data.quantity})};
   }else{
-   const h=s.history.find(h=>recordKey(h)===data.record&&g.sources.includes(h.catalogKey??h.sport));if(!h)throw Error('Registro no disponible.');
+   const h=s.history.find(h=>recordKey(h)===data.record&&goalKeyMatches(g.sources,h.catalogKey??h.sport));if(!h)throw Error('Registro no disponible.');
    const before=g.corrections[data.record]?.quantity??(g.metric==='count'?1:h.seconds/60);
    if(data.remove)delete g.corrections[data.record];else g.corrections[data.record]={quantity:data.quantity};
    g.changes[event]={at:now,action,record:data.record,before,after:data.remove?null:data.quantity};
@@ -120,14 +123,16 @@ export function validGoalMonth(g,month,now){
 }
 export function goalMonths(g,now){const end=periodRange(g,now).today.slice(0,7),out=[];let d=new Date(g.start+'T12:00:00');d.setDate(1);for(let i=0;i<1200;i++,d.setMonth(d.getMonth()+1)){const month=iso(d.getTime()).slice(0,7);if(month>end)break;if(validGoalMonth(g,month,now))out.push(month);}return out.reverse();}
 export const workWindows=(s,now)=>goals(s).find(g=>g.workWindows&&g.status==='active'&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now)))?.workWindows?.[new Date(now).getDay()]??null;
-export const durationGoal=(s,key,now)=>goals(s).some(g=>g.metric==='duration'&&g.sources.includes(key)&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now))&&!['abandoned','paused','failed'].includes(g.status));
-export const workGoalExtra=(s,key,now)=>goals(s).some(g=>g.sources.includes(key)&&progress(s,g,now).status==='active');
+export const durationGoal=(s,key,now)=>goals(s).some(g=>g.metric==='duration'&&goalKeyMatches(g.sources,key)&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now))&&!['abandoned','paused','failed'].includes(g.status));
+export const workGoalExtra=(s,key,now)=>goals(s).some(g=>(g.sources.includes(key)||key==='work-walk'&&(g.actions.includes(key)||manual(g)&&g.actions.includes('walk')))&&progress(s,g,now).status==='active');
 export function goalBoost(s,t,now,projected=[]){
  if(!t.catalogKey)return 0;
  const rows=memo(s,'goalBoost:'+now,()=>goals(s).map(g=>({g,p:progress(s,g,now)})).filter(x=>x.p.status==='active'));
  let score=0;for(const {g,p} of rows){
-  if(!g.actions.includes(t.catalogKey)||g.workOnly)continue;
-  const related=projected.filter(r=>g.actions.includes(r.task.catalogKey)).length;
+  if(!goalKeyMatches(g.actions,t.catalogKey)||g.workOnly)continue;
+  const context=s.contexts?.[iso(now)];
+  if(t.catalogKey==='walk'&&manual(g)&&context?.work&&['valladolid','mataro'].includes(context.location)&&workGoalExtra(s,'work-walk',now))continue;
+  const related=projected.filter(r=>goalKeyMatches(g.actions,r.task.catalogKey??r.task.sport)).length;
   const urgency=g.deadline?Math.max(0,8-Math.floor((Date.parse(g.deadline+'T23:59:59')-now)/86400000)):0;
   // Weekly goals use their real current-period progress, not last week's
   // shortfall. A projected opportunity only dampens priority within this plan.

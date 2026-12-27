@@ -28,7 +28,7 @@ test('decisión de entrenar hoy prevalece sobre objetivos semanales, con trabajo
  s=change(s,'plan',{name:'Cita sintética',start:at(15),end:at(15,30)},n);
  const before=structuredClone(s),r=rows(s,n),gym=find(r,'training');
  assert.ok(gym);assert.equal(gym.seconds,5400);
- assert.ok(gym.start<find(r,'english').start);assert.equal(work(r),240*60);
+ assert.ok(gym.start<r.find(x=>x.task.catalogKey?.startsWith('english')).start);assert.equal(work(r),240*60);
  for(const key of ['breakfast','lunch','dinner'])assert.ok(find(r,key),key);
  assert.ok(r.some(x=>x.task.name==='Cita sintética'&&x.start===at(15)&&x.end===at(15,30)));
  assert.ok(r.every((x,i)=>!i||r[i-1].end<=x.start));assert.deepEqual(s,before);

@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.10.0';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.10.0';
-import {goalBoost,workWindows} from './goals.js?v=0.10.0';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.10.0';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.10.0';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.0';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.0';
+import {goalBoost,workWindows} from './goals.js?v=0.11.0';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.0';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.0';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -143,7 +143,15 @@ function activityWindowUncached(s,t,now){
   }
   // An explicit commitment retains its exact start and end, even after bedtime.
   if(t.fixedStart!=null)return {start:t.fixedStart,end:t.fixedEnd};
-  if(t.catalogKey==='work'){const slots=workWindows(s,now);if(slots?.length){start=Math.max(start,stamp(now,slots[0][0]));end=Math.min(end,stamp(now,slots.at(-1)[1]));}}
+  if(['work','professional-learning'].includes(t.catalogKey)){const slots=workWindows(s,now);if(slots?.length){start=Math.max(start,stamp(now,slots[0][0]));end=Math.min(end,stamp(now,slots.at(-1)[1]));}}
+  if(d?.preply==='before'&&!intentional(t)){
+    const next=events(s,now).filter(x=>x.sport==='english'&&x.fixedStart>now).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
+    end=Math.min(end,next?.fixedStart??now);
+  }
+  if(d?.preply==='after'&&!intentional(t)){
+    const last=s.history.findLast(h=>h.sport==='english'&&h.status==='done'&&day(h.at)===day(now));
+    start=Math.max(start,last?.at??end);
+  }
   return {start,end};
 }
 export function activityFits(s,t,now,at=now,allowFuture=true){
@@ -154,7 +162,7 @@ export function activityFits(s,t,now,at=now,allowFuture=true){
   const duration=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
   const seconds=divisible(t)?Math.min(duration,minimumSession(t)):duration;
   const ready=Math.max(at,t.ready??at,start);
-  if(t.catalogKey==='work'){const slots=workWindows(s,now);if(slots)return slots.some(([a,b])=>{const r=Math.max(ready,stamp(now,a));return (allowFuture||r<=at)&&r+seconds*1000<=Math.min(end,stamp(now,b));});}
+  if(['work','professional-learning'].includes(t.catalogKey)){const slots=workWindows(s,now);if(slots)return slots.some(([a,b])=>{const r=Math.max(ready,stamp(now,a));return (allowFuture||r<=at)&&r+seconds*1000<=Math.min(end,stamp(now,b));});}
   return (allowFuture||ready<=at)&&ready+seconds*1000<=end;
 }
 export function mealConflict(s,now){
@@ -189,7 +197,7 @@ function rating(s,t,at,now,projected=[]){
   if(t.prepareFor)score=t.prepKind==='essential'?85:38;
   if(def?.priority==='maintenance')score+=houseNeed(s,t,now).score+(intentional(t)?30:10);
   if(t.catalogKey?.startsWith('laundry:'))score+=65;
-  if(def?.homeKind){score+=def.homeEssential?38:def.homeKind==='order'?22:def.homeKind==='hygiene'?18:0; if(since<720)score+=10;const prev=definition(projected.at(-1)?.task.catalogKey);if(prev?.homeGroup&&prev.homeGroup===def.homeGroup)score+=12;if(def.homeKind==='improvement')score-=15;}
+  if(def?.homeKind){score+=def.homeEssential?38:def.homeKind==='order'?22:def.homeKind==='hygiene'?18:0; if(since<720)score+=16;else if(since<960)score+=10;else if(!def.homeEssential&&!intentional(t))score-=18;const prev=definition(projected.at(-1)?.task.catalogKey);if(prev?.homeGroup&&prev.homeGroup===def.homeGroup)score+=12;if(def.homeKind==='improvement')score-=15;}
   if(kind(t)==='goal'){
     const lastGoal=matchingHistory(s,t).findLast(h=>['done','partial'].includes(h.status));
     const days=lastGoal?Math.max(0,(stamp(now,0)-stamp(lastGoal.at,0))/86400000):7;
@@ -594,8 +602,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
       const trained=Math.max(finished('training')||0,finished('pole')||0);
       if(shower&&trained&&Math.max(cursor,trained,shower.ready)+estimate(s,shower,now)*1000<=Math.min(end,trained+120*MIN))return null;
     }
-    if(t.catalogKey==='work'){
-      const slots=workWindows(s,now);if(slots){const start=Math.max(cursor,earliest),minSeconds=Math.min(estimate(s,t,now),600)*1000;
+    if(['work','professional-learning'].includes(t.catalogKey)){
+      const slots=workWindows(s,now);if(slots){const start=Math.max(cursor,earliest),minSeconds=(divisible(t)?Math.min(estimate(s,t,now),minimumSession(t)):estimate(s,t,now))*1000;
       const slot=slots.find(([a,b])=>Math.max(start,stamp(now,a))+minSeconds<=Math.min(latest,stamp(now,b)));
       if(!slot)return null;earliest=Math.max(earliest,stamp(now,slot[0]));latest=Math.min(latest,stamp(now,slot[1]));}
     }

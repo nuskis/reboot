@@ -79,5 +79,25 @@ try{
  assert.equal(afterGym.tasks.find(t=>t.id===training.id).date,day(now,1));assert.deepEqual(afterGym.history,beforeGym.history);
  assert(await gp.locator('#gym-alternatives').isHidden());assert(await gp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await gc.close();
+ // New appointment type uses real fixed-time controls and requires measured minutes.
+ const {p:ep,c:ec}=await open(ctx(),390);
+ const persisted=()=>ep.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ await ep.locator('#add-menu-toggle').click();await ep.locator('#add').click();
+ await ep.getByLabel('Tipo',{exact:true}).selectOption('english');
+ assert.equal(await ep.getByLabel('Nombre',{exact:true}).inputValue(),'Clase de Preply');
+ await ep.getByLabel('Inicio',{exact:true}).fill('09:00');await ep.getByLabel('Fin',{exact:true}).fill('10:00');
+ await ep.getByRole('button',{name:'Guardar plan',exact:true}).click();
+ await ep.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.some(t=>t.sport==='english'));
+ const preply=(await persisted()).tasks.find(t=>t.sport==='english');
+ await ep.locator('#show-plan').click();await ep.locator('#commitments-section summary').click();
+ const row=ep.locator('#commitments .plan-row').filter({hasText:'Clase de Preply'});
+ await row.getByRole('button',{name:'Editar',exact:true}).click();
+ assert.equal(await ep.getByLabel('Tipo',{exact:true}).inputValue(),'english');await ep.locator('#close').click();
+ await row.getByRole('button',{name:'Hecho',exact:true}).click();
+ await ep.getByLabel('Minutos reales',{exact:true}).fill('40');await ep.getByRole('button',{name:'Registrar como hecha',exact:true}).click();
+ await ep.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.id===id&&h.status==='done'),preply.id);
+ assert.equal((await persisted()).history.find(h=>h.id===preply.id&&h.status==='done').seconds,2400);
+ assert.ok((await persisted()).tasks.some(t=>t.catalogKey==='english-preply-review'));
+ await ec.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
 }finally{await browser.close()}

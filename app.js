@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.10.0';
-import {mountFood} from './food-ui.js?v=0.10.0';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.10.0';
-import {mountGoals} from './goals-ui.js?v=0.10.0';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.10.0';
-import {backup,equal} from './sync.js?v=0.10.0';
-import {mountCloud} from './sync-ui.js?v=0.10.0';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.10.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.10.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.10.0';
-import {mountNavigation} from './navigation.js?v=0.10.0';
+import {HOME_ROOMS} from './home-catalog.js?v=0.11.0';
+import {mountFood} from './food-ui.js?v=0.11.0';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.11.0';
+import {mountGoals} from './goals-ui.js?v=0.11.0';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.11.0';
+import {backup,equal} from './sync.js?v=0.11.0';
+import {mountCloud} from './sync-ui.js?v=0.11.0';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.11.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.11.0';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.11.0';
+import {mountNavigation} from './navigation.js?v=0.11.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -155,7 +155,7 @@ function render(){
     $('actions').append(button('Registrar progreso',()=>open('goalRecord',{id:t.goalId})),button('Aplazar',()=>run('goalReminder',{id:t.goalId,defer:true}),'outline secondary-action'));
     $('menu').append(button('Omitir hoy',()=>run('goalReminder',{id:t.goalId})));
   }else if(t){
-    $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Hecho',()=>t.catalogKey==='work'?open('recordWork',t):durationGoal(state,t.catalogKey,now)?open('recordDuration',t):run('done',{id:t.id}),'outline secondary-action'));
+    $('actions').append(button('Empezar',()=>run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds,...(shown.partial?{segmentSeconds:shown.seconds}:{})})),button('Hecho',()=>t.catalogKey==='work'?open('recordWork',t):(t.sport==='english'||durationGoal(state,t.catalogKey,now))?open('recordDuration',t):run('done',{id:t.id}),'outline secondary-action'));
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
     else if(definition(t.catalogKey)?.homeKind){$('actions').append(button('Aplazar',()=>open('homeDefer',t),'outline secondary-action'));$('menu').append(button('Hecho en parte',()=>run('partial',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)));}
     else {$('actions').append(button('Aplazar',()=>run('defer',{id:t.id}),'outline secondary-action'));$('menu').append(...(t.prepareFor?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
@@ -225,7 +225,7 @@ function render(){
     const actions=document.createElement('div');actions.className='mini-actions';
     if(x.id!==state.active?.id&&[day(now),day(now,1)].includes(day(x.fixedStart)))actions.append(button('Editar',()=>open('plan',x),'outline small'));
     if(x.id!==state.active?.id)actions.append(button('Quitar',()=>open('removePlan',x),'outline small'));
-    if(x.fixedStart<=now&&!active)actions.append(button('Hecho',()=>run('done',{id:x.id}),'outline small'));
+    if(x.fixedStart<=now&&!active)actions.append(button('Hecho',()=>x.sport==='english'?open('recordDuration',x):run('done',{id:x.id}),'outline small'));
     row.append(actions);row.classList.add('plan-row');$('commitments').append(row);
   }
   for(const x of pending){
@@ -460,13 +460,13 @@ function open(action,target){
     const start=field('Inicio','time',existing?time(t.fixedStart):fromTomorrow?'':hhmm(minute(Date.now())));
     const end=field('Fin','time',existing?time(t.fixedEnd):fromTomorrow?'':hhmm(Math.min(1439,minute(Date.now())+30)));
     const date=selectField('Día',[['today','Hoy'],['tomorrow','Mañana']],fromTomorrow?'tomorrow':'today');
-    const sport=selectField('Tipo',[['normal','Compromiso'],['pole','Clase de pole dance'],['travel','Viaje']],target?.defaultType==='travel'||t?.trip?'travel':t?.sport==='pole'?'pole':'normal');
+    const sport=selectField('Tipo',[['normal','Compromiso'],['pole','Clase de pole dance'],['english','Clase de Preply'],['travel','Viaje']],target?.defaultType==='travel'||t?.trip?'travel':['pole','english'].includes(t?.sport)?t.sport:'normal');
     const tripFields=document.createElement('div');$('fields').append(tripFields);
     const origin=field('Origen del viaje','text',t?.trip?.origin||''),destination=field('Destino del viaje','text',t?.trip?.destination||'');
     const transport=selectField('Transporte',[['','Selecciona'],['train','Tren'],['car','Coche'],['plane','Avión'],['bus','Autobús'],['other','Otro']],t?.trip?.transport||'');
     const needs=Object.fromEntries(['trip-bag','trip-docs','trip-food','trip-home','trip-pets','trip-unpack'].map(key=>[key,selectField(definition(key).name,[['no','No hace falta'],['yes','Necesario']],t?.trip?.needs?.includes(key)?'yes':'no')]));
     const all=[origin,destination,transport,...Object.values(needs)];for(const input of all)tripFields.append(input.parentElement);
-    const toggle=()=>{const travel=sport.value==='travel';tripFields.hidden=!travel;for(const input of all)input.required=travel;};sport.onchange=toggle;toggle();
+    const toggle=()=>{if(sport.value==='english'&&!name.value.trim())name.value='Clase de Preply';const travel=sport.value==='travel';tripFields.hidden=!travel;for(const input of all)input.required=travel;};sport.onchange=toggle;toggle();
     save('Guardar plan',()=>{const offset=date.value==='tomorrow'?1:0;if(run(existing?'editPlan':'plan',{name:name.value,sport:sport.value||'normal',...(sport.value==='travel'?{origin:origin.value,destination:destination.value,transport:transport.value,needs:Object.keys(needs).filter(k=>needs[k].value==='yes')}:{}),date:offset?tomorrowDate:dialogDay,start:timestamp(start.value,offset),end:timestamp(end.value,offset),...(existing?{id:t.id}:{})})){if(fromTomorrow)navigate('tomorrowSummary');else $('dialog').close();}});
   }else if(action==='edit'){
     const name=field('Actividad','text',t.name),mins=field('Duración en minutos','number',String(Math.ceil(t.seconds/60)),1440);

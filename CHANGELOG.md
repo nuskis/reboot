@@ -1,4 +1,10 @@
 # Cambios
+## 0.11.0 — Actividades alineadas con propósitos
+- Cuatro variantes de inglés y clase Preply como compromiso fijo con minutos reales; preparación antes y repaso después de una clase confirmada, sin doble atribución.
+- Documental como propuesta de aprendizaje personal; las seis actividades de ocio existentes se reutilizan.
+- Preferencia doméstica de mañana y primera hora de tarde, formación profesional dentro de ventanas laborales y caminadora opcional vinculada a propósitos manuales sin inventar pasos.
+- Duraciones adaptativas existentes y formatos indivisibles; un motor, mismo diseño y esquema.
+
 ## 0.10.0 — Equilibrio contextual
 - Prioridad semanal por progreso real, sin cuotas, acumulación de deuda ni duplicar el motor.
 - Reserva de fuerza completa comprobada contra trabajo viable, comidas principales, compromisos, pausas y descanso. Alternativas explícitas si no encaja.

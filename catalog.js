@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.10.0';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.11.0';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -191,6 +191,13 @@ for(const [key,name,minutes,interval] of [
 ])add(key,name,minutes,interval,'goal',[540,1200],1,{category:'management',...(['gifts','shopping-list','batch-cook','food-thaw'].includes(key)?{onDemand:true}:{}),...(['food-stock','shopping-list','batch-cook','food-thaw'].includes(key)?{locations:HOMES}:{}),...(key==='batch-cook'?{resource:'ingredients'}:{})});
 add('professional-learning','Formación profesional (contenido libre)',30,7,'goal',[540,1080],2,{category:'professional',requires:'work',resource:'professional',onDemand:true});
 for(const key of ['english','catalan','ai','coding','history'])CATALOG.find(d=>d.key===key).category='learning';
+for(const [key,name,minutes,divisible,extra] of [
+ ['english-read','Leer en inglés',25,true,{portable:true}],
+ ['english-preply-prepare','Preparar una clase de Preply',20,true,{preply:'before'}],
+ ['english-preply-review','Repasar una clase de Preply',15,true,{preply:'after'}],
+ ['english-video','Ver una serie o vídeo en inglés',30,false,{resource:'screen'}]
+])add(key,name,minutes,1,'goal',[480,1260],1,{category:'learning',goalFamily:'english',divisible,...extra});
+add('documentary','Ver un documental',45,1,'personal',[540,1260],1,{category:'learning',hobby:true,resource:'screen',nightAllowed:true});
 for(const [key,name,minutes] of [['trip-bag','Preparar equipaje',25],['trip-docs','Revisar documentación y billetes',10],['trip-food','Preparar comida o agua para el viaje',15],['trip-home','Dejar la vivienda preparada',15],['trip-pets','Organizar cuidado de animales durante el viaje',15],['trip-unpack','Deshacer equipaje',20]])
  add(key,name,minutes,1,'personal',[420,1260],1,{onDemand:true,category:'travel'});
 // Explicit prerequisites for the pole reservation; legacy post-class key retained.
@@ -270,7 +277,7 @@ export function area(t){
   if(MEALS.some(x=>x.key===k)||['care','nightcare','shower','sleep','rest'].includes(k))return 'care';
   if(k==='work')return 'work';
   if(['training','pole','walk'].includes(k))return 'sport';
-  if(['english','catalan','ai','coding','history'].includes(k))return 'learning';
+  if(d?.category==='learning'||['english','catalan','ai','coding','history'].includes(k))return 'learning';
   if(['finance','meal'].includes(k))return 'management';
   return 'leisure';
 }

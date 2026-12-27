@@ -1,4 +1,4 @@
-# Reboot 0.10.0
+# Reboot 0.11.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -124,3 +124,6 @@ Los próximos bloques incluyen tramos sucesivos de trabajo aunque compartan iden
 
 ### Equilibrio contextual 0.10.0
 Los objetivos semanales orientan la prioridad según progreso real del periodo actual; no se acumula deuda ni hay cuotas o agenda semanal. Las decisiones del día prevalecen. Si eliges entrenar, Reboot intenta encajar fuerza completa por la mañana o en otra franja viable, comprobando compromisos, pausas, trabajo y comidas principales en el mismo motor. Si no cabe, conserva el pendiente y ofrece Revisar el día o Pasar entreno a mañana (si no se inició). No recorta la duración automáticamente. El historial y la sincronización no cambian.
+
+### Actividades y propósitos (0.11.0)
+El catálogo conserva las claves anteriores. Inglés admite lectura, preparación y repaso de Preply y vídeo/serie en inglés; las variantes se vinculan a la clave de inglés existente, no a lectura ni ocio. Sin propósito de inglés ni clase se conserva la sugerencia genérica. En + → Compromiso → Tipo → Clase de Preply, fija horario y confirma minutos reales o cronometra la clase. Los preparativos automáticos son del día de la clase; el repaso se propone tras confirmarla. No se conectan cuentas externas. Documental es aprendizaje personal y mantiene una duración indivisible. Los propósitos, métricas y registros previos no se modifican. Las tareas domésticas prefieren mañana/primera tarde sin ventanas rígidas nuevas. La formación profesional conserva sus condiciones y respeta las ventanas laborales configuradas. La caminadora registra tiempo, no pasos estimados; el progreso manual conserva su fuente.

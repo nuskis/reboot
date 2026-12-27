@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.11.1**. Reuniones laborales fijas y despertar temprano; pendiente puerta CI. Última publicada: 0.11.0.
+**Versión: 0.11.1**. Reuniones laborales fijas y despertar temprano; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -53,3 +53,5 @@
 - **Puerta 0.11.0 superada:** [52167155115](https://github.com/nuskis/reboot/actions/runs/52167155115), candidata 0d39c7c403fb041aba89d9bc135424289633d082. 241/241 Node locales y CI; seis suites Chromium con controles reales, incluida alta/edición/registro de Preply. Sin acceso a datos personales ni cambios de esquema o protocolo; no se repite Supabase real ni se prueban dispositivos físicos. Los preparativos automáticos se limitan al día de la clase; la duración real requiere registro o cronómetro. Siguiente: recargar ambos dispositivos sin borrar almacenamiento y observar la variedad en jornadas reales antes de ampliar catálogo.
 
 - 0.11.1: cuatro regresiones sintéticas de reuniones (previsión, confirmación, deshacer, cronómetro) y despertar temprano; control Chromium de reclasificar una cita como reunión. Sin cambios de esquema ni protocolo.
+
+- **Puerta 0.11.1 superada:** [52168742080](https://github.com/nuskis/reboot/actions/runs/52168742080), candidata a002407892584547b1b6158fcf94a333dc505f06. 245/245 Node y seis suites Chromium; regresiones de duración real, reclasificación de cita, deshacer, cronómetro y inicio temprano. Sin cambios de esquema, datos ni protocolo; no se repite Supabase real ni se prueban dispositivos físicos. Clasificar reuniones existentes expresamente y recargar sin borrar almacenamiento. La ventana de entrenamiento permanece a partir de las 07:00; no se supone que el gimnasio abra antes. Si el día no permite todos los compromisos, se conserva la alternativa y el aviso.

@@ -29,7 +29,7 @@ try {
  assert.equal(await p.locator('#next li').count(),2);assert.equal(await p.locator('#cloud-alert').isVisible(),false);
  const beforeNav=await state();
  await p.locator('#nav-space').click();assert.equal(await p.locator('#view-today').isVisible(),false);
- assert.equal(await p.locator('.space-tile').count(),4);assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
+ assert.equal(await p.locator('.space-tile').count(),6);assert(await p.locator('#show-food').isVisible());assert(await p.locator('#show-shopping').isVisible());assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),0);
  await today();assert.deepEqual(await state(),beforeNav);
  await plus('add-task');await field('Actividad').fill('Pendiente sintético');await field('Duración en minutos').fill('15');await click('Guardar tarea',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Pendiente sintético'));

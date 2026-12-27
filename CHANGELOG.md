@@ -5,6 +5,7 @@
 - Previsión y menú manual compatibles con viajes y recuperación de entreno; recuentos confirmados limpian avisos obsoletos.
 - Menos cálculos repetidos; acciones primarias visibles, previsión plegada y borradores protegidos frente a cambios remotos.
 - 14 regresiones sintéticas adicionales; JSON 1 y privacidad conservados.
+- 217/217 Node, cuatro suites Chromium y dos sesiones reales Supabase: [52117758726](https://github.com/nuskis/reboot/actions/runs/52117758726).
 
 ## 0.7.1 — Coherencia del entrenamiento
 - Aplazar a mañana o cancelar el gimnasio actualiza el contexto de hoy, menú y compra; recupera aplazamientos previos y oculta sus dependencias sin perder registros.

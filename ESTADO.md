@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.7.2**. Estabilización de alimentación, compra e integración; publicación condicionada a la puerta de pruebas.
+**Versión: 0.7.2**. Estabilización de alimentación, compra e integración; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -35,3 +35,5 @@
 - **Puerta 0.7.1 superada:** [52099429694](https://github.com/nuskis/reboot/actions/runs/52099429694), código b5fe2f1d9a638c3b4a8bb4c18852558c328fa83b. 203/203 Node, cuatro suites Chromium, incluida recuperación móvil de un aplazamiento 0.7.0, recálculo del menú y reversión con versión previa; sin cambio de protocolo ni acceso a datos personales.
 
 - 0.7.2, benchmark sintético reproducible (35 productos adicionales, 10 recetas, siete días, compras y consumos alternados; medianas de 7, mismo estado): actualizar 0/1000/5000 movimientos 1,4/10,0/35,6 → 1,3/10,4/35,4 ms; regenerar menú 1,1/22,8/102,0 → 0,9/8,1/39,3 ms. No representa tiempos en dispositivo físico.
+
+- **Puerta 0.7.2 superada:** [52117758726](https://github.com/nuskis/reboot/actions/runs/52117758726), candidata fa9424e7353a0b2038e51a8ba268eb9294e14789. 217/217 Node (14 regresiones nuevas), cuatro suites Chromium móvil/PC, reversión local con 0.7.1, preparación y corrección, compra reversible, borrador protegido, recarga offline. Dos contextos Chromium independientes y Supabase real: importación, compra, corrección remota, registro y reversión con convergencia de estado. Tres cuentas sintéticas eliminadas; cero usuarios, identidades, estados, sesiones y tokens asociados. Sin datos personales ni modificaciones de Mi aventura diaria. Los datos históricos ambiguos se conservan; no se reconstruyen decisiones desconocidas. Siguiente: recargar ambos dispositivos sin borrar almacenamiento ni reimportar el recetario.

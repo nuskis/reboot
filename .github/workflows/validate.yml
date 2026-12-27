@@ -30,12 +30,11 @@ jobs:
       - name: UI funcional Chromium
         run: |
           python3 -m http.server 8765 & 
-          node tests/ui-browser.mjs
-          node tests/action-browser.mjs
-          node tests/stabilization-browser.mjs
-          node tests/food-browser.mjs
-          node tests/home-browser.mjs
-          node tests/redesign-browser.mjs
+          result=0
+          for suite in ui-browser action-browser stabilization-browser food-browser home-browser redesign-browser; do
+            node "tests/$suite.mjs" || result=1
+          done
+          exit "$result"
   live:
     if: github.ref == 'refs/heads/candidate/0.6.1' || github.ref == 'refs/heads/candidate/0.7.2' || github.ref == 'refs/heads/candidate/0.8.0'
     runs-on: ubuntu-24.04

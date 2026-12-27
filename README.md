@@ -1,4 +1,4 @@
-# Reboot 0.11.0
+# Reboot 0.11.1
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -127,3 +127,6 @@ Los objetivos semanales orientan la prioridad según progreso real del periodo a
 
 ### Actividades y propósitos (0.11.0)
 El catálogo conserva las claves anteriores. Inglés admite lectura, preparación y repaso de Preply y vídeo/serie en inglés; las variantes se vinculan a la clave de inglés existente, no a lectura ni ocio. Sin propósito de inglés ni clase se conserva la sugerencia genérica. En + → Compromiso → Tipo → Clase de Preply, fija horario y confirma minutos reales o cronometra la clase. Los preparativos automáticos son del día de la clase; el repaso se propone tras confirmarla. No se conectan cuentas externas. Documental es aprendizaje personal y mantiene una duración indivisible. Los propósitos, métricas y registros previos no se modifican. Las tareas domésticas prefieren mañana/primera tarde sin ventanas rígidas nuevas. La formación profesional conserva sus condiciones y respeta las ventanas laborales configuradas. La caminadora registra tiempo, no pasos estimados; el progreso manual conserva su fuente.
+
+### Reuniones de trabajo y despertar temprano (0.11.1)
+En + → Compromiso, selecciona «Reunión de trabajo» (también se puede editar un compromiso existente). Los tramos futuros de reuniones computan como trabajo en la previsión; únicamente el tiempo confirmado o cronometrado reduce el trabajo real pendiente. No se clasifica por el nombre ni se atribuyen minutos de reuniones vencidas sin confirmar. Si se configura despertar antes de las 06:00, las rutinas silenciosas se ajustan; horarios de comercio, trabajo, entrenamiento y tareas ruidosas se conservan. El resumen de mañana distingue trabajo en reuniones y entrenamiento sin hueco.

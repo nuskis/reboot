@@ -1,5 +1,5 @@
-import {AREAS,STATUSES,PERIODS,METRICS,goals,progress,periods,manualGoal} from './goals.js?v=0.11.0';
-import {definition} from './catalog.js?v=0.11.0';
+import {AREAS,STATUSES,PERIODS,METRICS,goals,progress,periods,manualGoal} from './goals.js?v=0.11.1';
+import {definition} from './catalog.js?v=0.11.1';
 const el=(tag,text,cls)=>{const x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x};
 const fmt=v=>v==null?'Sin registro':new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}).format(v);
 const when=at=>new Date(at).toLocaleDateString('es-ES');

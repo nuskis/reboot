@@ -1,4 +1,8 @@
 # Cambios
+## 0.11.1 — Reuniones y despertar explícito
+- Tipo de compromiso laboral fijo: integra las reuniones en la previsión de trabajo, sin duplicar minutos, y registra únicamente tiempo real; conserva edición, cancelación y corrección de historial.
+- El despertar explícito anterior a las 06:00 habilita rutinas silenciosas sin alterar horarios comerciales/laborales ni la duración de fuerza. Resumen de mañana con desglose de reuniones y aviso del entrenamiento sin hueco.
+
 ## 0.11.0 — Actividades alineadas con propósitos
 - Cuatro variantes de inglés y clase Preply como compromiso fijo con minutos reales; preparación antes y repaso después de una clase confirmada, sin doble atribución.
 - Documental como propuesta de aprendizaje personal; las seis actividades de ocio existentes se reutilizan.

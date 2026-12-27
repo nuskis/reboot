@@ -98,6 +98,24 @@ try{
  await ep.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.id===id&&h.status==='done'),preply.id);
  assert.equal((await persisted()).history.find(h=>h.id===preply.id&&h.status==='done').seconds,2400);
  assert.ok((await persisted()).tasks.some(t=>t.catalogKey==='english-preply-review'));
+ await ep.locator('#plan-back').click();
+ await ep.locator('#add-menu-toggle').click();await ep.locator('#add').click();
+ await ep.getByLabel('Nombre',{exact:true}).fill('Reunión sintética');
+ await ep.getByLabel('Inicio',{exact:true}).fill('09:00');await ep.getByLabel('Fin',{exact:true}).fill('10:00');
+ await ep.getByRole('button',{name:'Guardar plan',exact:true}).click();
+ await ep.locator('#show-plan').click();
+ if(!(await ep.locator('#commitments-section').getAttribute('open')!==null))await ep.locator('#commitments-section summary').click();
+ const meetingRow=ep.locator('#commitments .plan-row').filter({hasText:'Reunión sintética'});
+ await meetingRow.getByRole('button',{name:'Editar',exact:true}).click();
+ await ep.getByLabel('Tipo',{exact:true}).selectOption('work');
+ await ep.getByRole('button',{name:'Guardar plan',exact:true}).click();
+ await ep.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.some(t=>t.sport==='work'));
+ const meeting=(await persisted()).tasks.find(t=>t.sport==='work');
+ await meetingRow.getByRole('button',{name:'Hecho',exact:true}).click();
+ await ep.getByLabel('Minutos reales',{exact:true}).fill('25');
+ await ep.getByRole('button',{name:'Registrar como hecha',exact:true}).click();
+ await ep.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.id===id&&h.status==='done'),meeting.id);
+ assert.equal((await persisted()).history.find(h=>h.id===meeting.id&&h.status==='done').seconds,1500);
  await ec.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
 }finally{await browser.close()}

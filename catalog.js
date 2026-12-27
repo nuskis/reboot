@@ -185,8 +185,8 @@ for(const [key,name,minutes,interval] of [
  ['digital','Ordenar archivos o fotos',20,14],['gifts','Preparar regalos o detalles (si hay alguno)',20,14],
  ['personal-project','Avanzar en un proyecto personal',30,7],
  ['food-stock','Revisar alimentos y básicos disponibles',10,4],['shopping-list','Preparar lista de compra según necesidades',10,4],
- ['batch-cook','Adelantar preparación de comidas (si hace falta)',40,4]
-])add(key,name,minutes,interval,'goal',[540,1200],1,{category:'management',...(['gifts','shopping-list','batch-cook'].includes(key)?{onDemand:true}:{}),...(['food-stock','shopping-list','batch-cook'].includes(key)?{locations:HOMES}:{}),...(key==='batch-cook'?{resource:'ingredients'}:{})});
+ ['batch-cook','Adelantar preparación de comidas (si hace falta)',40,4],['food-thaw','Revisar alimentos congelados para mañana',5,1]
+])add(key,name,minutes,interval,'goal',[540,1200],1,{category:'management',...(['gifts','shopping-list','batch-cook','food-thaw'].includes(key)?{onDemand:true}:{}),...(['food-stock','shopping-list','batch-cook','food-thaw'].includes(key)?{locations:HOMES}:{}),...(key==='batch-cook'?{resource:'ingredients'}:{})});
 add('professional-learning','Formación profesional (contenido libre)',30,7,'goal',[540,1080],2,{category:'professional',requires:'work',resource:'professional',onDemand:true});
 for(const key of ['english','catalan','ai','coding','history'])CATALOG.find(d=>d.key===key).category='learning';
 for(const [key,name,minutes] of [['trip-bag','Preparar equipaje',25],['trip-docs','Revisar documentación y billetes',10],['trip-food','Preparar comida o agua para el viaje',15],['trip-home','Dejar la vivienda preparada',15],['trip-pets','Organizar cuidado de animales durante el viaje',15],['trip-unpack','Deshacer equipaje',20]])

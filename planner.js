@@ -1,7 +1,7 @@
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.6.4';
-import {goalBoost,workWindows} from './goals.js?v=0.6.4';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.4';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.4';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.7.0';
+import {goalBoost,workWindows} from './goals.js?v=0.7.0';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.7.0';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.7.0';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -53,9 +53,10 @@ function homeLimit(s,now){
   return Math.max(0,base-busy*(c.location==='mataro'?10:20));
 }
 // Only recorded stays count (including today's declared context), not calendar absence.
-export function houseNeed(s,t,now){return memo(s,JSON.stringify(['house',now,t.catalogKey,t.location,intentional(t)]),()=>houseNeedUncached(s,t,now));}
+export function houseNeed(s,t,now){return memo(s,JSON.stringify(['house',now,t.catalogKey,t.location,intentional(t),t.foodAction?.kind]),()=>houseNeedUncached(s,t,now));}
 function houseNeedUncached(s,t,now){
   const d=definition(t.catalogKey),today=day(now);
+  if(t.foodAction?.kind==='shop')return {due:true,score:40};
   if(d?.priority!=='maintenance')return {due:true,score:0};
   const last=s.history.findLast(h=>(h.catalogKey===t.catalogKey||d.supersedes&&h.catalogKey===d.supersedes)&&h.status==='done');
   const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!last||date>day(last.at))&&c.location===t.location).length;

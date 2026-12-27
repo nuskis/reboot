@@ -1,11 +1,12 @@
-import {planningScope} from './planning-cache.js?v=0.6.4';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.6.4';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.6.4';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.6.4';
-import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.6.4';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.7.0';
+import {planningScope} from './planning-cache.js?v=0.7.0';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.7.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.7.0';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.7.0';
+import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.7.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.6.4';
+export const VERSION = '0.7.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -70,6 +71,7 @@ function syncGymPreparation(state,now){
 const exclusionKey = t => t.location ? normalized(t.name)+':'+t.location : normalized(t.name);
 const excluded = (s,t) => (t.catalogKey?.startsWith('air:')&&(s.excluded.includes('ventilar')||s.excluded.includes('ventilar:'+t.location)))|| (t.catalogKey==='nightcare'&&s.excluded.includes('cuidado personal nocturno'))||(t.catalogKey==='morning-wash'&&s.excluded.includes('aseo matinal'))|| (t.catalogKey==='care'&&s.excluded.includes('arreglarse y cuidado personal')) || s.excluded.includes(normalized(t.name)) || (t.catalogKey==='series'&&s.excluded.includes('ver una serie o película')) || s.excluded.includes(exclusionKey(t)) || !!(t.catalogKey && s.excluded.includes('catalog:'+t.catalogKey));
 export function compatible(s,t,now=Date.now()) {
+  if(t.id!==s.active?.id&&!foodTaskAllowed(s,t,now))return false;
   const c=context(s,now);
   const d=definition(t.catalogKey);
   const linked=ALL_ROUTINE_STEPS.find(x=>x.link&&linkedKeys(x,c?.location).includes(t.catalogKey));
@@ -80,7 +82,7 @@ export function compatible(s,t,now=Date.now()) {
     if(last&&day(last.at,explicit)>day(now))return false;
   }
   return (!t.location || t.location===c?.location) && (!d?.locations||d.locations.includes(c?.location)) &&
-    (!t.catalogKey || !!c) && (intentional(t)&&!['pets','professional'].includes(d?.resource)||resourceAvailable(s,d,c?.location)) && (!(d?.prepFor||t.catalogKey==='prep-breakfast')||intentional(t)||(t.catalogKey==='prep-breakfast'?s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes':s.preferences?.mealPrep?.[day(now)]?.[d.prepFor]!=='no')) && (!t.requires || c?.[t.requires]===true || t.catalogKey==='gym-back'&&s.history.some(h=>h.catalogKey==='gym-out'&&h.status==='done'&&day(h.at)===day(now))) &&
+    (!t.catalogKey || !!c) && (t.foodAction?.kind==='batch'||intentional(t)&&!['pets','professional'].includes(d?.resource)||resourceAvailable(s,d,c?.location)) && (!(d?.prepFor||t.catalogKey==='prep-breakfast')||intentional(t)||(t.catalogKey==='prep-breakfast'?(s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes'||!!foodTask(s,t,now)&&s.preferences?.mealPrep?.[day(now)]?.breakfast!=='no'):s.preferences?.mealPrep?.[day(now)]?.[d.prepFor]!=='no')) && (!t.requires || c?.[t.requires]===true || t.catalogKey==='gym-back'&&s.history.some(h=>h.catalogKey==='gym-out'&&h.status==='done'&&day(h.at)===day(now))) &&
     (t.date>day(now)||mealFits(s,t,now)) &&
     (t.date>day(now)||!definition(t.catalogKey)?.dailyOnly||activityFits(s,t,now)||t.catalogKey==='shower'&&c?.train===true&&now<sleepEnd(s,now));
 }
@@ -235,7 +237,8 @@ export function notices(s,now=Date.now(),forecast=null){
 }
 // One pending instance per catalog key. Completed/cancelled instances govern recurrence;
 // changing today's answers only hides incompatible tasks, never deletes them.
-export function refresh(state,now=Date.now()) {
+export function refresh(state,now=Date.now()) {return refreshFoodState(refreshBase(state,now),now);}
+function refreshBase(state,now=Date.now()) {
   const c=context(state,now);
   let s=state;
   // The same retirement policy is used on midnight and in the forecast copy.
@@ -262,9 +265,10 @@ export function refresh(state,now=Date.now()) {
   }
   for(const entry of CATALOG) {
     const {key,name,minutes,interval,requires,location}=entry;
+    if(foodData(s)&&key.startsWith('shopping:'))continue;
     if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>d.automatic&&d.status==='deferred'))continue;
     if(key==='ai'&&workGoalExtra(s,'work-ai',now))continue;
-    if(entry.onDemand&&!(key==='professional-learning'&&resourceAvailable(s,entry,c.location))&&!(POLE_KEYS.includes(key)&&poleToday&&key!=='pole-shower')&&!(key==='prep-breakfast'&&s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes'))continue;
+    if(entry.onDemand&&!(key==='professional-learning'&&resourceAvailable(s,entry,c.location))&&!(POLE_KEYS.includes(key)&&poleToday&&key!=='pole-shower')&&!(key==='prep-breakfast'&&(s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes'||!!foodTask(s,{catalogKey:key,date:day(now)},now)&&s.preferences?.mealPrep?.[day(now)]?.breakfast!=='no')))continue;
     if(entry.supersedes&&s.excluded.includes('catalog:'+entry.supersedes))continue;
     if(entry.prepFor&&s.preferences?.mealPrep?.[day(now)]?.[entry.prepFor]==='no')continue;
     if(key==='pole-before-shower'&&s.history.some(h=>['shower','gym-late-shower'].includes(h.catalogKey)&&h.status==='done'&&day(h.at)===day(now)))continue;
@@ -292,7 +296,28 @@ export function refresh(state,now=Date.now()) {
   return syncGymPreparation(s,now);
 }
 export const elapsed = (s, now = Date.now()) => s.active ? Math.max(0, Math.floor((now-s.active.started)/1000)) : 0;
-export function change(state, action, data = {}, now = Date.now()) {
+export function change(state,action,data={},now=Date.now()){
+  if(action.startsWith('food'))return refreshFoodState(foodAction(structuredClone(state),action,data,now),now);
+  const f=foodData(state);
+  if(!f)return changeBase(state,action,data,now);
+  const target=action==='record'?(state.tasks.find(t=>t.catalogKey===data.key&&t.date<=day(now))??{catalogKey:data.key,date:day(now)}):state.tasks.find(t=>t.id===(state.active?.id??data.id));
+  const binding=action==='record'?foodTask(state,target,now):state.active?.foodBinding??foodTask(state,target,now);
+  const next=changeBase(state,action,data,now);
+  if(['start','startNow'].includes(action)&&next.active&&!state.active){const t=next.tasks.find(t=>t.id===next.active.id),b=foodTask(next,t,now);if(b)next.active.foodBinding=structuredClone(b);}
+  if(['done','finish','record'].includes(action)&&binding&&next.history.slice(state.history.length).some(h=>h.status==='done'&&(target?.id==null||h.id===target.id))){
+    const oldCount=foodData(next).events.length;completeFoodTask(next,binding,now);
+    const h=next.history.slice(state.history.length).find(h=>h.status==='done'&&(target?.id==null||h.id===target.id));
+    for(const e of foodData(next).events.slice(oldCount)){e.plannerRecord={id:h.id,at:h.at};}
+  }
+  if(action==='undoCompletion'){
+    for(const e of foodData(next).events.filter(x=>x.plannerRecord?.id===data.id&&x.plannerRecord?.at===data.at&&!x.void)){
+      if(e.kind==='cook'&&foodData(next).events.some(x=>x.preparedFrom===e.id&&!x.void))throw Error('Corrige primero las comidas que utilizaron esta preparación.');
+      e.void=true;
+    }
+  }
+  return refreshFoodState(next,now);
+}
+function changeBase(state, action, data = {}, now = Date.now()) {
   const s = structuredClone(state);
   s.contexts ??= {};
   if(action==='startNow'){

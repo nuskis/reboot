@@ -24,7 +24,7 @@ jobs:
           npx playwright install --with-deps chromium
       - uses: actions/checkout@v4
         with:
-          ref: bcec12f4f4c4bb3cd481dfaf05855b706b30e3a1
+          ref: 1fce1991d17c4d90f515a992c29ce328b5e372e4
           path: legacy
           persist-credentials: false
       - name: UI funcional Chromium
@@ -33,6 +33,7 @@ jobs:
           node tests/ui-browser.mjs
           node tests/action-browser.mjs
           node tests/stabilization-browser.mjs
+          node tests/food-browser.mjs
   live:
     if: github.ref == 'refs/heads/candidate/0.6.1'
     runs-on: ubuntu-24.04

@@ -1,15 +1,17 @@
-import {mountGoals} from './goals-ui.js?v=0.6.4';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.6.4';
-import {backup,equal} from './sync.js?v=0.6.4';
-import {mountCloud} from './sync-ui.js?v=0.6.4';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.6.4';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.6.4';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.6.4';
-import {mountNavigation} from './navigation.js?v=0.6.4';
+import {mountFood} from './food-ui.js?v=0.7.0';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.7.0';
+import {mountGoals} from './goals-ui.js?v=0.7.0';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.7.0';
+import {backup,equal} from './sync.js?v=0.7.0';
+import {mountCloud} from './sync-ui.js?v=0.7.0';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.7.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.7.0';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending} from './catalog.js?v=0.7.0';
+import {mountNavigation} from './navigation.js?v=0.7.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
-let goalsUI=null,pendingDayPrompt=false;
-const nav=mountNavigation($,view=>{if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();}});
+let goalsUI=null,foodUI=null,pendingDayPrompt=false;
+const nav=mountNavigation($,view=>{foodUI?.render(true);if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();}});
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
@@ -85,6 +87,7 @@ function render(){
   $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':night?'MODO NOCHE':'AHORA';
   $('activity-title').textContent=sleep?'Acostarse':facial?facialTitle(facial):state.active?.routineStep?stepDefinition(state.active.routineStep)?.name:currentStep?.name||t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
   $('duration').textContent=sleep?'Puedes terminar el día cuando quieras.':t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(currentStep?.seconds??shown.seconds)+' · Hasta las '+time(currentStep?now+currentStep.seconds*1000:shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad estimada a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
+  if(t&&foodTask(state,t,now)?.id){const dish=foodTaskName(state,t,now);if(dish!==t.name)$('activity-title').textContent=t.name+' · '+dish;}
   if(!active&&!sleep&&t&&t.fixedStart==null&&now+(currentStep?.seconds??shown.seconds)*1000>sleepRecommendation(state,now))$('duration').textContent+=' · supera hora recomendada de dormir';
   $('timer').hidden=!active;$('more').hidden=!t||sleep;$('more').setAttribute('aria-expanded',String(menuOpen));
   $('actions').replaceChildren();$('menu').replaceChildren();$('menu').hidden=!menuOpen||!t||sleep;
@@ -196,7 +199,7 @@ function render(){
   }
   $('prepare-tomorrow').textContent=tomorrowContext(state,now)?'Mañana · preparado':'Preparar mañana';
 
-  goalsUI?.render();
+  goalsUI?.render();foodUI?.hero(t,now);foodUI?.render();
   for(const id of ['add','add-task','add-trip','record','settings','end-day','prepare-tomorrow','night-prompt'])$(id).disabled=blocked;
   renderedAt=now;renderedState=state;
   if(focusParent&&!focused.isConnected&&!$('dialog').open){
@@ -456,6 +459,8 @@ function tick(){
 cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open,onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('show-account').onclick=()=>cloud.reveal();
 $('dialog').addEventListener('close',()=>cloud?.queue());
-goalsUI=mountGoals($,()=>state,open,button);
+goalsUI=mountGoals($,()=>state,open,button);foodUI=mountFood($,()=>state,run,button,nav);
 render();cloud.start();setInterval(tick,1000);
 
+
+if(globalThis.navigator?.serviceWorker&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});

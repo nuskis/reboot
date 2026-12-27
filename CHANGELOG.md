@@ -1,4 +1,10 @@
 # Cambios
+## 0.7.0 — Alimentación y compra
+- Recetario privado importable, previsión semanal flexible, registro editable y preparaciones sin dobles descuentos.
+- Inventario y cesta reversible por domicilio, catálogo y reposición; avisos de revisión de conservación.
+- Integración con Hoy y acceso desde Mi espacio; uso local sin conexión tras primera carga.
+- Datos JSON 1; sin calorías, precios ni datos privados en el repositorio.
+
 ## 0.6.4 — Estabilización
 - Índice temporal de historial, reutilización de cálculos y menos repintados.
 - Comidas principales protegidas de las reservas de gimnasio; validación común de inicio con compromisos y desplazamientos, también en descansos.

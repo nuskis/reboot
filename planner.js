@@ -1,19 +1,21 @@
-import {goalBoost,workWindows} from './goals.js?v=0.6.3';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.3';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.3';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.6.4';
+import {goalBoost,workWindows} from './goals.js?v=0.6.4';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.6.4';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.6.4';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
 export function minute(at){const d=new Date(at);return d.getHours()*60+d.getMinutes()}
 const match=(h,t)=>h.catalogKey===t.catalogKey&&!!t.catalogKey||!t.catalogKey&&h.id===t.id;
-const completed=(s,key,now)=>s.history.findLast(h=>h.catalogKey===key&&h.status==='done'&&day(h.at)===day(now));
+const completed=(s,key,now)=>memo(s,'completed:'+key+':'+now,()=>catalogHistory(s,key).findLast(h=>h.status==='done'&&day(h.at)===day(now)));
 const events=(s,now)=>s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)===day(now));
-export function sleepEnd(s,now){
+export function sleepEnd(s,now){return memo(s,JSON.stringify(['sleep',now]),()=>sleepEndUncached(s,now));}
+function sleepEndUncached(s,now){
   const work=!!s.contexts?.[day(now)]?.work, type=work?'work':'free', cfg=s.preferences?.sleep||{};
   const bedtime=m=>stamp(now,m<360?m+1440:m);
   if(cfg[day(now)]!=null)return bedtime(cfg[day(now)]);
   if(cfg[type]!=null)return bedtime(cfg[type]);
-  const samples=s.history.filter(h=>h.catalogKey==='sleep'&&h.status==='done'&&!!s.contexts?.[day(h.at)]?.work===work).slice(-8).map(h=>minute(h.at)).filter(m=>m>=1080||m<360).map(m=>m<360?m+1440:m);
+  const samples=catalogHistory(s,'sleep').filter(h=>h.status==='done'&&!!s.contexts?.[day(h.at)]?.work===work).slice(-8).map(h=>minute(h.at)).filter(m=>m>=1080||m<360).map(m=>m<360?m+1440:m);
   return stamp(now,samples.length>=3?Math.round(samples.sort((a,b)=>a-b)[Math.floor(samples.length/2)]/5)*5:work?1350:1380);
 }
 
@@ -27,11 +29,11 @@ export function sleepRecommendation(s,now,at=now,projected=[]){
 }
 export const nightMode=(s,now)=>!!completed(s,'nightcare',now);
 const atDayDistance=(a,b)=>Math.round((stamp(b,0)-stamp(a,0))/86400000);
-const latestDone=(s,key)=>s.history.findLast(h=>h.catalogKey===key&&h.status==='done')?.at;
+const latestDone=(s,key)=>catalogHistory(s,key).findLast(h=>h.status==='done')?.at;
 const effortOf=t=>definition(t.catalogKey)?.effort??(t.fixedStart!=null?2:1);
 const durationOf=h=>h.seconds??(definition(h.catalogKey)?.minutes??15)*60;
 export function recentEffort(s,at,projected=[]){
-  const done=[...s.history.filter(h=>!h.concurrent&&['done','partial'].includes(h.status)),...projected.map(x=>({...x.task,at:x.end,seconds:x.seconds}))].filter(h=>h.at<=at&&h.at>=at-120*MIN);
+  const done=[...memo(s,'effort:'+at,()=>s.history.filter(h=>!h.concurrent&&['done','partial'].includes(h.status)&&h.at<=at&&h.at>=at-120*MIN)),...projected.map(x=>({...x.task,at:x.end,seconds:x.seconds}))].filter(h=>h.at<=at&&h.at>=at-120*MIN);
   const rest=Math.max(0,...done.filter(h=>h.catalogKey==='rest').map(h=>h.at));
   return done.filter(h=>h.at>rest&&effortOf(h)>=2).reduce((n,h)=>n+durationOf(h),0);
 }
@@ -51,7 +53,8 @@ function homeLimit(s,now){
   return Math.max(0,base-busy*(c.location==='mataro'?10:20));
 }
 // Only recorded stays count (including today's declared context), not calendar absence.
-export function houseNeed(s,t,now){
+export function houseNeed(s,t,now){return memo(s,JSON.stringify(['house',now,t.catalogKey,t.location,intentional(t)]),()=>houseNeedUncached(s,t,now));}
+function houseNeedUncached(s,t,now){
   const d=definition(t.catalogKey),today=day(now);
   if(d?.priority!=='maintenance')return {due:true,score:0};
   const last=s.history.findLast(h=>(h.catalogKey===t.catalogKey||d.supersedes&&h.catalogKey===d.supersedes)&&h.status==='done');
@@ -65,22 +68,24 @@ function returnDay(s,now){
   const prior=Object.entries(s.contexts??{}).filter(([date])=>date<today).sort(([a],[b])=>b.localeCompare(a))[0];
   return !!prior&&prior[1].location!==loc&&Object.entries(s.contexts??{}).some(([date,c])=>date<today&&c.location===loc);
 }
-export function travelMinutes(s,key,now){
+export function travelMinutes(s,key,now){return memo(s,JSON.stringify(['travel',now,key]),()=>travelMinutesUncached(s,key,now));}
+function travelMinutesUncached(s,key,now){
   const loc=s.contexts?.[day(now)]?.location, pole=key.startsWith('pole-');
   const defaults=pole?{valladolid:30,mataro:15}:{valladolid:15,mataro:20};
   const v=s.preferences?.travel?.[loc]?.[key];
   if(Number.isInteger(v))return v;
-  const samples=s.history.filter(h=>h.catalogKey===key&&h.status==='done'&&h.seconds>0&&h.seconds<=120*60&&s.contexts?.[day(h.at)]?.location===loc).slice(-7).map(h=>Math.ceil(h.seconds/60)).sort((a,b)=>a-b);
+  const samples=catalogHistory(s,key).filter(h=>h.status==='done'&&h.seconds>0&&h.seconds<=120*60&&s.contexts?.[day(h.at)]?.location===loc).slice(-7).map(h=>Math.ceil(h.seconds/60)).sort((a,b)=>a-b);
   return samples.length>=3?samples[Math.floor(samples.length/2)]:defaults[loc]??null;
 }
 const isTravel=k=>['gym-out','gym-back','pole-out','pole-back'].includes(k);
-export function estimate(s,t,now){
+export function estimate(s,t,now){return memo(s,JSON.stringify(['estimate',now,t.catalogKey,t.id,t.seconds,t.routinePhase,t.fixedStart,t.customDuration,t.partial]),()=>estimateUncached(s,t,now));}
+function estimateUncached(s,t,now){
   if(t.routinePhase)return t.seconds;
   if(t.fixedStart!=null||t.customDuration||t.partial||!t.catalogKey||t.catalogKey==='work')return t.seconds;
   if(t.catalogKey?.startsWith('air:')&&!s.preferences?.durations?.[t.catalogKey])return 60;
   if(isTravel(t.catalogKey))return (travelMinutes(s,t.catalogKey,now)??t.seconds/60)*60;
   const corrected=s.preferences?.durations?.[t.catalogKey];if(Number.isFinite(corrected)&&corrected>0)return corrected;
-  if(t.catalogKey==='training'&&s.contexts?.[day(now)]?.location==='mataro'&&!s.history.some(h=>match(h,t)&&h.status==='done'&&s.contexts?.[day(h.at)]?.location==='mataro'))return 120*60;
+  if(t.catalogKey==='training'&&s.contexts?.[day(now)]?.location==='mataro'&&!matchingHistory(s,t).some(h=>h.status==='done'&&s.contexts?.[day(h.at)]?.location==='mataro'))return 120*60;
   if(isRoutineAnchor(t.catalogKey)){
     const seconds=blockSeconds(s,t.catalogKey,now);
     if(seconds>0)return seconds;
@@ -94,7 +99,7 @@ export function estimate(s,t,now){
     return (outing?25:c?.work?15:20)*60;
   }
   if(t.catalogKey==='rest')return Math.max(10,breakMinutes(s,now))*60;
-  const samples=s.history.filter(h=>match(h,t)&&h.status==='done'&&h.seconds>0&&h.seconds<=4*t.seconds&&!!s.contexts?.[day(h.at)]?.work===!!s.contexts?.[day(now)]?.work&&s.contexts?.[day(h.at)]?.location===s.contexts?.[day(now)]?.location).slice(-7).map(h=>h.seconds);
+  const samples=matchingHistory(s,t).filter(h=>h.status==='done'&&h.seconds>0&&h.seconds<=4*t.seconds&&!!s.contexts?.[day(h.at)]?.work===!!s.contexts?.[day(now)]?.work&&s.contexts?.[day(h.at)]?.location===s.contexts?.[day(now)]?.location).slice(-7).map(h=>h.seconds);
   if(samples.length<3)return t.seconds;
   samples.sort((a,b)=>a-b);
   return Math.max(60,Math.round(samples[Math.floor(samples.length/2)]/60)*60);
@@ -118,7 +123,8 @@ export function mealFits(s,t,now,at=now){
   return Math.max(at,t.ready??at)+seconds*1000<=deadline;
 }
 // An activity's temporal constraint is independent of recurrence and location.
-export function activityWindow(s,t,now){
+export function activityWindow(s,t,now){return memo(s,JSON.stringify(['window',now,t.catalogKey,t.fixedStart,t.fixedEnd,t.voluntary]),()=>activityWindowUncached(s,t,now));}
+function activityWindowUncached(s,t,now){
   const d=definition(t.catalogKey), bedtime=sleepEnd(s,now);
   let start=stamp(now,0),end=bedtime;
   if(d?.window){start=stamp(now,d.window[0]);end=Math.min(end,mealDeadline(s,t,now));}
@@ -174,13 +180,13 @@ const divisible=t=>definition(t.catalogKey)?.divisible??(!t.catalogKey&&t.fixedS
 function rating(s,t,at,now,projected=[]){
   const def=definition(t.catalogKey),a=area(t), today=day(now), work=s.contexts?.[today]?.work;
   const since=Math.max(0,(at-stamp(now,0))/MIN), overdue=def?.window||def?.prepFor||def?.dailyOnly?0:Math.max(0,(stamp(now,0)-new Date((t.dueSince||t.date)+'T00:00:00').getTime())/86400000);
-  const recent=s.history.filter(h=>!h.concurrent&&h.status==='done'&&h.at>=now-7*86400000);
-  const todayCount=recent.filter(h=>day(h.at)===today&&area(h)===a).length+projected.filter(r=>area(r.task)===a).length, weekCount=recent.filter(h=>area(h)===a).length;
+  const recent=memo(s,'recent:'+now,()=>s.history.filter(h=>!h.concurrent&&h.status==='done'&&h.at>=now-7*86400000));
+  const [todayTotal,weekCount]=memo(s,'area:'+now+':'+a,()=>[recent.filter(h=>day(h.at)===today&&area(h)===a).length,recent.filter(h=>area(h)===a).length]);const todayCount=todayTotal+projected.filter(r=>area(r.task)===a).length;
   let score=important(t)?45:25;
   if(t.prepareFor)score=t.prepKind==='essential'?85:38;
   if(def?.priority==='maintenance')score+=houseNeed(s,t,now).score+(intentional(t)?30:10);
   if(kind(t)==='goal'){
-    const lastGoal=s.history.findLast(h=>match(h,t)&&['done','partial'].includes(h.status));
+    const lastGoal=matchingHistory(s,t).findLast(h=>['done','partial'].includes(h.status));
     const days=lastGoal?Math.max(0,(stamp(now,0)-stamp(lastGoal.at,0))/86400000):7;
     // Bounded opportunity, not debt. Existing interval expresses relative preference.
     score+=Math.min(12,days*2)+Math.max(0,8-(def.interval??1));
@@ -194,7 +200,7 @@ function rating(s,t,at,now,projected=[]){
   if(def?.hobby){
     const sameContext=h=>s.contexts?.[day(h.at)]?.location===s.contexts?.[today]?.location&&Math.abs(minute(h.at)-minute(at))<=180;
     const liked=recent.filter(h=>match(h,t)), repeats=liked.filter(h=>h.at>=now-2*86400000).length;
-    const rejects=s.history.filter(h=>match(h,t)&&h.status==='cancelled'&&h.reason==='omit'&&h.at>=now-30*86400000&&sameContext(h)).length;
+    const rejects=matchingHistory(s,t).filter(h=>h.status==='cancelled'&&h.reason==='omit'&&h.at>=now-30*86400000&&sameContext(h)).length;
     score+=Math.min(8,liked.length*2)-Math.min(t.catalogKey==='reading'||s.preferences?.hobbies?.[t.catalogKey]==='favorite'?6:18,repeats*9)-(rejects>=2?Math.min(15,rejects*4):0);
     if(s.preferences?.hobbies?.[t.catalogKey]==='favorite')score+=15;
     if(def.explore)score-=12-Math.min(12,liked.length*3)+Math.min(24,projected.filter(r=>definition(r.task.catalogKey)?.explore).length*12);
@@ -215,7 +221,7 @@ function rating(s,t,at,now,projected=[]){
   if(t.catalogKey==='reading'&&since>=1200)score+=20;
   if(def?.window){score+=48+Math.max(0,(at-stamp(now,def.window[0]))/MIN)/8;if(def.main)score+=12}
   if(def?.prepFor)score+=85;
-  if(!important(t)&&!def?.hobby){const declined=s.history.filter(h=>h.status==='cancelled'&&h.reason!=='replan'&&h.reason!=='tomorrow'&&match(h,t)&&h.at>=now-7*86400000).length;score-=Math.min(10,declined*3);}
+  if(!important(t)&&!def?.hobby){const declined=matchingHistory(s,t).filter(h=>h.status==='cancelled'&&h.reason!=='replan'&&h.reason!=='tomorrow'&&h.at>=now-7*86400000).length;score-=Math.min(10,declined*3);}
   score+=Math.min(25,(!realPending(t)||t.location||def?.hobby||def?.legacy?0:overdue)*(important(t)?7:2))-Math.min(20,todayCount*5+weekCount*.6);
   const matching=recent.filter(h=>match(h,t)&&!!s.contexts?.[day(h.at)]?.work===!!work&&s.contexts?.[day(h.at)]?.location===s.contexts?.[today]?.location);
   if(matching.length>=3){const mean=matching.reduce((n,h)=>n+minute(h.at),0)/matching.length;score+=Math.max(0,10-Math.abs(minute(at)-mean)/30)}
@@ -228,7 +234,7 @@ function rating(s,t,at,now,projected=[]){
   if(streak.length===3&&streak.every(x=>!pleasant(x)&&!['basic','dependency'].includes(definition(x.catalogKey)?.priority))&&pleasant(t))score+=8;
   if(streak.length===3&&streak.every(pleasant)&&!pleasant(t)&&!important(t))score+=8;
   if(def&&!important(t)&&!def.window&&!def.dailyOnly&&!def.hobby&&kind(t)!=='goal'){
-    const lastDone=s.history.findLast(h=>match(h,t)&&h.status==='done');
+    const lastDone=matchingHistory(s,t).findLast(h=>h.status==='done');
     if(lastDone)score+=Math.min(10,Math.max(0,(at-lastDone.at)/86400000/(def.interval||1))*4);
   }
   // Vary the type of effort, not a daily quota. After a focused block, prefer a
@@ -253,7 +259,7 @@ function rating(s,t,at,now,projected=[]){
 // is a forecast only; on every real completion it is recalculated from the clock.
 function routineReservations(s,now,candidates,cursor,end,fixed){
   const slots=new Map(), reserved=[];
-  const today=day(now), c=s.contexts?.[today], byKey=k=>candidates.find(t=>t.catalogKey===k&&t.id!==s.active?.id&&t.routinePhase!=='outfit');
+  const today=day(now), c=s.contexts?.[today], byKey=k=>candidates.find(t=>t.catalogKey===k&&t.id!==s.active?.id&&t.routinePhase!=='outfit'&&!t.routinePhase?.endsWith('-later'));
   const withOutfit=keys=>keys.flatMap(k=>{const task=byKey(k);if(!task)return [];if(k==='shower'||k==='gym-late-shower'||k==='pole-before-shower'){const outfit=candidates.find(t=>t.routinePhase==='outfit'&&t.catalogKey===(k==='gym-late-shower'?'gym-late-care':'care'));return outfit?[outfit,task]:[task];}return [task];});
   const done=k=>completed(s,k,now), activeKey=s.tasks.find(t=>t.id===s.active?.id)?.catalogKey;
   const timeFor=t=>estimate(s,t,now)*1000;
@@ -320,10 +326,23 @@ function routineReservations(s,now,candidates,cursor,end,fixed){
       }
       return free>=w.seconds*1000+Math.ceil(w.seconds/3000)*5*MIN+30*MIN;
     };
+    const protectsMeals=(tasks,start)=>{
+      const finish=start+tasks.reduce((n,t)=>n+timeFor(t),0);
+      for(const key of ['lunch','dinner']){
+        const meal=byKey(key);if(!meal||!mealFits(s,meal,now))continue;
+        const prep=candidates.find(t=>definition(t.catalogKey)?.prepFor===key&&mealFits(s,t,now));
+        const length=timeFor(meal)+(prep?timeFor(prep):0);
+        const first=Math.max(cursor,(meal.ready??cursor)-(prep?timeFor(prep):0),prep?.ready??cursor,stamp(now,definition(key).window[0])-(prep?timeFor(prep):0));
+        const last=Math.min(end,mealDeadline(s,meal,now));
+        const blocks=[...fixed.map(t=>[t.fixedStart,t.fixedEnd]),...reserved].sort((a,b)=>a[0]-b[0]);
+        const fits=extra=>{let at=first;for(const [a,b] of [...blocks,...extra].sort((a,b)=>a[0]-b[0]))if(at<b&&at+length>a)at=b;return at+length<=last;};
+        if(fits([])&&!fits([[start,finish]]))return false;
+      }return true;
+    };
     const tryReserve=(tasks,first,limit,check)=> {
       for(let at=first;at<limit;at+=5*MIN){
         const start=matchSequence(tasks,at,limit);if(start==null)return false;
-        if(check(start)&&fitsWork(tasks,start)){place(tasks,start);return true;}
+        if(check(start)&&fitsWork(tasks,start)&&protectsMeals(tasks,start)){place(tasks,start);return true;}
         at=Math.max(at,start);
       }return false;
     };
@@ -370,7 +389,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
   const lastWork=s.history.findLast(h=>h.catalogKey==='work'&&['done','partial'].includes(h.status)&&day(h.at)===day(now));
   let recoveryUntil=lastWork?lastWork.at+breakMinutes(s,lastWork.at)*MIN:0;
   const active=s.tasks.find(t=>t.id===s.active?.id);
-  if(active){cursor=Math.max(now,s.active.started+(s.active.segmentSeconds||active.seconds)*1000);result.push({task:active,start:s.active.started,end:cursor,seconds:s.active.segmentSeconds||active.seconds});if(active.catalogKey&&!s.active.segmentSeconds)virtual.set(active.catalogKey,cursor);if(s.active.routineStep){const remainingSteps=blockSteps(s,active.catalogKey,now).filter(d=>d.id!==s.active.routineStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));const seconds=remainingSteps.reduce((n,d)=>n+d.seconds,0);if(seconds){if(['morning-wash','coffee'].includes(active.catalogKey))remaining.push(...morningPhases(s,{...active,ready:cursor},now,s.active.routineStep));else remaining.push({...active,id:'routine-next:'+active.id,seconds,customDuration:true,ready:cursor,provisional:true});}else virtual.set(active.catalogKey,cursor);}if(active.catalogKey==='work')recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(active.catalogKey==='work'&&s.active.segmentSeconds<active.seconds)remaining.push({...active,seconds:active.seconds-s.active.segmentSeconds,ready:cursor+breakMinutes(s,cursor,result)*MIN,partial:true});}
+  if(active){cursor=Math.max(now,s.active.started+(s.active.segmentSeconds||active.seconds)*1000);result.push({task:active,start:s.active.started,end:cursor,seconds:s.active.segmentSeconds||active.seconds});if(active.catalogKey&&!s.active.segmentSeconds)virtual.set(active.catalogKey,cursor);if(s.active.routineStep){const remainingSteps=blockSteps(s,active.catalogKey,now).filter(d=>d.id!==s.active.routineStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));const seconds=remainingSteps.reduce((n,d)=>n+d.seconds,0);if(seconds){const phases=morningPhases(s,{...active,ready:cursor},now,s.active.routineStep);if(phases.every(t=>t.routinePhase))remaining.push(...phases);else remaining.push({...active,id:'routine-next:'+active.id,seconds,customDuration:true,ready:cursor,provisional:true,routineSteps:remainingSteps.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});}else virtual.set(active.catalogKey,cursor);}if(active.catalogKey==='work')recoveryUntil=cursor+breakMinutes(s,cursor,result)*MIN;if(active.catalogKey==='work'&&s.active.segmentSeconds<active.seconds)remaining.push({...active,seconds:active.seconds-s.active.segmentSeconds,ready:cursor+breakMinutes(s,cursor,result)*MIN,partial:true});}
   const routine=routineReservations(s,now,[...remaining,...candidates.filter(t=>t.fixedStart!=null)],cursor,end,fixed);
   // Reserve the first compatible handling slot after the wash. Nothing here
   // creates an actual task or completion; the real record still gates refresh.
@@ -452,7 +471,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
     }
     if(d?.category==='pets'&&!intentional(t)&&d.interval===1&&atDayDistance(now,cursor)>0)return null;
     if(d?.careType==='periodic'&&!intentional(t)){
-      const recentCare=[...s.history.filter(h=>h.status==='done'&&day(h.at)===day(now)),...result.map(x=>x.task)].some(x=>definition(x.catalogKey)?.careType==='periodic');
+      const recentCare=[...memo(s,'today-done:'+now,()=>s.history.filter(h=>h.status==='done'&&day(h.at)===day(now))),...result.map(x=>x.task)].some(x=>definition(x.catalogKey)?.careType==='periodic');
       if(recentCare)return null;
     }
     if(d?.hobby&&!intentional(t)){
@@ -486,7 +505,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       }
     }
     if(d?.priority==='goal')latest=Math.min(latest,nightCutoff);
-    if(d&&['goal','personal','maintenance'].includes(d.priority)&&!intentional(t)&&!allowEveningLeisure&&cursor>=stamp(now,1200))latest=Math.min(latest,sleepRecommendation(s,now,cursor,result));
+    if(d&&['goal','personal','maintenance'].includes(d.priority)&&!intentional(t)&&!allowEveningLeisure&&(cursor>=stamp(now,1200)||Number.isInteger(s.preferences?.sleepMinutes)&&Number.isInteger(s.preferences?.wake?.[day(now,1)]??s.preferences?.wake?.default)))latest=Math.min(latest,sleepRecommendation(s,now,cursor,result));
     // Voluntary rest is an explicit choice; a work recovery period is kept
     // separate and may be used for a quiet activity or a real break.
     if(t.catalogKey==='rest'&&!intentional(t)){
@@ -571,7 +590,7 @@ export function planDay(s,now,candidates,{allowEveningLeisure=false}={}){
       const slot=Math.min(reserved?Infinity:gap,Math.max(0,Math.floor((b.latest-cursor)/1000)));
       // Time-flexible familiar hobbies can make a genuine longer session of a
       // large gap. Never lengthen a fixed/learned explicit duration or a film.
-      if(d?.hobby&&['reading','music','games','puzzle','miniatures'].includes(d.key)&&!t.customDuration&&!t.partial&&!intentional(t)&&!s.preferences?.durations?.[t.catalogKey]&&!s.history.some(h=>match(h,t)&&h.status==='done'&&h.seconds>0)){
+      if(d?.hobby&&['reading','music','games','puzzle','miniatures'].includes(d.key)&&!t.customDuration&&!t.partial&&!intentional(t)&&!s.preferences?.durations?.[t.catalogKey]&&!matchingHistory(s,t).some(h=>h.status==='done'&&h.seconds>0)){
         const max=({reading:60,music:35,games:90,puzzle:90,miniatures:90})[d.key]*60;
         if(cursor>=stamp(now,840)&&slot>=planned+15*60)planned=Math.min(max,Math.floor(slot/300)*300);
       }

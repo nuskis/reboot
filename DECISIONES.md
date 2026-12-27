@@ -280,3 +280,9 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 - Dependencias estrictas solo si son necesarias (p. ej. lavado antes de tender); franjas de preferencia flexibles, restricciones reales intactas. Aprender automáticamente duraciones de registros comparables, conservar duración fija y corrección manual.
 - Combinación opcional con cronómetro y progreso independientes: trabajo con caminadora/formación, audio con tareas domésticas, lectura/idiomas/audio en transporte de pasajeros compatible. No se asigna automáticamente ni duplica el tiempo de la actividad principal.
 - Mostrar Elegir actividad durante tiempo libre y propuesta alternativa cuando haya opciones viables. Sin servicios externos adicionales ni migraciones destructivas.
+
+### 0.6.4 — estabilidad
+- Proteger huecos de comida principal/preparación frente a reservas flexibles de gimnasio; avisar si no encajan. Mantener la resolución expresa de conflictos entre comidas.
+- Validar todo inicio con el reloj actual, compromisos y preparación/salida real, también Descansar. Si no cabe una pausa, no iniciar el cronómetro. El objetivo de sueño es una recomendación: advertir de la elección voluntaria que lo supera, no prohibirla por ese motivo.
+- Pasos de facial independientes incluso en la previsión; conservar frecuencia, orden de los pendientes, aplazamiento y registro. Cronómetros simultáneos: aviso al superar el tiempo principal previsto, sin recortar el tiempo real.
+- Indexación temporal por cálculo, refresco visual por minuto/límite o cambio real, foco estable, acciones antes del detalle facial y contraste AA del botón principal. Sin prestaciones nuevas ni cambio de esquema.

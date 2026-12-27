@@ -101,3 +101,6 @@ Desde tiempo libre, adelantar la siguiente actividad que cabe o elegir otra pend
 
 ### Planificador 0.6.3
 Motor determinista: gimnasio matinal cuando cabe, cuidado posterior, rutinas faciales agrupadas visualmente con pasos individuales, preferencias y duraciones aprendidas de registros reales, huecos compatibles y elección voluntaria. Sin energía ni agrupación por habitación. Combinaciones voluntarias de audio con tareas domésticas o lectura/idiomas/audio como pasajero en transporte compatible; el tiempo principal no se duplica. No hay migración destructiva ni servicio adicional. Los ajustes de energía históricos se conservan sin intervenir en la planificación. Para volver a una versión anterior, termina antes cualquier combinación simultánea no laboral; el historial y los ajustes conservan su formato.
+
+### Estabilización 0.6.4
+El índice de historial se crea únicamente durante una previsión o selección; los cálculos no escriben datos ni se reutilizan tras cambios. Benchmark reproducible: `TZ=Europe/Madrid node tests/planner-benchmark.mjs` (0/600/1800/7300 registros sintéticos; milisegundos de plan y selector). Se protegen comidas principales, compromisos y trayectos; el sueño recomendado avisa sin impedir elegir voluntariamente. Los pasos aplazados no retrasan los otros pasos y el tiempo simultáneo real no se recorta.

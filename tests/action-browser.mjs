@@ -86,9 +86,9 @@ try {
  await fp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
  await fp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.routineStep==='am-serum');
  await fp.clock.fastForward(60000);await fp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
- await fp.waitForFunction(()=>document.querySelector('#facial-steps').textContent.includes('Paso actual: Aplicar crema hidratante facial'));
+ await fp.waitForFunction(()=>document.querySelector('#facial-current').textContent.includes('Paso actual: Aplicar crema hidratante facial'));
  await fp.locator('#actions').getByRole('button',{name:'Aplazar paso',exact:true}).click();
- await fp.waitForFunction(()=>document.querySelector('#facial-steps').textContent.includes('Paso actual: Aplicar protector solar'));
+ await fp.waitForFunction(()=>document.querySelector('#facial-current').textContent.includes('Paso actual: Aplicar protector solar'));
  assert.equal(await fp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.routineKey==='am-serum'&&h.status==='done').length),1);
  await faceContext.close();
  // Optional secondary clock for safe passenger transport, no duplicated main duration.

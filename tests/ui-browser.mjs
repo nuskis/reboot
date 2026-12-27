@@ -84,11 +84,11 @@ try {
  const goalSeed=acceptGoalBatches(await state(),[{batch_id:'rollback',payload:[{id:'rollback',name:'Objetivo de reversión sintético',metric:'sum',period:'year',start:'2026-12-01',target:5}]}]);
  await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),goalSeed);
  const before=await state();
- await p.goto(url+'legacy/');await p.getByText('Reboot 0.6.2',{exact:true}).waitFor();
+ await p.goto(url+'legacy/');await p.getByText('Reboot 0.6.3',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
- await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.locator('select').first().selectOption('high');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.6.3',{exact:true}).waitFor();
- const after=await state();assert.equal(after.preferences.energy['2026-12-27'],'high');
+ await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.getByLabel('Hora habitual de levantarme (opcional)',{exact:true}).fill('07:15');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
+ await p.goto(url);await p.getByText('Reboot 0.6.4',{exact:true}).waitFor();
+ const after=await state();assert.equal(after.preferences.wake.default,435);
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);
  await p.locator('#nav-space').click();await p.locator('#show-goals').click();await p.getByRole('button',{name:'Objetivo de reversión sintético',exact:true}).click();

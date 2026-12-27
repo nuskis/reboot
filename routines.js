@@ -1,3 +1,4 @@
+import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.6.4';
 // Approved routine steps. A block is a planning container, not a bulk completion.
 // A linked step uses its original catalogue identity; all other steps have their
 // own history keys and opt-in frequencies. No product or treatment is inferred.
@@ -74,7 +75,7 @@ export const isRoutineAnchor=k=>['morning-wash','coffee','care','nightcare'].inc
 const dateOf=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const minute=at=>new Date(at).getHours()*60+new Date(at).getMinutes();
 const stamp=(at,min)=>new Date(at).setHours(0,min,0,0);
-const done=(s,k,date)=>s.history.some(h=>h.catalogKey===k&&h.status==='done'&&dateOf(h.at)===date);
+const done=(s,k,date)=>catalogHistory(s,k).some(h=>h.status==='done'&&dateOf(h.at)===date);
 export const routineConfig=(s,d,location)=>s.preferences?.personalRoutines?.[location]?.[d.id]??d.frequency;
 export function linkedKeys(d,location){
  if(d.link==='shower')return ['shower','gym-late-shower','pole-before-shower'];
@@ -82,7 +83,7 @@ export function linkedKeys(d,location){
  if(d.link==='pet-wet-night')return [d.link+':'+location];
  return d.link?[d.link==='finance-movements'?d.link:d.link+':'+location]:[];
 }
-const records=(s,d,date)=>s.history.filter(h=>h.routineKey===d.id&&h.routineDate===date);
+const records=(s,d,date)=>routineHistory(s,d.id).filter(h=>h.routineDate===date);
 export function routineStepState(s,d,now,{reduced=false}={}){
  const date=dateOf(now),c=s.contexts?.[date],loc=c?.location, cfg=routineConfig(s,d,loc);
  const pole=s.tasks.some(t=>t.sport==='pole'&&t.date===date&&t.fixedEnd>now);
@@ -94,7 +95,7 @@ export function routineStepState(s,d,now,{reduced=false}={}){
    const deferred=tasks.length>0&&tasks.every(t=>t.deferred&&t.ready>now);
    return {...d,applicable:applicable&&cfg!==-1,cfg,keys,tasks,status:completed.length&&(!tasks.length||d.link==='shower')?'done':deferred?'deferred':tasks.length?'pending':omitted?'omitted':'not-scheduled',ready:deferred?Math.min(...tasks.map(t=>t.ready)):now,automatic:tasks.length>0&&cfg>0,seconds:tasks.reduce((n,t)=>n+t.seconds,0)};
  }
- const h=records(s,d,date).at(-1), last=s.history.findLast(h=>h.routineKey===d.id&&h.status==='done'&&h.routineDate!==date);
+ const h=records(s,d,date).at(-1), last=routineHistory(s,d.id).findLast(h=>h.status==='done'&&h.routineDate!==date);
  const days=last?Math.round((stamp(now,0)-stamp(last.at,0))/86400000):Infinity;
  const due=cfg>0&&days>=cfg;
  const actualMakeup=records(s,stepDefinition('am-makeup'),date).some(h=>h.status==='done');
@@ -105,7 +106,7 @@ export function routineStepState(s,d,now,{reduced=false}={}){
  if(d.id==='pm-shower')automatic=automatic&&!alreadyShower; // a second shower is always a conscious optional choice
  if(d.id==='pm-body'&&done(s,'pole-after-care',date))automatic=false;
  if(reduced&&!d.essential&&!needed&&!facialPeriod(d.id))automatic=false;
- const learned=s.history.filter(h=>h.routineKey===d.id&&h.status==='done'&&h.seconds>0&&h.location===loc).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
+ const learned=routineHistory(s,d.id).filter(h=>h.status==='done'&&h.seconds>0&&h.location===loc).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
  let seconds=learned.length>=3?Math.max(30,Math.round(learned[Math.floor(learned.length/2)])):d.minutes*60;
  if(d.id==='am-coffee-enjoy'&&(reduced||c?.work))seconds=Math.min(seconds,5*60);
  const status=h?.status==='done'?'done':h?.status==='cancelled'?'omitted':['deferred','partial'].includes(h?.status)&&h.ready>now?'deferred':'pending';
@@ -118,7 +119,8 @@ export function routineReduced(s,anchor,now){
  const next=s.tasks.filter(t=>t.fixedStart!=null&&t.fixedEnd>now&&t.date===date).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
  return anchor==='morning-wash'&&(c?.train||c?.work)||anchor==='nightcare'&&(minute(now)>=1320||minute(now)>=1275&&s.tasks.some(t=>t.catalogKey==='dinner'&&t.date===date))||next&&next.fixedStart-now<20*60000;
 }
-export function blockSteps(s,key,now){
+export function blockSteps(s,key,now){return memo(s,'block:'+key+':'+now,()=>blockStepsUncached(s,key,now));}
+function blockStepsUncached(s,key,now){
  const a=anchorKey(key), reduced=!!routineReduced(s,a,now);
  return ALL_ROUTINE_STEPS.filter(d=>d.anchor===a).map(d=>routineStepState(s,d,now,{reduced}));
 }
@@ -159,12 +161,21 @@ export function morningPhases(s,t,now,omitStep=null){
  if(['care','gym-late-care'].includes(t.catalogKey)&&!t.customDuration&&!t.partial&&!t.explicitTomorrow&&!s.preferences?.durations?.[t.catalogKey]){
    const all=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
    const outfit=all.find(d=>d.id==='am-outfit'&&d.status==='pending');
-   if(outfit){
-     const rest=all.filter(d=>d!==outfit),rows=[{...t,id:'routine:'+t.id+':outfit',routineAnchorId:t.id,routinePhase:'outfit',name:outfit.name,seconds:outfit.seconds,ready:Math.max(t.ready??now,now),routineSteps:[{id:outfit.id,name:outfit.name,seconds:outfit.seconds}]}];
-     if(rest.length)rows.push({...t,id:'routine:'+t.id+':dress-after',routineAnchorId:t.id,routinePhase:'dress-after',seconds:rest.reduce((n,d)=>n+d.seconds,0),routineSteps:rest.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});
-     return rows;
+   const rows=[], add=(phase,part,name=t.name)=>{if(part.length)rows.push({...t,id:'routine:'+t.id+':'+phase,routineAnchorId:t.id,routinePhase:phase,name,seconds:part.reduce((n,d)=>n+d.seconds,0),ready:Math.max(t.ready??now,...part.map(d=>d.status==='deferred'?d.ready:now)),routineSteps:part.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});};
+   if(outfit)add('outfit',[outfit],outfit.name);
+   add('dress-after',all.filter(d=>d!==outfit&&d.status==='pending'));
+   // Independent readiness: one deferred step cannot hold the other steps.
+   for(const d of all.filter(d=>d.status==='deferred'))add('dress-later',[d],d.name);
+   return rows.map((r,i)=>r.routinePhase==='dress-later'?{...r,id:r.id+':'+i}:r);
+ }
+ if(t.catalogKey==='nightcare'&&!t.customDuration&&!t.partial&&!t.explicitTomorrow&&!s.preferences?.durations?.nightcare){
+   const all=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
+   if(all.some(d=>d.status==='deferred')){
+     const parts=[all.filter(d=>d.status==='pending'),...all.filter(d=>d.status==='deferred').map(d=>[d])].filter(a=>a.length);
+     return parts.map((part,i)=>({...t,id:'routine:'+t.id+':night:'+i,routineAnchorId:t.id,routinePhase:'night',seconds:part.reduce((n,d)=>n+d.seconds,0),ready:Math.max(t.ready??now,...part.map(d=>d.status==='deferred'?d.ready:now)),routineSteps:part.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))}));
    }
  }
+
  if(!['morning-wash','coffee'].includes(t.catalogKey)||t.customDuration||t.partial||t.explicitTomorrow||s.preferences?.durations?.[t.catalogKey])return [t];
  const steps=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
  const rows=[];

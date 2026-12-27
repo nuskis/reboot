@@ -52,3 +52,5 @@
 - 0.6.2: la hora de previsión no bloquea la elección voluntaria. Validar el inicio desde el reloj real, mantener compromisos y dependencias, sin completar otras tareas ni persistir la previsión. Probar adelanto, elección de otra pendiente y recálculo mediante controles reales.
 
 - 0.6.3: no usar energía heredada ni estancia interior en el plan. Priorizar gimnasio por la mañana sin desplazar compromisos ni trabajo viable; ducha y arreglo posteriores. Rutina facial como tarjeta agrupada, pasos ordenados y registros independientes. Combinaciones voluntarias compatibles, sin doble tiempo principal. Preferencias y duración aprendidas localmente; límites reales, no deuda de hábitos.
+
+- 0.6.4: estabilización exclusiva; indexar historial y reutilizar cálculos dentro de una previsión pura, sin cachés persistentes. Todos los inicios respetan compromiso y salida real; las preferencias de sueño orientan y avisan sin imponer la hora recomendada. Los pasos aplazados no retienen los demás. No alterar mediciones reales ni sincronización.

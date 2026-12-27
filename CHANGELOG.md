@@ -106,3 +106,10 @@
 - Interfaz móvil independiente, gestión básica de actividades, temporizador sin alarma y persistencia local.
 - Acciones de ejecución, aplazamiento, exclusión y replanificación básica.
 - Pruebas unitarias de lógica y persistencia.
+
+## 0.6.4 — Estabilización
+- Índice temporal de historial, reutilización de cálculos y menos repintados.
+- Comidas principales protegidas de las reservas de gimnasio; validación común de inicio con compromisos y desplazamientos, también en descansos.
+- Avisos de sueño y cronómetros simultáneos; separación de pasos aplazados.
+- Controles faciales visibles antes del detalle, foco conservado y contraste mejorado.
+- Sin cambios de esquema, datos, historial ni protocolo de sincronización.

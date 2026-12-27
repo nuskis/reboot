@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.2';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.2';
-import {goalBoost,workWindows} from './goals.js?v=0.11.2';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.2';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.2';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.3';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.3';
+import {goalBoost,workWindows} from './goals.js?v=0.11.3';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.3';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.3';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -341,7 +341,7 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
     const before=morning.slice(0,morning.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
     const earliest=Math.max(cursor+(cursor<stamp(now,780)?early.filter(t=>t.ready<=cursor).reduce((n,t)=>n+timeFor(t),0):0),gymWindow.start-before);
     const fitsWork=(tasks,start)=>{
-      if(!c.work)return true;
+      if(!c.work||c.trainPriority===true)return true;
       const w=candidates.find(t=>t.catalogKey==='work');if(!w)return true;
       const windows=workWindows(s,now)??[[480,1140]];
       const gymEnd=start+tasks.reduce((n,t)=>n+timeFor(t),0);
@@ -406,16 +406,18 @@ export function planDay(s,now,candidates,options={}){
   const first=planDayPass(s,now,candidates,options,true);
   if(!first.routine?.gymReserved)return first.rows;
   const rows=first.rows, ids=new Set(rows.map(r=>r.task.id));
+  const priority=s.contexts?.[day(now)]?.train===true&&s.contexts[day(now)].trainPriority===true;
   const work=candidates.find(t=>t.catalogKey==='work');
   const workSeconds=rs=>rs.filter(r=>r.task.catalogKey==='work').reduce((n,r)=>n+r.seconds,0);
-  const mainMeals=candidates.filter(t=>['breakfast','lunch','dinner'].includes(t.catalogKey)||['breakfast','lunch','dinner'].includes(definition(t.catalogKey)?.prepFor));
+  const protectedKeys=priority?MEALS.map(x=>x.key):['breakfast','lunch','dinner'];
+  const mainMeals=candidates.filter(t=>protectedKeys.includes(t.catalogKey)||protectedKeys.includes(definition(t.catalogKey)?.prepFor));
   const missing=mainMeals.filter(t=>mealFits(s,t,now)&&!ids.has(t.id));
   const incomplete=first.routine.gymSlots.some(id=>!ids.has(id));
   // Only retry a risky reservation with the same engine, not a second planner.
   // Never trade otherwise viable work or a main meal for a flexible gym session.
-  if(!incomplete&&(!work||workSeconds(rows)>=work.seconds)&&!missing.length)return rows;
+  if(!incomplete&&(priority||!work||workSeconds(rows)>=work.seconds)&&!missing.length)return rows;
   const alternative=planDayPass(s,now,candidates,options,false).rows;
-  const losesBasics=rs=>workSeconds(alternative)>workSeconds(rs)||mainMeals.some(t=>alternative.some(r=>r.task.id===t.id)&&!rs.some(r=>r.task.id===t.id));
+  const losesBasics=rs=>!priority&&workSeconds(alternative)>workSeconds(rs)||mainMeals.some(t=>alternative.some(r=>r.task.id===t.id)&&!rs.some(r=>r.task.id===t.id));
   if(!incomplete&&!losesBasics(rows))return rows;
   // Try the existing afternoon sequence once, only when the morning plan
   // actually lost a protected activity. Do not promise a shorter workout.
@@ -473,7 +475,11 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
     if(isRoutineAnchor(t.catalogKey)&&!(estimate(s,t,now)>0))return null;
     if(needsBathroom&&!projectedBathroom&&(t.catalogKey==='coffee'||t.routinePhase==='wash'))return null;
     const slot=routine.slots.get(t.id)??dependencySlots.get(t.id);
-    if(slot)return cursor>slot.earliest?null:slot;
+    if(slot){
+      const gymPriority=s.contexts?.[day(now)]?.trainPriority===true&&routine.gymSlots.includes(t.id);
+      if(gymPriority&&slot.earliest<recoveryUntil&&d&&!['basic','dependency'].includes(d.priority))return null;
+      return cursor>slot.earliest?null:slot;
+    }
     if(routine.gymReserved&&!finished('training')&&['shower','care','gym-late-shower','gym-late-care'].includes(t.catalogKey))return null;
     if(routine.gymReserved&&['shower','care'].includes(t.catalogKey)&&[...routine.slots.keys()].some(id=>remaining.some(x=>x.id===id&&['gym-late-shower','gym-late-care'].includes(x.catalogKey))))return null;
     if((finished('gym-late-shower')||finished('shower')&&finished('training')&&finished('shower')>=finished('training'))&&['shower','gym-late-shower'].includes(t.catalogKey)&&!intentional(t))return null;
@@ -686,7 +692,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
       const squeeze=work&&optional&&!intentional(t)&&!reserved&&cursor>=stamp(now,480)&&cursor<workDeadline&&workSlack<usable*1000+60*MIN;
       const phaseScore={outfit:375,'dress-after':435,blinds:490,bathroom:470,wash:460,'coffee-prepare':440,'coffee-enjoy':390,teeth:380};
       const wakeScore=t.routinePhase?phaseScore[t.routinePhase]:t.catalogKey==='shower'&&cursor<stamp(now,780)?440:t.catalogKey?.startsWith('air:')?480:t.catalogKey?.startsWith('pet-')&&cursor<stamp(now,780)?430:t.catalogKey?.startsWith('close-window:')?425:t.catalogKey?.startsWith('bed:')?410:null;
-      const score=(reserved?1000:wakeScore??(t.catalogKey==='morning-wash'?200:rating(s,t,cursor,now,result)))+(t.catalogKey==='shower'&&(finished('training')||finished('pole'))?40:0)-(secs>slot?8:0)+Math.min(8,usable/600);
+      const mealPriority=routine.gymReserved&&s.contexts?.[day(now)]?.trainPriority===true&&d?.window&&MEALS.some(m=>m.key===t.catalogKey)?40:0;
+      const score=mealPriority+(reserved?1000:wakeScore??(t.catalogKey==='morning-wash'?200:rating(s,t,cursor,now,result)))+(t.catalogKey==='shower'&&(finished('training')||finished('pole'))?40:0)-(secs>slot?8:0)+Math.min(8,usable/600);
       // A short, automatically selected optional session is a complete
       // useful session, not a fictitious debt of unused minutes.
       const flexibleSession=d&&['goal','personal'].includes(d.priority)&&divisible(t)&&!intentional(t)&&t.catalogKey!=='work';

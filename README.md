@@ -1,4 +1,4 @@
-# Reboot 0.11.2
+# Reboot 0.11.3
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -133,3 +133,6 @@ En + → Compromiso, selecciona «Reunión de trabajo» (también se puede edita
 
 ### Apertura de fuerza (0.11.2)
 La ventana mínima de fuerza en Valladolid comienza a las 06:30; en Mataró y las demás ubicaciones se conserva la referencia anterior. La misma ventana rige reservas e inicio directo. No se adelantan otras franjas ni se acorta la sesión; solo se reserva si encajan también preparación, desplazamientos, comidas, trabajo y descanso.
+
+### Entrenamiento prioritario (0.11.3)
+En Editar día o Preparar mañana, elige no entrenar, entrenar si encaja (comportamiento anterior) o entrenamiento prioritario. La última opción reserva la sesión completa dentro de las ventanas existentes y muestra los minutos de trabajo sin hueco. Mantiene el objetivo laboral salvo ajuste manual en Preferencias o Editar contexto de mañana. No desplaza compromisos fijos, comidas ni recuperación, no acorta ni traslada automáticamente la sesión.

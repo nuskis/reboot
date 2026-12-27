@@ -343,3 +343,8 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 
 ## 0.11.2 — Hora de acceso a fuerza
 - Confirmada la referencia de apertura de Valladolid a las 06:30. Mantener 07:00 en las demás ubicaciones. Una única ventana para reserva e inicio; el desayuno ligero y los trayectos preceden a fuerza, la sesión completa sigue condicionada por las demás reglas de 0.10.0 y 0.11.1. No adelantar otras franjas.
+
+### Entrenamiento prioritario diario (0.11.3)
+- Tres opciones expresas: no entrenar, entrenar si encaja (legado), entrenamiento prioritario. El contexto conserva train booleano y admite trainPriority=true solo cuando train=true. No requiere migración ni cambia días anteriores.
+- La reserva completa incluye preparación, ida, fuerza, vuelta, desayuno cuando procede y cuidados; puede desplazar actividades flexibles y aceptar déficit laboral visible, nunca reducir automáticamente el objetivo. Conserva ventanas, citas, comidas viables y recuperación; si no cabe, queda pendiente sin acortar ni trasladar. Los cambios manuales de objetivo mantienen la regla previa.
+- Un único motor de previsión y ejecución, sin cuotas ni deuda artificial ni cambios en propósitos.

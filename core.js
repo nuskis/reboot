@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.2';
-import {catalogHistory} from './planning-cache.js?v=0.11.2';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.2';
-import {planningScope} from './planning-cache.js?v=0.11.2';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.2';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.2';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.2';
-import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.2';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.3';
+import {catalogHistory} from './planning-cache.js?v=0.11.3';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.3';
+import {planningScope} from './planning-cache.js?v=0.11.3';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.3';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.3';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.3';
+import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.3';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.11.2';
+export const VERSION = '0.11.3';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -19,7 +19,9 @@ function worked(s,now){return s.history.filter(h=>workActivity(h)&&day(h.at)===d
 export const normalized = name => name.trim().normalize('NFC').toLocaleLowerCase('es');
 export const context = (s, now = Date.now()) => s.contexts?.[day(now)] ?? null;
 export const tomorrowContext=(s,now=Date.now())=>s.contexts?.[day(now,1)]??null;
-const validContext=d=>[...HOMES,'other'].includes(d.location)&&typeof d.work==='boolean'&&typeof d.train==='boolean';
+const validContext=d=>[...HOMES,'other'].includes(d.location)&&typeof d.work==='boolean'&&typeof d.train==='boolean'&&(!Object.hasOwn(d,'trainPriority')||typeof d.trainPriority==='boolean'&&(!d.trainPriority||d.train));
+// An optional additive flag retains compatibility with all saved boolean contexts.
+const contextValue=d=>({location:d.location,work:d.work,train:d.train,...(d.train&&d.trainPriority===true?{trainPriority:true}:{})});
 const validMinute=v=>Number.isInteger(v)&&v>=0&&v<1440;
 const isPrep=t=>!!t.prepareFor;
 const dateLimited=t=>!!((isRoutineAnchor(t.catalogKey)||['bed','air','shower','finance-movements'].includes(t.catalogKey?.split(':')[0]))&&!t.partial&&!t.customDuration||definition(t.catalogKey)?.category==='pets'&&definition(t.catalogKey)?.dailyOnly||definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||['gym-prepare','gym-out','gym-back','morning-wash','coffee',...POLE_KEYS].includes(t.catalogKey));
@@ -253,7 +255,7 @@ export function notices(s,now=Date.now(),forecast=null){
   }
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
   if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&workRowSeconds(rows())<work.seconds)
-    out.push('No encaja todo el trabajo previsto con los compromisos y las pausas de hoy. Revisa la jornada si necesitas ajustar su duración.');
+    out.push(context(s,now)?.trainPriority?'Entrenamiento prioritario: quedan '+Math.ceil((work.seconds-workRowSeconds(rows()))/60)+' min de trabajo sin hueco. Objetivo laboral sin modificar; puedes ajustarlo en Preferencias.':'No encaja todo el trabajo previsto con los compromisos y las pausas de hoy. Revisa la jornada si necesitas ajustar su duración.');
   if(trainingWithoutSlot(s,now,rows))out.push('No hay hueco completo para entrenar con preparación, trayectos y cuidados. Revisa el día; si aún no has iniciado la sesión, puedes pasarla a mañana.');
   if(plans.some(t=>t.sport==='pole'&&t.fixedEnd>now)&&s.tasks.some(t=>['pole-prepare','pole-out','pole-back','pole-after-care'].includes(t.catalogKey)&&t.date<=day(now)&&!rows().some(r=>r.task.id===t.id)))out.push('Algún preparativo o trayecto de pole no encaja; revisa tiempos y compromisos.');
   if(now>=sleepEnd(s,now)&&s.tasks.some(t=>t.date<=day(now)&&important(t)&&compatible(s,t,now)))out.push('Quedan obligaciones pendientes al cerrar el día.');
@@ -271,7 +273,7 @@ function reconcileGymDecision(state,now){
   const moved=state.tasks.some(t=>gymStartKeys.includes(t.catalogKey)&&t.explicitTomorrow&&t.date===day(now,1)&&t.dueSince<=date);
   const skipped=!state.tasks.some(t=>t.catalogKey==='training'&&t.date<=date)&&state.history.some(h=>h.catalogKey==='training'&&h.status==='cancelled'&&h.reason==='omit'&&day(h.at)===date);
   if(!moved&&!skipped)return state;
-  const s=structuredClone(state);s.contexts[date].train=false;
+  const s=structuredClone(state);s.contexts[date].train=false;delete s.contexts[date].trainPriority;
   if(moved){
     const tomorrow=day(now,1);if(s.contexts[tomorrow]){s.gymPostponements??={};s.gymPostponements[date]={tomorrow,previous:!!s.contexts[tomorrow].train};s.contexts[tomorrow].train=true;}
     for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.date<=date&&t.id!==s.active?.id){t.dueSince??=t.date;t.date=tomorrow;t.ready=now;t.explicitTomorrow=true;}
@@ -420,11 +422,11 @@ function changeBase(state, action, data = {}, now = Date.now()) {
   if(action==='context'){
     if(!validContext(data)) throw Error('Responde las tres preguntas del día.');
     const date=day(now),was=context(s,now);
-    s.contexts[date]={location:data.location,work:data.work,train:data.train};
+    s.contexts[date]=contextValue(data);
     if(data.ratings&&Object.keys(data.ratings).length)saveHomeRatings(s,data.location,data.ratings,now);
     // An explicit switch back to gym today supersedes the earlier postponement.
     if(data.train&&!gymTodayProgress(s,now)){
-      const postponed=s.gymPostponements?.[date];if(postponed){if(s.contexts[postponed.tomorrow]?.train===true)s.contexts[postponed.tomorrow].train=postponed.previous;delete s.gymPostponements[date];}
+      const postponed=s.gymPostponements?.[date];if(postponed){if(s.contexts[postponed.tomorrow]?.train===true){s.contexts[postponed.tomorrow].train=postponed.previous;if(!postponed.previous)delete s.contexts[postponed.tomorrow].trainPriority;}delete s.gymPostponements[date];}
       for(const t of s.tasks)if(gymStartKeys.includes(t.catalogKey)&&t.explicitTomorrow&&t.date===day(now,1)&&t.dueSince<=date){t.date=date;t.ready=now;delete t.explicitTomorrow;delete t.deferred;}
       if(was?.train===false&&!s.tasks.some(t=>t.catalogKey==='training'&&t.date<=date)&&s.history.some(h=>h.catalogKey==='training'&&h.status==='cancelled'&&h.reason==='omit'&&day(h.at)===date)){
         const d=definition('training');s.tasks.push({id:s.nextId++,name:d.name,catalogKey:d.key,requires:d.requires,seconds:(data.location==='mataro'?120:d.minutes)*60,date,ready:now});
@@ -436,10 +438,12 @@ function changeBase(state, action, data = {}, now = Date.now()) {
     if(data.date!==day(now,1))throw Error('La fecha ha cambiado. Abre de nuevo Preparar mañana.');
     if(!validContext(data))throw Error('Responde las tres preguntas del día.');
     if(data.wake!=null&&!validMinute(data.wake))throw Error('Hora de despertar no válida.');
-    s.contexts[data.date]={location:data.location,work:data.work,train:data.train};
+    if(data.workMinutes!=null&&(!Number.isInteger(data.workMinutes)||data.workMinutes<0||data.workMinutes>720))throw Error('Indica entre 0 y 720 minutos de trabajo.');
+    s.contexts[data.date]=contextValue(data);
     for(const [date,p] of Object.entries(s.gymPostponements??{}))if(p.tomorrow===data.date)delete s.gymPostponements[date];
     s.preferences??={};s.preferences.wake??={};
     if(Object.hasOwn(data,'wake')){if(data.wake==null)delete s.preferences.wake[data.date];else s.preferences.wake[data.date]=data.wake;}
+    if(Object.hasOwn(data,'workMinutes')){s.preferences.workMinutes??={};if(data.workMinutes==null)delete s.preferences.workMinutes[data.date];else s.preferences.workMinutes[data.date]=data.workMinutes;}
     return syncGymPreparation(s,now);
   }
   if(action!=='start'&&typeof data.id==='string'&&data.id.startsWith('routine:')){const id=Number(data.id.split(':')[1]);if(s.tasks.some(t=>t.id===id&&isRoutineAnchor(t.catalogKey)))data={...data,id};}

@@ -1,4 +1,8 @@
 # Cambios
+## 0.11.3 — Entrenamiento prioritario
+- Hoy y mañana: no entrenar, entrenar si encaja o entrenamiento prioritario. La prioridad reserva la sesión completa y permite déficit laboral explícito sin alterar el objetivo ni desplazar compromisos, comidas o recuperación.
+- Ajuste del objetivo laboral de mañana únicamente por decisión expresa. Conserva contextos anteriores y sincronización.
+
 ## 0.11.2 — Apertura de fuerza por ubicación
 - Adelanta la ventana mínima de fuerza en Valladolid a las 06:30 y unifica la validación de inicio con la reserva; mantiene las demás ubicaciones, duraciones y dependencias.
 

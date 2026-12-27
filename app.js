@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.11.2';
-import {mountFood} from './food-ui.js?v=0.11.2';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.11.2';
-import {mountGoals} from './goals-ui.js?v=0.11.2';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.11.2';
-import {backup,equal} from './sync.js?v=0.11.2';
-import {mountCloud} from './sync-ui.js?v=0.11.2';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.11.2';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.11.2';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.11.2';
-import {mountNavigation} from './navigation.js?v=0.11.2';
+import {HOME_ROOMS} from './home-catalog.js?v=0.11.3';
+import {mountFood} from './food-ui.js?v=0.11.3';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.11.3';
+import {mountGoals} from './goals-ui.js?v=0.11.3';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.11.3';
+import {backup,equal} from './sync.js?v=0.11.3';
+import {mountCloud} from './sync-ui.js?v=0.11.3';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.11.3';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.11.3';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.11.3';
+import {mountNavigation} from './navigation.js?v=0.11.3';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -17,6 +17,10 @@ let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDa
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const duration=s=>Math.max(1,Math.ceil(s/60))+' min';
+const trainOptions=[['','Selecciona'],['no','No entrenar'],['yes','Entrenar si encaja'],['priority','Entrenamiento prioritario']];
+const trainValue=c=>c?c.train?c.trainPriority?'priority':'yes':'no':'';
+const trainLabel=c=>c.train?c.trainPriority?'Entreno prioritario':'Entreno':'Sin entreno';
+const trainData=value=>({train:['yes','priority'].includes(value),trainPriority:value==='priority'});
 const time=at=>new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
 const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const parseTime=v=>v?Number(v.split(':')[0])*60+Number(v.split(':')[1]):null;
@@ -110,7 +114,7 @@ function render(){
   }
   const date=new Intl.DateTimeFormat('es-ES',{weekday:'short',day:'numeric',month:'short'}).format(new Date(now));
   $('date').textContent=date.charAt(0).toUpperCase()+date.slice(1);$('now').textContent=time(now);
-  $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+(c.train?'Entreno':'Sin entreno'):'Responde tres preguntas para organizar tu día.';
+  $('context-summary').textContent=c?LOCATIONS[c.location]+' · '+(c.work?'Trabajo':'Sin trabajo')+' · '+trainLabel(c):'Responde tres preguntas para organizar tu día.';
   $('context-location').textContent=c?LOCATIONS[c.location]:'Configura tu día';
   for(const [id,label,enabled] of [['context-work','Trabajo',c?.work],['context-train','Entreno',c?.train]]){
     const b=$(id),description=label+': '+(enabled==null?'sin configurar':enabled?'sí':'no')+' · Editar día';
@@ -389,21 +393,26 @@ function open(action,target){
   }else if(action==='tomorrow'){
     const c=tomorrowContext(state),yesNo=[['','Selecciona'],['yes','Sí'],['no','No']];
     const loc=selectField('¿Dónde estarás?',[['','Selecciona'],...Object.entries(LOCATIONS)],c?.location||'');
-    const work=selectField('¿Trabajarás?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenarás?',yesNo,c?c.train?'yes':'no':'');
+    const work=selectField('¿Trabajarás?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenarás?',trainOptions,trainValue(c));
     const wake=field('Hora de levantarme (opcional)','time',hhmm(state.preferences?.wake?.[tomorrowDate]));wake.required=false;
     if(state.preferences?.wake?.default!=null)textField('Si no indicas otra hora, se utiliza la habitual: '+hhmm(state.preferences.wake.default)+'.');
-    save('Guardar y ver mañana',()=>{if(run('prepareTomorrow',{date:tomorrowDate,location:loc.value,work:work.value==='yes',train:train.value==='yes',wake:parseTime(wake.value)}))navigate('tomorrowSummary');});
+    const configured=state.preferences?.workMinutes?.[tomorrowDate];
+    const workMinutes=field('Trabajo previsto mañana (minutos, opcional)','number',configured??'',720);workMinutes.min='0';workMinutes.required=false;workMinutes.placeholder=String(workGoal(state,new Date(tomorrowDate+'T12:00:00').getTime())/60);
+    const updateWork=()=>{workMinutes.parentElement.hidden=!(work.value==='yes'&&(train.value==='priority'||configured!=null));};
+    train.addEventListener('change',updateWork);work.addEventListener('change',updateWork);updateWork();
+    save('Guardar y ver mañana',()=>{if(run('prepareTomorrow',{date:tomorrowDate,location:loc.value,work:work.value==='yes',...trainData(train.value),wake:parseTime(wake.value),...(!workMinutes.parentElement.hidden&&(workMinutes.value!==''||configured!=null)?{workMinutes:workMinutes.value===''?null:Number(workMinutes.value)}:{})}))navigate('tomorrowSummary');});
   }else if(action==='tomorrowSummary'){
     const p=previewTomorrow(state);
     if(!p.context){textField('Primero configura el contexto de mañana.');$('dialog-actions').append(button('Configurar mañana',()=>navigate('tomorrow')));}
     else{
       textField(new Intl.DateTimeFormat('es-ES',{weekday:'long',day:'numeric',month:'long'}).format(new Date(p.date+'T12:00:00')));
-      textField(LOCATIONS[p.context.location]+' · '+(p.context.work?'Trabajo':'Sin trabajo')+' · '+(p.context.train?'Entreno':'Sin entreno'));
+      textField(LOCATIONS[p.context.location]+' · '+(p.context.work?'Trabajo':'Sin trabajo')+' · '+trainLabel(p.context));
       textField(p.wake==null?'Sin hora de inicio indicada; orden orientativo, sin horas estimadas para actividades flexibles.':'Inicio previsto: '+hhmm(p.wake)+' · se recalcula al abrir mañana.');
-      const priorities=[...(p.context.work?['Trabajo']:[]),...(p.context.train?['Entrenamiento']:[]),'Rutinas básicas',...(p.plans.length?['Compromisos']:[])];
+      const priorities=[...(p.context.trainPriority?['Entrenamiento prioritario']:[]),...(p.context.work?['Trabajo']:[]),...(p.context.train&&!p.context.trainPriority?['Entrenamiento']:[]),'Rutinas básicas',...(p.plans.length?['Compromisos']:[])];
       textField('Prioridades: '+priorities.join(' · '));
       if(p.workExpected)textField('Trabajo previsto: '+Math.round(p.workPlanned/60)+' min de '+duration(p.workExpected)+(p.meetingPlanned?' · '+duration(p.meetingPlanned)+' en reuniones':'')+'.');
-      if(p.trainingMissing)textField('No encaja el entrenamiento completo sin desplazar trabajo viable, comidas, descansos o compromisos. Revisa los horarios.');
+      if(p.context.trainPriority&&p.workExpected>p.workPlanned)textField('Quedan '+Math.ceil((p.workExpected-p.workPlanned)/60)+' min de trabajo sin hueco. Tu objetivo no cambia. Puedes ajustarlo en Editar contexto.');
+      if(p.trainingMissing)textField(p.context.trainPriority?'No encaja la sesión completa sin afectar a compromisos, comidas o descansos. Revisa los horarios.':'No encaja el entrenamiento completo sin desplazar trabajo viable, comidas, descansos o compromisos. Revisa los horarios.');
       if(p.plans.length)textField(p.plans.length+' compromiso'+(p.plans.length===1?'':'s')+' · desde '+time(p.plans[0].fixedStart)+'.');
       const pendingCount=p.carried.length+p.extras.length;
       if(pendingCount)textField(pendingCount+' pendiente'+(pendingCount===1?' real':'s reales')+(p.unplaced.length?' · '+p.unplaced.length+' sin hueco':'')+'.');
@@ -448,10 +457,10 @@ function open(action,target){
   }else if(action==='context'){
     const c=context(state),yesNo=[['','Selecciona'],['yes','Sí'],['no','No']];
     const loc=selectField('¿Dónde estás?',[['','Selecciona'],...Object.entries(LOCATIONS)],c?.location||'');
-    const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',yesNo,c?c.train?'yes':'no':'');
+    const work=selectField('¿Trabajas hoy?',yesNo,c?c.work?'yes':'no':''),train=selectField('¿Entrenas hoy?',trainOptions,trainValue(c));
     const ratings={},panel=document.createElement('div'),details=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Valorar estado de casa (opcional)';details.append(summary,panel);$('fields').append(details);
     const showRatings=()=>{for(const k of Object.keys(ratings))delete ratings[k];homeRatingFields(panel,loc.value,ratings);details.hidden=!HOME_ROOMS[loc.value];};loc.addEventListener('change',showRatings);showRatings();
-    save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',train:train.value==='yes',ratings}));
+    save('Guardar día',()=>finish('context',{location:loc.value,work:work.value==='yes',...trainData(train.value),ratings}));
     if(!cloud?.hasSession())$('dialog-actions').append(button('Conectar dispositivos',()=>{$('dialog').close();cloud?.reveal()},'outline'));
   }else if(action==='addTask'){
     const name=field('Actividad','text',''),minutes=field('Duración en minutos','number','20',1440);

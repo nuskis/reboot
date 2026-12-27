@@ -117,5 +117,26 @@ try{
  await ep.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.id===id&&h.status==='done'),meeting.id);
  assert.equal((await persisted()).history.find(h=>h.id===meeting.id&&h.status==='done').seconds,1500);
  await ec.close();
+ // Priority selection and explicit work deficit are visible and persisted on mobile.
+ const time=(h,m=0)=>new Date('2026-12-28T00:00:00+01:00').getTime()+(h*60+m)*60000,date=day(now,1);
+ let priority=change(ctx(),'prepareTomorrow',{date,location:'valladolid',work:true,train:true,wake:300},now);
+ for(const [name,start,end,sport] of [['Reunión sintética',time(10),time(11),'work'],['Clase sintética',time(13),time(14),'english'],['Cita sintética',time(15,30),time(17,30),'normal']])priority=change(priority,'plan',{name,start,end,sport},now);
+ const {p:pp,c:pc}=await open(priority,390),ps=()=>pp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ await pp.locator('#today-menu-toggle').click();await pp.locator('#prepare-tomorrow').click();
+ await pp.getByRole('button',{name:'Editar contexto',exact:true}).click();
+ await pp.getByLabel('¿Entrenarás?').selectOption('priority');
+ assert.ok(await pp.getByLabel('Trabajo previsto mañana (minutos, opcional)').isVisible());
+ await pp.getByRole('button',{name:'Guardar y ver mañana',exact:true}).click();
+ assert.ok(await pp.getByText('Entreno prioritario',{exact:false}).isVisible());
+ assert.ok(await pp.getByText('min de trabajo sin hueco',{exact:false}).isVisible());
+ assert.equal((await ps()).contexts[date].trainPriority,true);
+ assert.equal((await ps()).preferences.workMinutes?.[date],undefined);
+ await pp.getByText('Ver planificación completa',{exact:true}).click();
+ assert.ok(await pp.getByText('Entrenamiento de fuerza',{exact:false}).isVisible());
+ await pp.getByRole('button',{name:'Editar contexto',exact:true}).click();
+ await pp.getByLabel('¿Entrenarás?').selectOption('yes');
+ await pp.getByRole('button',{name:'Guardar y ver mañana',exact:true}).click();
+ assert.equal((await ps()).contexts[date].trainPriority,undefined);
+ await pc.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
 }finally{await browser.close()}

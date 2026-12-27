@@ -125,9 +125,9 @@ try{
  await pp.locator('#today-menu-toggle').click();await pp.locator('#prepare-tomorrow').click();
  await pp.getByRole('button',{name:'Editar contexto',exact:true}).click();
  await pp.getByLabel('¿Entrenarás?').selectOption('priority');
- assert.ok(await pp.getByLabel('Trabajo previsto mañana (minutos, opcional)').isVisible());
+ await pp.getByLabel('Trabajo previsto mañana (minutos, opcional)').waitFor({state:'visible'});
  await pp.getByRole('button',{name:'Guardar y ver mañana',exact:true}).click();
- assert.ok(await pp.getByText('Entreno prioritario',{exact:false}).isVisible());
+ await pp.getByText('Entreno prioritario',{exact:false}).waitFor({state:'visible'});
  assert.ok(await pp.getByText('min de trabajo sin hueco',{exact:false}).isVisible());
  assert.equal((await ps()).contexts[date].trainPriority,true);
  assert.equal((await ps()).preferences.workMinutes?.[date],undefined);
@@ -136,6 +136,7 @@ try{
  await pp.getByRole('button',{name:'Editar contexto',exact:true}).click();
  await pp.getByLabel('¿Entrenarás?').selectOption('yes');
  await pp.getByRole('button',{name:'Guardar y ver mañana',exact:true}).click();
+ await pp.waitForFunction(date=>JSON.parse(localStorage.getItem('reboot:state:v1')).contexts[date].trainPriority===undefined,date);
  assert.equal((await ps()).contexts[date].trainPriority,undefined);
  await pc.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');

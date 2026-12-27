@@ -1,6 +1,7 @@
 // Goals are optional private data, not catalog entries. All calculations are pure.
-import {maintenanceProgress} from './goal-maintenance.js?v=0.9.0';
-import {definition} from './catalog.js?v=0.9.0';
+import {maintenanceProgress} from './goal-maintenance.js?v=0.9.1';
+import {definition} from './catalog.js?v=0.9.1';
+import {memo} from './planning-cache.js?v=0.9.1';
 export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
 export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
 export const PERIODS={once:'Único',day:'Diario',week:'Semanal',month:'Mensual',year:'Anual'};
@@ -60,12 +61,12 @@ export function periodRange(g,now=Date.now()){
 }
 const recordKey=h=>JSON.stringify([h.at,h.catalogKey,h.routineKey??'',h.location??'',h.status,h.seconds??null,h.sport??'']);
 export function progress(s,g,now=Date.now()){
- const range=periodRange(g,now),inRange=x=>x>=range.start&&(!range.end||x<=range.end)&&x<=range.today;
+ const range=periodRange(g,now),baseStatus=g.status==='achieved'&&g.period!=='once'&&g.statusPeriod&&g.statusPeriod!==range.key?'active':g.status,inRange=x=>x>=range.start&&(!range.end||x<=range.end)&&x<=range.today;
  if(['group','pending','criterion','maintenance'].includes(g.metric)){
    let value=null,reached=false,percent=null,denominator=null,completed=null;
    if(g.metric==='group'){const children=goals(s).filter(x=>x.parentId===g.id);denominator=children.length;completed=children.filter(x=>progress(s,x,now).status==='achieved').length;value=completed;reached=denominator>0&&completed===denominator;percent=denominator?Math.round(completed/denominator*100):null;}
    if(g.metric==='maintenance'){const m=maintenanceProgress(s,range);denominator=m.due;completed=m.done;value=denominator?100*completed/denominator:null;reached=value!==null&&value>=g.target;percent=value===null?null:Math.round(value);}
-   const status=g.metric==='pending'?'pending':g.status==='active'&&range.today<g.start?'pending':g.status==='active'&&reached?'achieved':g.status==='active'&&g.deadline&&range.today>g.deadline&&g.metric!=='criterion'?'failed':g.status;
+   const status=g.metric==='pending'?'pending':baseStatus==='active'&&range.today<g.start?'pending':baseStatus==='active'&&reached?'achieved':baseStatus==='active'&&g.deadline&&range.today>g.deadline&&g.metric!=='criterion'?'failed':baseStatus;
    return {range,records:[],value,reached,percent,status,denominator,completed};
  }
  const records=manual(g)?Object.entries(g.records??{}).map(([id,r])=>({id,...r})).filter(r=>!r.removed&&(g.metric==='months'?r.month&&r.month>=range.start.slice(0,7)&&(!range.end||r.month<=range.end.slice(0,7))&&r.month<=range.today.slice(0,7):inRange(iso(r.at)))):
@@ -73,7 +74,6 @@ export function progress(s,g,now=Date.now()){
  records.sort((a,b)=>a.at-b.at||a.id.localeCompare(b.id));
  const value=g.metric==='months'?[...new Map(records.map(r=>[r.month,r.quantity])).values()].filter(n=>n===1).length:g.metric==='value'||g.metric==='milestone'?(records.at(-1)?.quantity??null):records.reduce((n,r)=>n+r.quantity,0);
  const reached=value!==null&&(g.direction==='down'?value<=g.target:value>=g.target);
- const baseStatus=g.status==='achieved'&&g.period!=='once'&&g.statusPeriod&&g.statusPeriod!==range.key?'active':g.status;
  const percent=value===null||g.metric==='milestone'||g.direction==='down'?null:Math.round(value/g.target*100);
  return {range,records,value,reached,percent,status:baseStatus==='active'&&reached?'achieved':baseStatus==='active'&&range.today<g.start?'pending':baseStatus==='active'&&g.deadline&&range.today>g.deadline?'failed':baseStatus};
 }
@@ -122,11 +122,10 @@ export function goalMonths(g,now){const end=periodRange(g,now).today.slice(0,7),
 export const workWindows=(s,now)=>goals(s).find(g=>g.workWindows&&g.status==='active'&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now)))?.workWindows?.[new Date(now).getDay()]??null;
 export const durationGoal=(s,key,now)=>goals(s).some(g=>g.metric==='duration'&&g.sources.includes(key)&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now))&&!['abandoned','paused','failed'].includes(g.status));
 export const workGoalExtra=(s,key,now)=>goals(s).some(g=>g.sources.includes(key)&&progress(s,g,now).status==='active');
-const boostCache=new WeakMap();
 export function goalBoost(s,t,now,projected=[]){
  if(!t.catalogKey)return 0;
- let cached=boostCache.get(s);if(!cached||cached.now!==now){cached={now,rows:goals(s).map(g=>({g,p:progress(s,g,now)})).filter(x=>x.p.status==='active')};boostCache.set(s,cached);}
- let score=0;for(const {g,p} of cached.rows){
+ const rows=memo(s,'goalBoost:'+now,()=>goals(s).map(g=>({g,p:progress(s,g,now)})).filter(x=>x.p.status==='active'));
+ let score=0;for(const {g,p} of rows){
   if(!g.actions.includes(t.catalogKey)||g.workOnly)continue;
   const related=projected.filter(r=>g.actions.includes(r.task.catalogKey)).length;
   const urgency=g.deadline?Math.max(0,8-Math.floor((Date.parse(g.deadline+'T23:59:59')-now)/86400000)):0;

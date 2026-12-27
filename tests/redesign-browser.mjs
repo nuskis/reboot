@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
 import {initial,change,schedule,day} from '../core.js';
+import {CATALOG} from '../catalog.js';
 const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}:{});
 const url='http://127.0.0.1:8765/',now=new Date('2026-12-27T09:05:00+01:00').getTime(),errors=[];
 const ctx=()=>change(initial(),'context',{location:'valladolid',work:false,train:false},now);
@@ -52,5 +53,16 @@ try{
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Desbordamiento cronómetro '+width);
   await c.close();
  }
+ // The subsequent segment of the same work task is a distinct forecast row.
+ let work=change(initial(),'context',{location:'valladolid',work:true,train:false},now);
+ work.tasks=work.tasks.filter(t=>['work','rest'].includes(t.catalogKey));
+ work.excluded=CATALOG.filter(d=>!['work','rest'].includes(d.key)).map(d=>'catalog:'+d.key);
+ work=change(work,'preferences',{workMinutes:110},now);
+ const {p:wp,c:wc}=await open(work,390);
+ await wp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await wp.locator('#timer-ring').waitFor({state:'visible'});
+ assert.match(await wp.locator('#next').innerText(),/Trabajar/);
+ assert.equal(await wp.locator('#next li').count(),2);
+ await wc.close();
  assert.deepEqual(errors,[]);console.log('Rediseño: móvil 320/390 y escritorio 768, contraste, teclado, pestañas, registros reales, navegación sin mutación y cronómetro circular/en exceso.');
 }finally{await browser.close()}

@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.9.0';
-import {catalogHistory} from './planning-cache.js?v=0.9.0';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.9.0';
-import {planningScope} from './planning-cache.js?v=0.9.0';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.9.0';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.9.0';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.9.0';
-import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.9.0';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.9.1';
+import {catalogHistory} from './planning-cache.js?v=0.9.1';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.9.1';
+import {planningScope} from './planning-cache.js?v=0.9.1';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows} from './goals.js?v=0.9.1';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.9.1';
+import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.9.1';
+import {minimumSession,planDay,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.9.1';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.9.0';
+export const VERSION = '0.9.1';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -226,9 +226,10 @@ export function notices(s,now=Date.now(),forecast=null){
     if(Math.max(now,plannedEnd)>sleepRecommendation(s,now))out.push('La actividad en curso supera la hora recomendada de dormir. Tú decides cuándo terminar.');
     if(Object.keys(s.active.extras??{}).length&&now>=Math.min(plannedEnd,active.fixedEnd??Infinity))out.push('Hay cronómetros simultáneos activos fuera del tiempo previsto. Revisa cuándo terminarlos; se registra el tiempo real.');
   }
-  if(context(s,now)&&!s.closed?.[day(now)]&&!mealConflict(s,now))for(const key of ['lunch','dinner']){
+  const conflict=mealConflict(s,now);
+  if(context(s,now)&&!s.closed?.[day(now)])for(const key of ['lunch','dinner']){
     const meal=s.tasks.find(t=>t.catalogKey===key&&t.date<=day(now));
-    if(meal&&meal.id!==active?.id&&!rows().some(r=>r.task.id===meal.id))out.push('No encaja '+(key==='lunch'?'la comida':'la cena')+' en el plan. Revisa el horario.');
+    if(meal&&meal.id!==active?.id&&conflict?.main!==key&&mealFits(s,meal,now)&&!rows().some(r=>r.task.id===meal.id))out.push('No encaja '+(key==='lunch'?'la comida':'la cena')+' en el plan. Revisa el horario.');
   }
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
   if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&rows().filter(r=>r.task.catalogKey==='work').reduce((n,r)=>n+r.seconds,0)<work.seconds)

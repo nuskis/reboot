@@ -319,3 +319,8 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 13. Solo modo oscuro.
 - 14–15 descartadas: conservar las confirmaciones y acciones existentes; no añadir confirmación al completar.
 - Motor, esquema JSON 1, historial, catálogo y sincronización sin cambios funcionales.
+
+## 0.9.1 — Bloque L (auditoría crítica aprobada)
+- Cinco decisiones D: auditoría selectiva de riesgo, incluso de reglas previas; autónoma para errores/mejoras menores compatibles; equilibrio contextual; código, jornadas sintéticas y controles reales; una publicación agrupada, salvo urgencia. Cambios funcionales importantes requieren aprobación.
+- Mantener siguientes tramos de trabajo visibles aunque compartan ID con el cronómetro activo. No avisar de comidas cuya ventana ya expiró; sí de comidas aún viables sin hueco, salvo conflicto específico que requiera decisión. Los objetivos recurrentes especiales reinician el estado de conseguido explícito igual que los demás; la prioridad usa caché limitada a cada previsión.
+- Pendiente de decisión: perspectiva semanal sin agenda rígida, tratamiento del avance parcial en corrección histórica y reservas de entrenamiento en días laborales muy ajustados. No cambiar cuotas, navegación, energía, confirmaciones, datos ni protocolo.

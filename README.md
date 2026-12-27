@@ -1,4 +1,4 @@
-# Reboot 0.9.0
+# Reboot 0.9.1
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -118,3 +118,6 @@ Catálogo fijo en `home-catalog.js`, reglas deterministas en `home-planning.js`.
 
 ### Interfaz 0.9.0
 Tema exclusivamente oscuro teal/coral, controles accesibles y compactos. Hoy incluye dos próximas actividades y cronómetro circular sin finalización automática. Ver todo abre Plan (franjas desplegables y compromisos), Pendientes (reales sin hueco estimado) y Realizado (registros de hoy). Mi espacio reúne los módulos existentes; Casa y Rutinas abren los mismos diálogos del motor; Compra incluye Inventario. Los datos se mantienen en el esquema 1 y las estadísticas son derivadas localmente.
+
+### Auditoría 0.9.1
+Los próximos bloques incluyen tramos sucesivos de trabajo aunque compartan identificador. Los avisos de comidas se limitan a ventanas aún vigentes; las ingestas pasadas siguen registrables. El estado recurrente de objetivos especiales y la caché de prioridad respetan el periodo y la previsión pura.

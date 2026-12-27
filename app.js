@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.9.0';
-import {mountFood} from './food-ui.js?v=0.9.0';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.9.0';
-import {mountGoals} from './goals-ui.js?v=0.9.0';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.9.0';
-import {backup,equal} from './sync.js?v=0.9.0';
-import {mountCloud} from './sync-ui.js?v=0.9.0';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.9.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.9.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.9.0';
-import {mountNavigation} from './navigation.js?v=0.9.0';
+import {HOME_ROOMS} from './home-catalog.js?v=0.9.1';
+import {mountFood} from './food-ui.js?v=0.9.1';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.9.1';
+import {mountGoals} from './goals-ui.js?v=0.9.1';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.9.1';
+import {backup,equal} from './sync.js?v=0.9.1';
+import {mountCloud} from './sync-ui.js?v=0.9.1';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.9.1';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.9.1';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.9.1';
+import {mountNavigation} from './navigation.js?v=0.9.1';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -171,7 +171,7 @@ function render(){
   const gd=definition(group?.task.catalogKey);
   $('home-block').hidden=!(hd?.homeKind&&gd?.homeKind&&(gd.homeGroup===hd.homeGroup||gd.room===hd.room)&&group.start===shown.end);
   $('home-block').textContent=$('home-block').hidden?'':'En el mismo bloque: '+group.task.name;
-  const upcoming=forecast.filter(x=>x!==shown&&(!active||x.task.id!==state.active.id)),next=upcoming.slice(0,2);
+  const upcoming=forecast.filter(x=>x!==shown),next=upcoming.slice(0,2);
   if(!active&&!closed&&!sleep&&c&&t?.fixedStart==null){
     const choices=startChoices(state,now,forecast);
     const first=next[0],step=first?.routineSteps?.[0]?.id;

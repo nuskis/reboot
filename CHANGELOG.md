@@ -1,4 +1,8 @@
 # Cambios
+## 0.9.1 — Auditoría funcional selectiva
+- Próximos tramos de trabajo visibles durante cronómetro, avisos de comidas vigentes y reinicio coherente de objetivos especiales recurrentes.
+- Caché de prioridad limitada a cada cálculo. Regresiones sintéticas de jornadas y controles móviles. Sin modificaciones de datos ni protocolo de sincronización.
+
 ## 0.9.0 — Rediseño móvil
 - Tema oscuro teal/coral, cabecera compacta, acciones directas, cronómetro circular, dos próximas y plan por franjas con pestañas.
 - Mi espacio agrupado con accesos a rutinas, casa, alimentación, compra/inventario, objetivos, historial y configuración. Estadísticas del estado real.

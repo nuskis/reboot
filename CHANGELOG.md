@@ -1,4 +1,9 @@
 # Cambios
+## 0.12.6 — Coherencia entre fechas y registros
+- El trabajo no arrastra saldos al día siguiente, ni permite trasladar el saldo como tarea; editar objetivo durante un cronómetro conserva el tramo activo y recalcula el saldo real.
+- El preparativo vinculado conserva su fecha, nombre y modalidad actualizados y avisa si no cabe antes de la cita.
+- Deshacer un registro compuesto retira automáticamente solo los registros derivados de él, conservando pasos independientes y avances parciales. Referencias explícitas para registros nuevos y recuperación conservadora de vínculos históricos identificables.
+
 ## 0.12.5 — Correcciones de avance parcial
 - Reanudar ducha con lavado conserva duración restante y vínculo, sin duplicar registros.
 - Preparativos parciales siguen la hora editada; retirar una cita elimina su pendiente irrelevante, no su historial. Resolver por completo mediante avance parcial registra los pasos.

@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.12.5**. Correcciones de avance parcial en ducha y preparación de compromisos. Puerta de pruebas superada.
+**Candidata: 0.12.6**. Auditoría de objetivo laboral, preparativos y corrección de actividades compuestas. Publicación condicionada a validación.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.

@@ -1,7 +1,7 @@
-import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.12.5';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.12.5';
-import {compareVersions} from './sync-compare.js?v=0.12.5';
-import {read} from './core.js?v=0.12.5';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.12.6';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.12.6';
+import {compareVersions} from './sync-compare.js?v=0.12.6';
+import {read} from './core.js?v=0.12.6';
 
 export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);

@@ -1,4 +1,4 @@
-# Reboot 0.12.5
+# Reboot 0.12.6
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -161,3 +161,5 @@ Desde 0.12.3 se evita conservar la preparación de una comida omitida y arrastra
 Desde 0.12.4, la elección de ropa aplazada conserva su posición recomendada antes de la ducha; el cuidado posterior se adapta a huecos. En Ajustes → Cuidado del pelo, configurar frecuencia por vivienda (0 = manual) y tiempo de mascarilla; también añadir el lavado o la mascarilla para hoy desde la ducha. Un lavado incluido amplía la ducha y el secado queda después, sin contabilizar dos veces. El riego por inmersión se añade expresamente desde Revisar plantas y genera retirada tras 10 min. Al crear un compromiso se elige sin preparación, básica o completa, reutilizando pasos realizados. No se infieren preparaciones ni desplazamientos.
 
 - 0.12.5: una ducha parcial conserva el lavado seleccionado al reanudar; un preparativo parcial conserva su avance al editar una cita y se retira si ya no corresponde, sin borrar historial.
+
+- 0.12.6: objetivo laboral diario sin arrastre y sin cambiar el cronómetro activo; la preparación de una cita sigue sus cambios y avisa si no encaja. Deshacer una actividad compuesta revierte solo los registros que generó, no registros independientes.

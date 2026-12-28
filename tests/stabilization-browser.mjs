@@ -81,6 +81,10 @@ try{
  await p.waitForFunction(()=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).active?.hairWashId);
  await p.clock.fastForward(9*min);await p.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='hair-wash'&&h.status==='done'));
- assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.catalogKey==='hair-wash'&&h.status==='done').length),1);await c.close();
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.catalogKey==='hair-wash'&&h.status==='done').length),1);
+ await p.locator('#nav-space').click();await p.locator('#show-history').click();
+ await p.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
+ await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='hair-wash'&&h.status==='done')&&s.tasks.some(t=>t.catalogKey==='hair-wash')&&s.history.some(h=>h.catalogKey==='shower'&&h.status==='partial');});
+ await c.close();
  assert.deepEqual(errors,[]);console.log('Estabilización Chromium móvil: OK');
 }finally{await browser.close()}

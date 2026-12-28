@@ -1,1 +1,1 @@
-{"name":"reboot","version":"0.12.5","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"}}
+{"name":"reboot","version":"0.12.6","private":true,"type":"module","scripts":{"test":"node --test tests/*.test.js"}}

@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.5';
-import {mountFood} from './food-ui.js?v=0.12.5';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.5';
-import {mountGoals} from './goals-ui.js?v=0.12.5';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.5';
-import {backup,equal} from './sync.js?v=0.12.5';
-import {mountCloud} from './sync-ui.js?v=0.12.5';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.5';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.5';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.5';
-import {mountNavigation} from './navigation.js?v=0.12.5';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.6';
+import {mountFood} from './food-ui.js?v=0.12.6';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.6';
+import {mountGoals} from './goals-ui.js?v=0.12.6';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.6';
+import {backup,equal} from './sync.js?v=0.12.6';
+import {mountCloud} from './sync-ui.js?v=0.12.6';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.6';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.6';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.6';
+import {mountNavigation} from './navigation.js?v=0.12.6';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -191,7 +191,7 @@ function render(){
     if(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey)&&HOMES.includes(c?.location)){if(!state.tasks.some(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)))$('menu').append(button('Incluir lavado del pelo',()=>run('hairToday',{key:'hair-wash'})));if(!state.tasks.some(x=>x.catalogKey==='hair-mask'&&x.date<=day(now)))$('menu').append(button('Preparar mascarilla hoy',()=>run('hairToday',{key:'hair-mask'})));}
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
     else if(definition(t.catalogKey)?.homeKind){$('actions').append(button('Aplazar',()=>open('homeDefer',t),'outline secondary-action'));$('menu').append(button('Hecho en parte',()=>run('partial',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)));}
-    else {$('actions').append(button('Aplazar',()=>run('defer',{id:t.id}),'outline secondary-action'));$('menu').append(...(t.prepareFor?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
+    else {$('actions').append(button('Aplazar',()=>run('defer',{id:t.id}),'outline secondary-action'));$('menu').append(...(!canPostponeTomorrow(t)?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
     if(kind(t)==='goal'){const priority=state.preferences?.goals?.[t.catalogKey]==='priority';$('menu').append(button(priority?'Quitar prioridad al objetivo':'Priorizar objetivo',()=>run('goalPreference',{key:t.catalogKey,value:priority?'normal':'priority'})));}
     if(definition(t.catalogKey)?.hobby){const favorite=state.preferences?.hobbies?.[t.catalogKey]==='favorite';$('menu').append(button(favorite?'Quitar de favoritas':'Marcar como favorita',()=>run('hobbyPreference',{key:t.catalogKey,value:favorite?'normal':'favorite'})));}
   }else if(closed)$('actions').append(button('Reabrir día',()=>run('reopen'),'outline'));
@@ -612,7 +612,7 @@ function open(action,target){
   }else if(action==='cancel'&&definition(t.catalogKey)?.homeKind){
     $('dialog-actions').append(button('Siguiente hueco',()=>finish('cancelReplan',{expectedActive:t.expectedActive})),button('Mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline'));
   }else if(action==='cancel'){
-    $('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday',{expectedActive:t.expectedActive})),...(t?.fixedStart!=null?[]:[button('Replanificar',()=>finish('cancelReplan',{expectedActive:t.expectedActive}),'outline'),...(t?.prepareFor||state.active?.routineStep?[]:[button('Pasar a mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline')])]));
+    $('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday',{expectedActive:t.expectedActive})),...(t?.fixedStart!=null?[]:[button('Replanificar',()=>finish('cancelReplan',{expectedActive:t.expectedActive}),'outline'),...(!canPostponeTomorrow(t)||state.active?.routineStep?[]:[button('Pasar a mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline')])]));
   }else if(action==='exclude'){
     textField('La actividad dejará de proponerse.');$('dialog-actions').append(button('Confirmar exclusión',()=>finish('exclude',{id:t.id,expectedActive:t.expectedActive})));
   }else if(action==='removePlan'){

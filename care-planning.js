@@ -1,4 +1,4 @@
-import {routineStepState,stepDefinition} from './routines.js?v=0.12.5';
+import {routineStepState,stepDefinition} from './routines.js?v=0.12.6';
 const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const PREPARATION_MODES=['none','basic','complete'];
 const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};
@@ -11,22 +11,21 @@ export function syncPlanPreparation(state,now){
  const used=new Set(),covered=new Set();
  for(const p of plans.sort((a,b)=>a.fixedStart-b.fixedStart)){
    const existing=s.tasks.find(t=>t.planPrepFor===p.id);
-   if(existing&&(existing.id===s.active?.id||existing.partial||existing.deferred)){
-     if(existing.id!==s.active?.id&&(existing.planPrepDeadline!==p.fixedStart||existing.date!==today)){
-       const copy=edit(), task=copy.tasks.find(t=>t.id===existing.id);task.planPrepDeadline=p.fixedStart;task.date=today;
-     }
-     used.add(existing.id);for(const k of existing.planPrepSteps??[])covered.add(k);continue;
-   }
-   if(s.history.some(h=>h.planPrepFor===p.id&&['done','cancelled'].includes(h.status)))continue;
+   if(existing&&existing.id===s.active?.id){used.add(existing.id);for(const k of existing.planPrepSteps??[])covered.add(k);continue;}
+   if(!existing&&s.history.some(h=>h.planPrepFor===p.id&&(h.status==='done'||h.status==='cancelled'&&h.reason!=='replan')))continue;
    const pendingShower=s.tasks.some(t=>SHOWER_KEYS.includes(t.catalogKey)&&t.date<=today);
    const steps=keys[p.preparationMode].filter(k=>!covered.has(k)&&!(pendingShower&&k==='am-outfit')).map(key=>routineStepState(s,stepDefinition(key),now)).filter(x=>x.applicable&&!['done','omitted'].includes(x.status));
    for(const step of steps)covered.add(step.id);
    if(!steps.length)continue;
-   const seconds=steps.reduce((n,x)=>n+x.seconds,0),name=(p.preparationMode==='complete'?'Preparación completa':'Preparación básica')+' · '+p.name;
+   const name=(p.preparationMode==='complete'?'Preparación completa':'Preparación básica')+' · '+p.name;
    const ready=Math.max(existing?.ready??now,...steps.filter(x=>x.status==='deferred').map(x=>x.ready)),ids=steps.map(x=>x.id);
-   if(existing&&existing.seconds===seconds&&existing.name===name&&JSON.stringify(existing.planPrepSteps)===JSON.stringify(ids)&&existing.ready===ready&&existing.planPrepDeadline===p.fixedStart){used.add(existing.id);continue;}
+   // A partial aggregate has no measured allocation per step. Preserve its remaining
+   // duration only for the same set; changing the set must not invent completed steps.
+   const sameSteps=JSON.stringify(existing?.planPrepSteps)===JSON.stringify(ids);
+   const seconds=existing?.partial&&sameSteps?existing.seconds:steps.reduce((n,x)=>n+x.seconds,0);
+   if(existing&&existing.seconds===seconds&&existing.name===name&&JSON.stringify(existing.planPrepSteps)===JSON.stringify(ids)&&existing.ready===ready&&existing.planPrepDeadline===p.fixedStart&&existing.date===today){used.add(existing.id);continue;}
    const copy=edit(),id=existing?.id??copy.nextId++;
-   copy.tasks=copy.tasks.filter(t=>t.id!==id);copy.tasks.push({id,name,seconds,date:today,ready:existing?Math.max(existing.ready,ready):ready,planPrepFor:p.id,planPrepSteps:ids,planPrepDeadline:p.fixedStart,customDuration:true});
+   copy.tasks=copy.tasks.filter(t=>t.id!==id);copy.tasks.push({id,name,seconds,date:today,ready:existing?Math.max(existing.ready,ready):ready,planPrepFor:p.id,planPrepSteps:ids,planPrepDeadline:p.fixedStart,customDuration:true,...(existing?.deferred?{deferred:true}:{}),...(existing?.partial&&sameSteps?{partial:true}:{}),...(existing?.dueSince?{dueSince:existing.dueSince}:{})});
    used.add(id);
  }
  const obsolete=s.tasks.filter(t=>t.planPrepFor&&!used.has(t.id)&&t.id!==s.active?.id);
@@ -39,7 +38,7 @@ export function acknowledgePlanPreparation(s,t,now){
  for(const key of t.planPrepSteps){
    const d=stepDefinition(key),st=d&&routineStepState(s,d,now);
    if(st?.applicable&&!['done','omitted'].includes(st.status)){
-     s.history.push({id:s.nextId++,name:d.name,routineKey:key,routineDate:day(now),location:loc,status:'done',seconds:null,at:now,reason:'plan-preparation'});
+     s.history.push({id:s.nextId++,name:d.name,routineKey:key,routineDate:day(now),location:loc,status:'done',seconds:null,at:now,reason:'plan-preparation',parentCompletionId:t.id,parentCompletionAt:now});
    }
  }
 }

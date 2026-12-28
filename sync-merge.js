@@ -1,7 +1,7 @@
 // Three-way merge of snapshots with a known common ancestor. Never guess a
 // resolution when identities, a timer, or a real decision are ambiguous.
-import {definition,intentional} from './catalog.js?v=0.12.5';
-import {isRoutineAnchor} from './routines.js?v=0.12.5';
+import {definition,intentional} from './catalog.js?v=0.12.6';
+import {isRoutineAnchor} from './routines.js?v=0.12.6';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const fail=()=>{throw Error('Cambios incompatibles')};
@@ -81,7 +81,7 @@ export function mergeConcurrent(base,local,remote,report=()=>{}){
    const equivalent=remote.tasks.find(x=>x.id>=base.nextId&&pristine(x)&&remote.active?.id!==x.id&&occurrence(t)===occurrence(x)&&equal(without(t,'id','ready'),without(x,'id','ready')));
    if(equivalent)ids.set(t.id,equivalent.id);
   }
-  const remap=t=>{if(!t)return t;const x={...t};for(const k of ['id','tripId','planPrepFor','hairWashId'])if(ids.has(x[k]))x[k]=ids.get(x[k]);if(x.closedPrep)x.closedPrep=remap(x.closedPrep);if(x.task)x.task=remap(x.task);return x};
+  const remap=t=>{if(!t)return t;const x={...t};for(const k of ['id','tripId','planPrepFor','hairWashId','parentCompletionId'])if(ids.has(x[k]))x[k]=ids.get(x[k]);if(x.closedPrep)x.closedPrep=remap(x.closedPrep);if(x.task)x.task=remap(x.task);return x};
   l.tasks=l.tasks.map(t=>{const x=remap(t);const equivalent=r.get(x.id);return equivalent&&t.id>=base.nextId&&pristine(t)&&pristine(equivalent)&&occurrence(t)===occurrence(equivalent)?equivalent:x});
   l.active=remap(l.active);l.history=[...retained,...ls.added.map(remap)];
   // The food ledger references the newly allocated planner realization too.

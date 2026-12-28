@@ -207,20 +207,26 @@ try {
  await plan();
  for(const name of ['Preparar el desayuno','Desayunar','Ducharse','Rutina de mañana · cuidado personal','Trabajar'])assert.ok(await advance(name).isVisible(),name);
  // Breakfast no longer requires its preparation, and a user-selected work block starts.
- await advance('Desayunar').click();
- if(await np.locator('#dialog').isVisible())await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
+ const confirmImpact=async page=>{
+   const warning=page.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).filter({visible:true});
+   const timer=page.locator('#timer:visible');
+   // Button callbacks run under the sync lock; wait for either resulting UI,
+   // not an immediate isVisible check before that callback has executed.
+   await warning.or(timer).first().waitFor({state:'visible'});
+   if(await warning.isVisible())await warning.click();
+   await timer.waitFor({state:'visible'});
+ };
+ await advance('Desayunar').click();await confirmImpact(np);
  await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='breakfast';});
  await np.goto(url);await plan();await advance('Trabajar').click();
  await np.getByLabel('Duración del bloque (minutos)',{exact:true}).fill('25');
  await np.getByRole('button',{name:'Empezar ahora',exact:true}).click();
- if(await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).isVisible())await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
+ await confirmImpact(np);
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymWork);
  assert.equal(await np.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.segmentSeconds),1500);
- await np.goto(url);await plan();await advance('Preparar el desayuno').click();
- if(await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).isVisible())await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
+ await np.goto(url);await plan();await advance('Preparar el desayuno').click();await confirmImpact(np);
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymPrep);
- await np.goto(url);await plan();await advance('Ducharse').click();
- if(await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).isVisible())await np.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
+ await np.goto(url);await plan();await advance('Ducharse').click();await confirmImpact(np);
  await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='shower';});
  await nc.close();
  // The former 07:31 veto: actual work starts even if the almuerzo forecast disappears.

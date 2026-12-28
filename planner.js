@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.0';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.0';
-import {goalBoost,workWindows} from './goals.js?v=0.12.0';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.0';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.0';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.1';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.1';
+import {goalBoost,workWindows} from './goals.js?v=0.12.1';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.1';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.1';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -203,6 +203,25 @@ export function mealConflict(s,now){
   return null;
 }
 export function important(t){return t.prepareFor?t.prepKind==='essential':!t.catalogKey&&t.fixedStart==null||['required','dependency'].includes(definition(t.catalogKey)?.priority)}
+// A stable weighted draw from date and remaining work, not the clock or a
+// random call in render(). The forecast and both devices derive the same block.
+export function workBlockSeconds(remaining,now,room=Infinity,preferred){
+  const max=Math.min(remaining,Math.floor(room));
+  if(max<=0)return 0;
+  if(preferred!=null&&preferred<=max)return preferred;
+  if(max<600)return max; // Actual short gap or final balance.
+  const weighted=[10,15,20,25,30,30,35,35,40,40,45,45,50,50,50];
+  let hash=2166136261;
+  for(const char of day(now)+'|'+remaining)hash=Math.imul(hash^char.charCodeAt(0),16777619)>>>0;
+  const target=preferred??(room<=1800&&room<remaining?room:weighted[hash%weighted.length]*60);
+  let seconds=Math.min(remaining,Math.max(600,target),Math.floor(max/300)*300,3000);
+  // Avoid leaving a tiny final fragment when a single useful block fits.
+  if(remaining<=max&&remaining-seconds<600){
+    if(remaining<=3000)return remaining;
+    seconds=Math.min(seconds,Math.floor((remaining-600)/300)*300);
+  }
+  return seconds;
+}
 export const minimumSession=t=>!intentional(t)&&['goal','personal'].includes(definition(t.catalogKey)?.priority)&&t.catalogKey!=='work'?300:600;
 const divisible=t=>definition(t.catalogKey)?.divisible??(!t.catalogKey&&t.fixedStart==null&&!t.prepareFor);
 function rating(s,t,at,now,projected=[]){
@@ -707,10 +726,11 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
         const max=({reading:60,music:35,games:90,puzzle:90,miniatures:90})[d.key]*60;
         if(cursor>=stamp(now,840)&&slot>=planned+15*60)planned=Math.min(max,Math.floor(slot/300)*300);
       }
-      const secs=t.catalogKey==='work'?Math.min(planned,50*60):planned;
       const closing=t.catalogKey?.startsWith('air:')?remaining.find(x=>x.catalogKey==='close-window:'+t.location):null;
       const openClose=options.find(x=>x.t.catalogKey?.startsWith('close-window:')&&x.b.earliest<=cursor&&x.t.id!==t.id);
       const closingSlack=openClose&&!reserved?estimate(s,openClose.t,now):0;
+      const workRoom=Math.min(slot,gap-closingSlack);
+      const secs=t.catalogKey==='work'?workBlockSeconds(planned,now,workRoom>=Math.min(planned,600)?workRoom:Infinity):planned;
       let usable=closing&&secs+definition(closing.catalogKey).gap*60+estimate(s,closing,now)>slot?0:secs<=slot&&secs+closingSlack<=gap?secs:reserved&&secs<=slot?secs:divisible(t)&&slot-closingSlack>=Math.min(secs,minimumSession(t))?slot-closingSlack:0;
       // A routine is made of whole individual steps. A nearly full short
       // gap (e.g. 179 seconds during ventilation) must not idle for minutes

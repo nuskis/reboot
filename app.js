@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.0';
-import {mountFood} from './food-ui.js?v=0.12.0';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.0';
-import {mountGoals} from './goals-ui.js?v=0.12.0';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.0';
-import {backup,equal} from './sync.js?v=0.12.0';
-import {mountCloud} from './sync-ui.js?v=0.12.0';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.0';
-import {mountNavigation} from './navigation.js?v=0.12.0';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.1';
+import {mountFood} from './food-ui.js?v=0.12.1';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.1';
+import {mountGoals} from './goals-ui.js?v=0.12.1';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.1';
+import {backup,equal} from './sync.js?v=0.12.1';
+import {mountCloud} from './sync-ui.js?v=0.12.1';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.1';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.1';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.1';
+import {mountNavigation} from './navigation.js?v=0.12.1';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -76,7 +76,7 @@ function rowChoice(row,choices){
 // if a real constraint prevents it, explain it rather than hide the control.
 function requestAdvance(target,choice){
   if(choice&&target.task.catalogKey==='rest'){open('restChoice');return;}
-  if(!choice||target.task.catalogKey==='work'){open('advanceReview',{...target,choice});return;}
+  if(!choice){open('advanceReview',{...target,choice});return;}
   try{
     const now=Date.now(),next=change(state,'startNow',choice,now),impact=advanceImpact(state,next,now);
     if(impact.meals.length||impact.training){open('advanceReview',{...target,choice,impact});return;}
@@ -365,18 +365,16 @@ function open(action,target){
     const choice=target.choice??rowChoice(target,choices);
     textField(choice?.name??task.name);
     if(choice&&!target.reason){
-      const work=real?.catalogKey==='work';
-      const minutes=work?field('Duración del bloque (minutos)','number',choice.workMinutes??Math.max(1,Math.floor(choice.seconds/60)),120):null;
-      if(minutes)minutes.min='1';
+      if(real?.catalogKey==='work')textField('Bloque previsto: '+duration(choice.seconds));
       const impact=target.impact;
       if(impact?.meals.length)textField('El plan automático dejaría sin hueco: '+impact.meals.join(', ')+'. Siguen pendientes; tú decides si las haces después o las omites.');
       if(impact?.training)textField('El entrenamiento podría quedarse sin hueco en la previsión. No se cancela automáticamente.');
       if(impact?.workMinutes)textField('La previsión laboral perdería '+impact.workMinutes+' min. El objetivo no cambia.');
       save(impact?'Empezar y mantener pendientes':'Empezar ahora',()=>{
-        const data={...choice,...(minutes?{workMinutes:Number(minutes.value)}:{})};
+        const data=choice;
         try{
           const at=Date.now(),next=change(state,'startNow',data,at),warning=advanceImpact(state,next,at);
-          if((warning.meals.length||warning.training)&&(!impact||data.workMinutes!==choice.workMinutes)){
+          if((warning.meals.length||warning.training)&&(!impact||warning.meals.some(name=>!impact.meals.includes(name))||warning.training&&!impact.training)){
             navigate('advanceReview',{task,choice:data,impact:warning});return;
           }
           if(run('startNow',data)){$('dialog').close();nav.show('today');}

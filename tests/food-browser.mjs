@@ -45,7 +45,7 @@ try{
  await p.getByLabel('Domicilio',{exact:true}).selectOption('valladolid');
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
- await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.12.0',{exact:true}).waitFor();await p.locator('#nav-space').click();await p.locator('#show-shopping').click();await p.getByText('En la cesta',{exact:true}).waitFor();
+ await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.12.1',{exact:true}).waitFor();await p.locator('#nav-space').click();await p.locator('#show-shopping').click();await p.getByText('En la cesta',{exact:true}).waitFor();
  await p.getByRole('button',{name:'Deshacer',exact:true}).click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].events.filter(e=>e.kind==='buy'&&!e.void).length===0);assert.equal((await state()).foodData[0].events.filter(e=>e.kind==='buy'&&!e.void).length,0);
  assert.deepEqual(errors,[]);console.log('Compra móvil y recarga sin conexión: OK');
 }finally{await browser.close()}

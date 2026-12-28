@@ -88,7 +88,7 @@ test('trabajo se reparte en bloques sugeridos de hasta 50 minutos sin descanso i
  s.tasks=s.tasks.filter(t=>t.catalogKey==='work');
  const rows=schedule(s,at(9));assert.equal(rows.reduce((n,x)=>n+x.seconds,0),110*60);assert.ok(rows.every(x=>x.seconds<=50*60));
  for(let i=1;i<rows.length;i++)assert.ok(rows[i].start>=rows[i-1].end);
- const first=rows[0];s=change(s,'done',{id:first.task.id,segmentSeconds:first.seconds},at(9,50));assert.equal(find(s,'work').seconds,60*60);
+ const first=rows[0];s=change(s,'done',{id:first.task.id,segmentSeconds:first.seconds},at(9,50));assert.equal(find(s,'work').seconds,110*60-first.seconds);
 });
 test('la duración corregida manualmente permanece en nuevas instancias',()=>{
  let s=context(initial(),at(9));const t=find(s,'reading');s=change(s,'edit',{id:t.id,name:t.name,minutes:40},at(9));s=change(s,'record',{key:'reading'},at(9));

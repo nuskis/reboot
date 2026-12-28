@@ -1,4 +1,7 @@
 # Cambios
+## 0.12.1 — Bloques laborales sin preguntas
+- Inicio directo de trabajo, con bloques variados y deterministas de 10–50 min, favoreciendo 30–50 min, adaptados al hueco y al saldo real. Se conservan avisos de impactos y compromisos fijos; sin introducción de pausas ni cambio de objetivo.
+
 ## 0.12.0 — La usuaria decide
 - Separa previsión orientativa de inicio manual, incluidos aplazamientos y avances parciales; avisos de comidas, entrenamiento y déficit sin veto por objetivos.
 - Trabajo y descanso de duración elegida; sin pausas automáticas. Orden y horarios recomendados, dependencias físicas y compromisos fijos conservados.

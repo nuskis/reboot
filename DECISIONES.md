@@ -384,3 +384,6 @@ Estas 14 decisiones prevalecen sobre restricciones anteriores de horario, recupe
 14. Pendientes: conservar obligaciones reales y recalcular por necesidad; cierre informativo sin resolver todas las pendientes. Mantener política de recurrencia y frontera de fecha existente.
 
 El motor mantiene previsión automática orientativa y ejecución manual separadas. Un impacto previsto en una comida no equivale a cancelarla. No se altera esquema, cuentas ni protocolo de sincronización. No se garantiza una optimización exhaustiva ni la permanencia del día anterior tras medianoche.
+
+## Bloques de trabajo automáticos (0.12.1)
+Se elimina la pregunta de duración aprobada en 0.12.0. Los bloques se eligen de forma pseudoaleatoria estable por fecha y saldo, normalmente múltiplos de cinco entre 10 y 50 minutos, ponderados hacia 30–50; aprovechar huecos cortos y conservar el saldo final exacto, incluso inferior a 10 min. Inicio directo, salvo avisos reales ya existentes; duración activa fija, registro real, sin descansos impuestos y objetivo intacto.

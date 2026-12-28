@@ -122,7 +122,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.0');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.1');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -219,11 +219,10 @@ try {
  await advance('Desayunar').click();await confirmImpact(np);
  await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='breakfast';});
  await np.goto(url);await plan();await advance('Trabajar').click();
- await np.getByLabel('Duración del bloque (minutos)',{exact:true}).fill('25');
- await np.getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await confirmImpact(np);
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymWork);
- assert.equal(await np.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.segmentSeconds),1500);
+ assert.ok(await np.evaluate(()=>{const n=JSON.parse(localStorage.getItem('reboot:state:v1')).active.segmentSeconds;return n>=600&&n<=3000&&n%300===0;}));
+ assert.equal(await np.getByLabel('Duración del bloque (minutos)',{exact:true}).count(),0);
  await np.goto(url);await plan();await advance('Preparar el desayuno').click();await confirmImpact(np);
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymPrep);
  await np.goto(url);await plan();await advance('Ducharse').click();await confirmImpact(np);
@@ -243,14 +242,12 @@ try {
  await mealPage.getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
  await mealPage.getByLabel('Actividad',{exact:true}).selectOption(String(meal.tasks.find(t=>t.catalogKey==='work').id));
  await mealPage.getByRole('button',{name:'Empezar ahora',exact:true}).click();
- await mealPage.getByLabel('Duración del bloque (minutos)',{exact:true}).fill('50');
- await mealPage.getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await mealPage.getByText('El plan automático dejaría sin hueco: Almorzar.',{exact:false}).waitFor();
  assert.ok(await mealPage.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
  await mealPage.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
  await mealPage.locator('#timer').waitFor({state:'visible'});
  const ms=await mealPage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
- assert.equal(ms.active.segmentSeconds,3000);assert.ok(ms.tasks.some(t=>t.catalogKey==='midmorning'));assert.deepEqual(ms.history,meal.history);
+ assert.ok(ms.active.segmentSeconds>=600&&ms.active.segmentSeconds<=3000);assert.ok(ms.tasks.some(t=>t.catalogKey==='midmorning'));assert.deepEqual(ms.history,meal.history);
  await mc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();

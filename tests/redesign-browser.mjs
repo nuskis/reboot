@@ -60,7 +60,6 @@ try{
  work=change(work,'preferences',{workMinutes:110},now);
  const {p:wp,c:wc}=await open(work,390);
  await wp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
- await wp.getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await wp.locator('#timer-ring').waitFor({state:'visible'});
  assert.match(await wp.locator('#next').innerText(),/Trabajar/);
  assert.equal(await wp.locator('#next li').count(),2);

@@ -53,7 +53,7 @@ test('migración no destructiva de 0.1.0, incluso con temporizador activo',()=>{
  assert.deepEqual(s.tasks[0],old.tasks[0]);assert.deepEqual(s.active,old.active);assert.deepEqual(s.history,old.history);assert.deepEqual(s.excluded,old.excluded);
 });
 test('mañana no anticipa una actividad automática y nueva fecha pide contexto',()=>{
- let s=setup(initial(),'other',true,false);const t=available(s,now)[0];s=change(s,'tomorrow',{},now);
+ let s=setup(initial(),'other',true,false);const t=available(s,now).find(x=>x.catalogKey==='reading');s=change(s,'tomorrow',{id:t.id},now);
  assert.ok(!available(s,now).some(x=>x.catalogKey===t.catalogKey));
  assert.ok(!available(s,tomorrow).some(x=>x.catalogKey===t.catalogKey));
  s=setup(s,'other',true,false,tomorrow);assert.equal(available(s,tomorrow).filter(x=>x.catalogKey===t.catalogKey).length,1);

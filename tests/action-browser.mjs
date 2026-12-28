@@ -64,10 +64,11 @@ try {
  await idlePage.goto(url);await idlePage.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Tiempo libre');
  await idlePage.getByRole('button',{name:'Elegir actividad',exact:true}).click();
  await idlePage.locator('#dialog').getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
+ await idlePage.getByRole('heading',{name:'Elegir actividad pendiente de hoy',exact:true}).waitFor();
  await idlePage.locator('#dialog').getByLabel('Actividad',{exact:true}).selectOption(String(other.id));
  await idlePage.locator('#dialog').getByRole('button',{name:'Empezar ahora',exact:true}).click();
+ await idlePage.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,other.id);
  await idlePage.locator('#timer').waitFor({state:'visible'});
- assert.equal(await idlePage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.id),other.id);
  await idleContext.close();
  // Direct advance from a later planned row, and from an unplaced deferred pending.
  let moves=change(initial(),'context',{location:'other',work:false,train:false},n);

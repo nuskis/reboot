@@ -1,5 +1,5 @@
 # Estado
-**Versión candidata: 0.11.4**. Adelanto desde planificación y pendientes; pendiente de puerta de pruebas y publicación.
+**Versión: 0.11.4**. Adelanto desde planificación y pendientes; puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -63,3 +63,5 @@
 - 0.11.3: tres opciones de entrenamiento por día, reserva integral prioritaria con déficit laboral explícito, objetivo intacto salvo edición manual. Escenario sintético de despertar temprano con tres compromisos, sin acceso a datos personales.
 
 - **Puerta 0.11.3 superada:** [52172733179](https://github.com/nuskis/reboot/actions/runs/52172733179), candidata ae2749af7dcb851b0523f39d8af4ddb70b25461a. 251/251 Node y seis suites Chromium; escenario sintético completo, persistencia y controles móviles. No se ha ejecutado Supabase real ni accedido a datos personales.
+
+- **Puerta 0.11.4 superada:** [52233327421](https://github.com/nuskis/reboot/actions/runs/52233327421), candidata 20bd4d9c0c687c6f2fb1a461c945956fcb9d1fb1. 255/255 Node locales y CI; seis suites Chromium, con adelanto directo desde Plan/Pendientes a 320 px y selección desde el formulario. La primera candidata falló por la espera del formulario en la prueba de navegador; se corrigió antes de publicar. Se mantiene la recomendación de sueño voluntaria (prueba aislada de la cena protegida). Sin cambios de esquema ni protocolo, sin prueba Supabase real ni datos personales ni modificaciones de Mi aventura diaria. Siguiente: recargar ambos dispositivos sin borrar almacenamiento y probar adelantos cotidianos.

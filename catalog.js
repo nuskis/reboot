@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.3';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.4';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -153,8 +153,9 @@ for(const [key,name,minutes,interval,resource] of [
  ['piercing-care','Revisar cuidado de piercings o tatuajes (si hace falta)',5,7,'home']
 ]){
   // Basic hygiene remains bundled into morning-wash, shower, care and nightcare.
-  add(key,name,minutes,interval,'personal',[480,1200],1,{category:'selfcare',locations:['valladolid'],onDemand:resource==='shower'||['face-care','hair-trim','piercing-care'].includes(key),careType:'periodic'});
+  add(key,name,minutes,interval,'personal',[480,1200],1,{category:'selfcare',locations:['hair-wash','hair-mask'].includes(key)?HOMES:['valladolid'],onDemand:resource==='shower'||['face-care','hair-trim','piercing-care'].includes(key),careType:'periodic'});
 }
+Object.assign(CATALOG.find(d=>d.key==='hair-mask'),{priority:'basic',hours:[390,1320],careType:'hair'});
 for(const [key,name,minutes,interval,hours] of [
  ['pet-dry','Poner comida seca a los animales',5,1,[510,600]],['pet-wet-mid','Dar comida húmeda a los animales',5,1,[810,900]],
  ['pet-wet-night','Dar comida húmeda a los animales (noche)',5,1,[1230,1320]],
@@ -204,6 +205,9 @@ for(const [key,name,minutes] of [['trip-bag','Preparar equipaje',25],['trip-docs
 add('pole-before-shower','Ducharse antes de pole',15,1,'basic',[390,1320],1,{onDemand:true,dailyOnly:true});
 add('pole-after-care','Cambiarme e hidratarme después de pole',10,1,'basic',[420,1440],1,{onDemand:true,dailyOnly:true,nightAllowed:true});
 CATALOG.find(d=>d.key==='pole-shower').superseded=true;
+// Optional soaking cycle starts only when explicitly selected; the real record gates drainage.
+add('plant-soak:valladolid','Poner plantas en remojo',3,1,'personal',[480,1260],1,{location:'valladolid',onDemand:true});
+add('plant-drain:valladolid','Retirar plantas del remojo',3,1,'dependency',[480,1440],1,{location:'valladolid',after:'plant-soak:valladolid',gap:10,dependent:true,nightAllowed:true});
 export const petResponsible=(s,location)=>s.preferences?.resources?.[location]?.pets===true;
 export function resourceAvailable(s,d,location){
   if(!d)return true;

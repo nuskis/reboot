@@ -1,4 +1,10 @@
 # Cambios
+## 0.12.4 — Secuencias de autocuidado y preparación
+- Ropa antes de ducharse incluso aplazada, cuidado flexible, lavados de pelo integrados en ducha con duración ampliada y secado posterior; mascarilla previa configurable (25 min de referencia). Frecuencias no inferidas: manual hasta configurar por vivienda.
+- Orden doméstico orientativo y afinidad por estancia; omitir una preparación no impide limpiar ni la regenera. Riego por inmersión voluntario con espera real de 10 min; aviso de fases iniciadas pendientes al cierre.
+- Pole: evita cremas corporales, manos y pies antes de clase, conserva cuidados posteriores y la ducha ya realizada.
+- Elección explícita de preparación ninguna/básica/completa en compromiso, reutilizando pasos reales y sin mover horarios. Sin inferencia de nombre ni preparación automática de reuniones.
+
 ## 0.12.3 — Auditoría de planificación
 - Omitir una comida retira su preparación vinculada del día; preparación de desayuno caduca al cambiar de fecha.
 - Una vuelta del gimnasio sin entrenar conserva la sesión pendiente pero requiere registrar una nueva ida; la nueva vuelta vuelve a estar disponible.

@@ -1,7 +1,7 @@
 // Three-way merge of snapshots with a known common ancestor. Never guess a
 // resolution when identities, a timer, or a real decision are ambiguous.
-import {definition,intentional} from './catalog.js?v=0.12.3';
-import {isRoutineAnchor} from './routines.js?v=0.12.3';
+import {definition,intentional} from './catalog.js?v=0.12.4';
+import {isRoutineAnchor} from './routines.js?v=0.12.4';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const fail=()=>{throw Error('Cambios incompatibles')};
@@ -32,7 +32,7 @@ const wakeSteps=new Set(['am-blinds','am-water','am-bathroom','am-face','am-brus
 const showers=new Set(['shower','gym-late-shower','pole-before-shower','pole-shower']);
 function effect(h){
  const key=h.catalogKey,d=definition(key);
- if(h.tripId||h.trip||h.sport||h.prepareFor||h.task?.tripId||h.task?.sport||h.task?.prepareFor)return null;
+ if(h.tripId||h.trip||h.sport||h.prepareFor||h.planPrepFor||h.hairWashIncluded||h.reason==='plan-preparation'||h.reason==='included-in-shower'||h.task?.tripId||h.task?.sport||h.task?.prepareFor||h.task?.planPrepFor)return null;
  if(wakeSteps.has(h.routineKey)||h.reason==='routine-resolved'&&key==='morning-wash')return 'wake';
  if(showers.has(key))return 'shower';
  if(d?.hobby&&!d.after&&!d.dependent&&!d.prepFor&&!d.requires)return 'hobby:'+key;
@@ -81,7 +81,7 @@ export function mergeConcurrent(base,local,remote,report=()=>{}){
    const equivalent=remote.tasks.find(x=>x.id>=base.nextId&&pristine(x)&&remote.active?.id!==x.id&&occurrence(t)===occurrence(x)&&equal(without(t,'id','ready'),without(x,'id','ready')));
    if(equivalent)ids.set(t.id,equivalent.id);
   }
-  const remap=t=>{if(!t)return t;const x={...t};for(const k of ['id','tripId'])if(ids.has(x[k]))x[k]=ids.get(x[k]);if(x.closedPrep)x.closedPrep=remap(x.closedPrep);if(x.task)x.task=remap(x.task);return x};
+  const remap=t=>{if(!t)return t;const x={...t};for(const k of ['id','tripId','planPrepFor','hairWashId'])if(ids.has(x[k]))x[k]=ids.get(x[k]);if(x.closedPrep)x.closedPrep=remap(x.closedPrep);if(x.task)x.task=remap(x.task);return x};
   l.tasks=l.tasks.map(t=>{const x=remap(t);const equivalent=r.get(x.id);return equivalent&&t.id>=base.nextId&&pristine(t)&&pristine(equivalent)&&occurrence(t)===occurrence(equivalent)?equivalent:x});
   l.active=remap(l.active);l.history=[...retained,...ls.added.map(remap)];
   // The food ledger references the newly allocated planner realization too.
@@ -109,7 +109,7 @@ export function mergeConcurrent(base,local,remote,report=()=>{}){
    if(t)tasks.push(t);
   }
   const active=field(base.active,l.active,remote.active);
-  if(active&&!tasks.some(t=>t.id===active.id))return null;
+  if(active&&(!tasks.some(t=>t.id===active.id)||active.hairWashId&&!tasks.some(t=>t.id===active.hairWashId&&t.catalogKey==='hair-wash')))return null;
   // Do not merge two independent starts, or an edit/removal of the task that
   // became active on the other device.
   if(!equal(l.active,base.active)&&!equal(remote.active,base.active)&&!equal(l.active,remote.active))return null;

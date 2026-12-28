@@ -1,4 +1,4 @@
-import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.12.3';
+import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.12.4';
 // Approved routine steps. A block is a planning container, not a bulk completion.
 // A linked step uses its original catalogue identity; all other steps have their
 // own history keys and opt-in frequencies. No product or treatment is inferred.
@@ -53,8 +53,8 @@ export const ROUTINE_STEPS=[
  step('pm-teeth','Cepillarse los dientes','night','nightcare',2,{essential:true}),
  step('pm-brush','Cepillarse y desenredarse el pelo','night','nightcare',2,{essential:true}),
  step('pm-body','Aplicar crema corporal','night','nightcare',3,{product:true,frequency:0,body:true}),
- step('pm-hands','Aplicar crema de manos','night','nightcare',1,{product:true,frequency:0}),
- step('pm-feet','Aplicar crema de pies','night','nightcare',1,{product:true,frequency:0}),
+ step('pm-hands','Aplicar crema de manos','night','nightcare',1,{product:true,frequency:0,body:true}),
+ step('pm-feet','Aplicar crema de pies','night','nightcare',1,{product:true,frequency:0,body:true}),
  step('pm-piercings','Cuidar piercings','night','nightcare',2,{frequency:0}),
  step('pm-shower','Ducharse si es necesario','night','nightcare',10,{frequency:0}),
  step('pm-accessories','Retirar joyas y accesorios','night','nightcare',1,{frequency:0}),
@@ -62,8 +62,9 @@ export const ROUTINE_STEPS=[
 ];
 // The derived close-window action is not counted among the 55 selected steps.
 export const WINDOW_CLOSE=step('am-close-window','Cerrar ventanas','wake',null,1,{link:'close-window',home:true,derived:true});
-const order=['am-blinds','am-air','am-bathroom','am-water','am-face','am-brush','am-coffee-prepare','am-pets','am-close-window','am-bed','am-coffee-enjoy','am-agenda','am-messages','am-teeth','am-outfit','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-products','am-hair','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-shower','pm-makeup','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
-export const ALL_ROUTINE_STEPS=[...ROUTINE_STEPS,WINDOW_CLOSE].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+const order=['am-blinds','am-air','am-bathroom','am-water','am-face','am-brush','am-coffee-prepare','am-pets','am-close-window','am-bed','am-coffee-enjoy','am-agenda','am-messages','am-teeth','am-outfit','am-shower','am-deodorant','am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip','am-body','am-hair-dry','am-hair-products','am-hair','am-dress','am-makeup','am-perfume','am-accessories','am-piercings','pm-blinds','pm-bedroom','pm-pets','pm-agenda','pm-messages','pm-finance','pm-light','pm-accessories','pm-shower','pm-makeup','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip','pm-teeth','pm-brush','pm-body','pm-hands','pm-feet','pm-piercings','pm-hair','pm-pajamas','pm-bathroom','pm-dnd','pm-water'];
+const HAIR_DRY=step('am-hair-dry','Secar el pelo','dress','care',10,{frequency:0,conditionalHair:true});
+export const ALL_ROUTINE_STEPS=[...ROUTINE_STEPS,WINDOW_CLOSE,HAIR_DRY].sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
 const FACE_AM=['am-serum','am-eyes','am-moisturizer','am-sunscreen','am-lip'];
 const FACE_PM=['pm-makeup','pm-face','pm-serum','pm-eyes','pm-moisturizer','pm-lip'];
 export const facialPeriod=id=>FACE_AM.includes(id)?'morning':FACE_PM.includes(id)?'night':null;
@@ -101,7 +102,8 @@ export function routineStepState(s,d,now,{reduced=false}={}){
  const actualMakeup=records(s,stepDefinition('am-makeup'),date).some(h=>h.status==='done');
  const actualAccessories=records(s,stepDefinition('am-accessories'),date).some(h=>h.status==='done');
  const alreadyShower=['shower','gym-late-shower','pole-before-shower'].some(k=>done(s,k,date));
- const needed=(d.makeup&&actualMakeup)||(d.id==='pm-accessories'&&actualAccessories);
+ const hairDue=!!d.conditionalHair&&(done(s,'hair-wash',date)||s.tasks.some(t=>t.catalogKey==='hair-wash'&&t.date<=date));
+ const needed=(d.makeup&&actualMakeup)||(d.id==='pm-accessories'&&actualAccessories)||hairDue;
  let automatic=applicable&&cfg>=0&&(due||needed)&&(!d.product||loc!=='other'||s.preferences?.personalRoutines?.[loc]?.[d.id]>0||needed);
  if(d.id==='pm-shower')automatic=automatic&&!alreadyShower; // a second shower is always a conscious optional choice
  if(d.id==='pm-body'&&done(s,'pole-after-care',date))automatic=false;
@@ -161,12 +163,13 @@ export function morningPhases(s,t,now,omitStep=null){
  // Both rows are forecast slices of the original persisted care anchor.
  if(['care','gym-late-care'].includes(t.catalogKey)&&!t.customDuration&&!t.partial&&!t.explicitTomorrow&&!s.preferences?.durations?.[t.catalogKey]){
    const all=blockSteps(s,t.catalogKey,now).filter(d=>d.id!==omitStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));
-   const outfit=all.find(d=>d.id==='am-outfit'&&d.status==='pending');
+   const outfit=all.find(d=>d.id==='am-outfit'),dry=all.find(d=>d.id==='am-hair-dry');
    const rows=[], add=(phase,part,name=t.name)=>{if(part.length)rows.push({...t,id:'routine:'+t.id+':'+phase,routineAnchorId:t.id,routinePhase:phase,name,seconds:part.reduce((n,d)=>n+d.seconds,0),ready:Math.max(t.ready??now,...part.map(d=>d.status==='deferred'?d.ready:now)),routineSteps:part.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});};
    if(outfit)add('outfit',[outfit],outfit.name);
-   add('dress-after',all.filter(d=>d!==outfit&&d.status==='pending'));
+   if(dry)add('hair-dry',[dry],dry.name);
+   add('dress-after',all.filter(d=>d!==outfit&&d!==dry&&d.status==='pending'));
    // Independent readiness: one deferred step cannot hold the other steps.
-   for(const d of all.filter(d=>d.status==='deferred'))add('dress-later',[d],d.name);
+   for(const d of all.filter(d=>d.status==='deferred'&&d!==outfit&&d!==dry))add('dress-later',[d],d.name);
    return rows.map((r,i)=>r.routinePhase==='dress-later'?{...r,id:r.id+':'+i}:r);
  }
  if(t.catalogKey==='nightcare'&&!t.customDuration&&!t.partial&&!t.explicitTomorrow&&!s.preferences?.durations?.nightcare){

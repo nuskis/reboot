@@ -77,3 +77,5 @@
 - Probar que una actividad debida nunca se oculta en el mismo día únicamente por no caber en una recomendación temporal. Contrastar creación, previsión, pendientes, inicio manual, cierre y repetición. Después de trabajo preferir una actividad distinta viable, sin imponer descanso ni impedir inicio manual.
 
 - 0.12.3: probar cambios de fecha, omisiones, nuevas idas tras regreso, huecos laborales breves y solapamientos con hora fija; conservar historial y objetivo real, no inventar calendarios comerciales.
+
+- 0.12.4: comprobar secuencias recomendadas sin bloquear elección manual, esperas reales y aviso de cierre; conservar registros de autocuidado, evitar duplicidad de pasos y duración; preparación de compromisos explícita y sin inferencia.

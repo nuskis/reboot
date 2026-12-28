@@ -1,0 +1,62 @@
+import {routineStepState,stepDefinition} from './routines.js?v=0.12.4';
+const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+export const PREPARATION_MODES=['none','basic','complete'];
+const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};
+// Preparation choices are explicit per appointment. Existing plans retain no preparation.
+export function syncPlanPreparation(state,now){
+ const today=day(now),loc=state.contexts?.[today]?.location;
+ if(!loc||state.closed?.[today])return state;
+ let s=state;const edit=()=>{if(s===state)s=structuredClone(state);return s;};
+ const plans=state.tasks.filter(t=>t.fixedStart!=null&&t.date===today&&t.fixedStart>now&&keys[t.preparationMode]);
+ const used=new Set(),covered=new Set();
+ for(const p of plans.sort((a,b)=>a.fixedStart-b.fixedStart)){
+   const existing=s.tasks.find(t=>t.planPrepFor===p.id);
+   if(existing&&(existing.id===s.active?.id||existing.partial||existing.deferred)){used.add(existing.id);for(const k of existing.planPrepSteps??[])covered.add(k);continue;}
+   if(s.history.some(h=>h.planPrepFor===p.id&&['done','cancelled'].includes(h.status)))continue;
+   const pendingShower=s.tasks.some(t=>SHOWER_KEYS.includes(t.catalogKey)&&t.date<=today);
+   const steps=keys[p.preparationMode].filter(k=>!covered.has(k)&&!(pendingShower&&k==='am-outfit')).map(key=>routineStepState(s,stepDefinition(key),now)).filter(x=>x.applicable&&!['done','omitted'].includes(x.status));
+   for(const step of steps)covered.add(step.id);
+   if(!steps.length)continue;
+   const seconds=steps.reduce((n,x)=>n+x.seconds,0),name=(p.preparationMode==='complete'?'Preparación completa':'Preparación básica')+' · '+p.name;
+   const ready=Math.max(existing?.ready??now,...steps.filter(x=>x.status==='deferred').map(x=>x.ready)),ids=steps.map(x=>x.id);
+   if(existing&&existing.seconds===seconds&&existing.name===name&&JSON.stringify(existing.planPrepSteps)===JSON.stringify(ids)&&existing.ready===ready&&existing.planPrepDeadline===p.fixedStart){used.add(existing.id);continue;}
+   const copy=edit(),id=existing?.id??copy.nextId++;
+   copy.tasks=copy.tasks.filter(t=>t.id!==id);copy.tasks.push({id,name,seconds,date:today,ready:existing?Math.max(existing.ready,ready):ready,planPrepFor:p.id,planPrepSteps:ids,planPrepDeadline:p.fixedStart,customDuration:true});
+   used.add(id);
+ }
+ const obsolete=s.tasks.filter(t=>t.planPrepFor&&!used.has(t.id)&&t.id!==s.active?.id&&!t.partial);
+ if(obsolete.length){const ids=new Set(obsolete.map(t=>t.id));edit().tasks=s.tasks.filter(t=>!ids.has(t.id));}
+ return s;
+}
+export function acknowledgePlanPreparation(s,t,now){
+ if(!t?.planPrepSteps)return;
+ const loc=s.contexts?.[day(now)]?.location;
+ for(const key of t.planPrepSteps){
+   const d=stepDefinition(key),st=d&&routineStepState(s,d,now);
+   if(st?.applicable&&!['done','omitted'].includes(st.status)){
+     s.history.push({id:s.nextId++,name:d.name,routineKey:key,routineDate:day(now),location:loc,status:'done',seconds:null,at:now,reason:'plan-preparation'});
+   }
+ }
+}
+
+export const SHOWER_KEYS=['shower','gym-late-shower','pole-before-shower'];
+export function hairConfig(s,now){
+ const loc=s.contexts?.[day(now)]?.location;
+ return {washEvery:0,maskEvery:0,waitMinutes:25,...s.preferences?.hairCare?.[loc]};
+}
+export function hairWashFor(s,t,now){
+ if(!SHOWER_KEYS.includes(t?.catalogKey)||t.customDuration||t.partial)return null;
+ return s.tasks.find(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)&&x.ready<=now&&!s.excluded.includes('catalog:hair-wash'))??null;
+}
+export function maskReady(s,now){
+ const mask=s.history.findLast(h=>h.catalogKey==='hair-mask'&&h.status==='done'&&day(h.at)===day(now));
+ const wash=s.history.findLast(h=>SHOWER_KEYS.includes(h.catalogKey)&&h.status==='done'&&day(h.at)===day(now));
+ return mask&&(!wash||wash.at<mask.at)?mask.at+hairConfig(s,now).waitMinutes*60000:null;
+}
+export function hairDue(s,key,now){
+ const cfg=hairConfig(s,now),n=key==='hair-wash'?cfg.washEvery:cfg.maskEvery;
+ if(!n)return false;
+ const last=s.history.findLast(h=>h.catalogKey===key&&h.status==='done');
+ if(!last)return true;
+ const next=new Date(last.at);next.setDate(next.getDate()+n);return day(next.getTime())<=day(now);
+}

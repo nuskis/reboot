@@ -1,5 +1,5 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.3';
-import {catalogHistory,memo} from './planning-cache.js?v=0.12.3';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.4';
+import {catalogHistory,memo} from './planning-cache.js?v=0.12.4';
 const date=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
 export const lastDone=(s,k)=>catalogHistory(s,k).findLast(h=>h.status==='done');
@@ -24,7 +24,7 @@ export function domesticNeed(s,d,now){
 }
 export function homePrerequisites(s,d,now,virtual){
  if(d?.key==='sheets:valladolid'&&s.tasks.some(t=>t.catalogKey==='mattress:valladolid'&&t.date<=date(now))&&!virtual?.has('mattress:valladolid')&&date(lastDone(s,'mattress:valladolid')?.at??0)!==date(now))return false;
- return (d?.homeBefore??[]).every(k=>{const h=lastDone(s,k);return virtual?.has(k)||h&&date(h.at)===date(now)});
+ return (d?.homeBefore??[]).every(k=>{const h=lastDone(s,k),skipped=catalogHistory(s,k).some(x=>x.status==='cancelled'&&x.reason==='omit'&&date(x.at)===date(now));return virtual?.has(k)||h&&date(h.at)===date(now)||skipped});
 }
 export function curtainsReady(s,d){
  const removed=lastDone(s,d.homeCurtains),installed=lastDone(s,d.key);

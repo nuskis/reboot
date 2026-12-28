@@ -49,5 +49,23 @@ try{
   assert.match(await p.locator('#warnings').innerText(),/coincide/);
   await c.close();
  }
+ // The user explicitly chooses preparation in the appointment form; no inference.
+ for(const width of [320,390]){
+  n=at(8);s=ctx(n);({p,c}=await open(s,n,width));
+  await p.locator('#add-menu-toggle').click();await p.locator('#add').click();
+  const dialog=p.locator('#dialog');
+  await dialog.getByLabel('Nombre',{exact:true}).fill('Cena sintética');
+  await dialog.getByLabel('Inicio',{exact:true}).fill('20:00');await dialog.getByLabel('Fin',{exact:true}).fill('21:00');
+  const mode=dialog.getByLabel('Preparación',{exact:true});assert.equal(await mode.inputValue(),'none');await mode.selectOption('complete');
+  await dialog.getByRole('button',{name:'Guardar plan',exact:true}).click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.name==='Cena sintética').preparationMode),'complete');
+  await p.locator('#nav-space').click();await p.locator('#settings').click();await dialog.getByRole('button',{name:'Cuidado del pelo',exact:true}).click();
+  await dialog.getByLabel('Lavar pelo cada X días (0 = manual)',{exact:true}).fill('3');
+  await dialog.getByLabel('Mascarilla cada X días (0 = manual)',{exact:true}).fill('0');
+  await dialog.getByLabel('Tiempo de actuación de mascarilla (min)',{exact:true}).fill('25');
+  await dialog.getByRole('button',{name:'Guardar',exact:true}).click();await dialog.waitFor({state:'hidden'});
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).preferences.hairCare.valladolid.washEvery),3);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await c.close();
+ }
  assert.deepEqual(errors,[]);console.log('Estabilización Chromium móvil: OK');
 }finally{await browser.close()}

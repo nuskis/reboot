@@ -45,12 +45,12 @@ export function hairConfig(s,now){
  return {washEvery:0,maskEvery:0,waitMinutes:25,...s.preferences?.hairCare?.[loc]};
 }
 export function hairWashFor(s,t,now){
- if(!SHOWER_KEYS.includes(t?.catalogKey)||t.customDuration||t.partial)return null;
+ if(!['valladolid','mataro'].includes(s.contexts?.[day(now)]?.location)||!SHOWER_KEYS.includes(t?.catalogKey)||t.customDuration||t.partial)return null;
  return s.tasks.find(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)&&x.ready<=now&&!s.excluded.includes('catalog:hair-wash'))??null;
 }
 export function maskReady(s,now){
  const mask=s.history.findLast(h=>h.catalogKey==='hair-mask'&&h.status==='done'&&day(h.at)===day(now));
- const wash=s.history.findLast(h=>SHOWER_KEYS.includes(h.catalogKey)&&h.status==='done'&&day(h.at)===day(now));
+ const wash=s.history.findLast(h=>(SHOWER_KEYS.includes(h.catalogKey)||h.catalogKey==='hair-wash')&&h.status==='done'&&day(h.at)===day(now));
  return mask&&(!wash||wash.at<mask.at)?mask.at+hairConfig(s,now).waitMinutes*60000:null;
 }
 export function hairDue(s,key,now){

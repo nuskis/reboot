@@ -102,11 +102,11 @@ export function routineStepState(s,d,now,{reduced=false}={}){
  const actualMakeup=records(s,stepDefinition('am-makeup'),date).some(h=>h.status==='done');
  const actualAccessories=records(s,stepDefinition('am-accessories'),date).some(h=>h.status==='done');
  const alreadyShower=['shower','gym-late-shower','pole-before-shower'].some(k=>done(s,k,date));
- const hairDue=!!d.conditionalHair&&(done(s,'hair-wash',date)||s.tasks.some(t=>t.catalogKey==='hair-wash'&&t.date<=date));
+ const hairDue=!!d.conditionalHair&&(done(s,'hair-wash',date)||['valladolid','mataro'].includes(loc)&&s.tasks.some(t=>t.catalogKey==='hair-wash'&&t.date<=date));
  const needed=(d.makeup&&actualMakeup)||(d.id==='pm-accessories'&&actualAccessories)||hairDue;
  let automatic=applicable&&cfg>=0&&(due||needed)&&(!d.product||loc!=='other'||s.preferences?.personalRoutines?.[loc]?.[d.id]>0||needed);
  if(d.id==='pm-shower')automatic=automatic&&!alreadyShower; // a second shower is always a conscious optional choice
- if(d.id==='pm-body'&&done(s,'pole-after-care',date))automatic=false;
+ if(['am-body','pm-body'].includes(d.id)&&done(s,'pole-after-care',date))automatic=false;
  const manualDue=automatic&&cfg!==-1;
  if(reduced&&!d.essential&&!needed&&!facialPeriod(d.id))automatic=false;
  const learned=routineHistory(s,d.id).filter(h=>h.status==='done'&&h.seconds>0&&h.location===loc).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);

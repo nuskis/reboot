@@ -59,3 +59,7 @@ test('fusión de compromisos independientes conserva referencias al preparativo 
  const r=change(base,'plan',{name:'Plan B',preparationMode:'complete',start:at(16),end:at(17)},n);
  const m=mergeConcurrent(base,l,r);assert.ok(m);for(const p of m.tasks.filter(t=>t.planPrepFor)){const event=m.tasks.find(t=>t.id===p.planPrepFor);assert.ok(event&&p.name.includes(event.name));}
 });
+test('hidratación registrada después de pole no vuelve a proponerse en la rutina matinal o nocturna',()=>{
+ const n=at(8);let s=ctx(n);for(const key of ['am-body','pm-body'])s=change(s,'personalRoutinePreference',{location:'valladolid',key,frequency:1},n);
+ s=change(s,'record',{key:'pole-after-care'},at(19));for(const key of ['am-body','pm-body'])assert.equal(routineStepState(s,stepDefinition(key),at(19,1)).automatic,false);
+});

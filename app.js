@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.4';
-import {mountFood} from './food-ui.js?v=0.12.4';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.4';
-import {mountGoals} from './goals-ui.js?v=0.12.4';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.4';
-import {backup,equal} from './sync.js?v=0.12.4';
-import {mountCloud} from './sync-ui.js?v=0.12.4';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.4';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.4';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.4';
-import {mountNavigation} from './navigation.js?v=0.12.4';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.5';
+import {mountFood} from './food-ui.js?v=0.12.5';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.5';
+import {mountGoals} from './goals-ui.js?v=0.12.5';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.5';
+import {backup,equal} from './sync.js?v=0.12.5';
+import {mountCloud} from './sync-ui.js?v=0.12.5';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.5';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.5';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.5';
+import {mountNavigation} from './navigation.js?v=0.12.5';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -150,7 +150,7 @@ function render(){
   $('status').textContent=active?'EN CURSO':t?.fixedStart!=null?'COMPROMISO':night?'MODO NOCHE':'AHORA';
   $('activity-title').textContent=sleep?'Acostarse':facial?facialTitle(facial):state.active?.routineStep?stepDefinition(state.active.routineStep)?.name:currentStep?.name||t?.name||(closed?'Día cerrado':!c?'Configura tu día':now>=sleepEnd(state,now)?'Tiempo de descanso':'Tiempo libre');
   $('duration').textContent=sleep?'Puedes terminar el día cuando quieras.':t?(t.location?LOCATIONS[t.location]+' · ':'')+duration(currentStep?.seconds??shown.seconds)+' · Hasta las '+time(currentStep?now+currentStep.seconds*1000:shown.end)+(shown.partial?' · avance parcial':''):closed?'Puedes reabrir el día si lo necesitas.':!c?'Indica dónde estás, si trabajas y si entrenas.':forecast.length?'Próxima actividad estimada a las '+time(forecast[0].start):'No hay más actividades que encajen en la jornada.';
-  if(t&&(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey))&&(state.active?.hairWashId||!active&&HOMES.includes(c?.location)&&!t.customDuration&&!t.partial&&state.tasks.some(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)&&x.ready<=now&&!state.excluded.includes('catalog:hair-wash'))))$('activity-title').textContent=t.name+' y lavar el pelo';
+  if(t&&(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey))&&(state.active?.hairWashId||!active&&HOMES.includes(c?.location)&&state.tasks.some(x=>x.catalogKey==='hair-wash'&&(t.hairWashId===x.id||!t.customDuration&&!t.partial&&x.date<=day(now)&&x.ready<=now&&!state.excluded.includes('catalog:hair-wash')))))$('activity-title').textContent=t.name+' y lavar el pelo';
   if(t?.planPrepSteps?.length)$('duration').textContent+=' · '+t.planPrepSteps.map(k=>stepDefinition(k)?.name).filter(Boolean).join(', ');
   if(t&&foodTask(state,t,now)?.id){const dish=foodTaskName(state,t,now);if(dish!==t.name)$('activity-title').textContent=t.name+' · '+dish;}
   if(!active&&!sleep&&t&&t.fixedStart==null&&now+(currentStep?.seconds??shown.seconds)*1000>sleepRecommendation(state,now))$('duration').textContent+=' · supera hora recomendada de dormir';

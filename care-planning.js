@@ -1,4 +1,4 @@
-import {routineStepState,stepDefinition} from './routines.js?v=0.12.4';
+import {routineStepState,stepDefinition} from './routines.js?v=0.12.5';
 const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const PREPARATION_MODES=['none','basic','complete'];
 const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};
@@ -11,7 +11,12 @@ export function syncPlanPreparation(state,now){
  const used=new Set(),covered=new Set();
  for(const p of plans.sort((a,b)=>a.fixedStart-b.fixedStart)){
    const existing=s.tasks.find(t=>t.planPrepFor===p.id);
-   if(existing&&(existing.id===s.active?.id||existing.partial||existing.deferred)){used.add(existing.id);for(const k of existing.planPrepSteps??[])covered.add(k);continue;}
+   if(existing&&(existing.id===s.active?.id||existing.partial||existing.deferred)){
+     if(existing.id!==s.active?.id&&(existing.planPrepDeadline!==p.fixedStart||existing.date!==today)){
+       const copy=edit(), task=copy.tasks.find(t=>t.id===existing.id);task.planPrepDeadline=p.fixedStart;task.date=today;
+     }
+     used.add(existing.id);for(const k of existing.planPrepSteps??[])covered.add(k);continue;
+   }
    if(s.history.some(h=>h.planPrepFor===p.id&&['done','cancelled'].includes(h.status)))continue;
    const pendingShower=s.tasks.some(t=>SHOWER_KEYS.includes(t.catalogKey)&&t.date<=today);
    const steps=keys[p.preparationMode].filter(k=>!covered.has(k)&&!(pendingShower&&k==='am-outfit')).map(key=>routineStepState(s,stepDefinition(key),now)).filter(x=>x.applicable&&!['done','omitted'].includes(x.status));
@@ -24,7 +29,7 @@ export function syncPlanPreparation(state,now){
    copy.tasks=copy.tasks.filter(t=>t.id!==id);copy.tasks.push({id,name,seconds,date:today,ready:existing?Math.max(existing.ready,ready):ready,planPrepFor:p.id,planPrepSteps:ids,planPrepDeadline:p.fixedStart,customDuration:true});
    used.add(id);
  }
- const obsolete=s.tasks.filter(t=>t.planPrepFor&&!used.has(t.id)&&t.id!==s.active?.id&&!t.partial);
+ const obsolete=s.tasks.filter(t=>t.planPrepFor&&!used.has(t.id)&&t.id!==s.active?.id);
  if(obsolete.length){const ids=new Set(obsolete.map(t=>t.id));edit().tasks=s.tasks.filter(t=>!ids.has(t.id));}
  return s;
 }
@@ -45,7 +50,9 @@ export function hairConfig(s,now){
  return {washEvery:0,maskEvery:0,waitMinutes:25,...s.preferences?.hairCare?.[loc]};
 }
 export function hairWashFor(s,t,now){
- if(!['valladolid','mataro'].includes(s.contexts?.[day(now)]?.location)||!SHOWER_KEYS.includes(t?.catalogKey)||t.customDuration||t.partial)return null;
+ if(!['valladolid','mataro'].includes(s.contexts?.[day(now)]?.location)||!SHOWER_KEYS.includes(t?.catalogKey))return null;
+ if(t.hairWashId)return s.tasks.find(x=>x.id===t.hairWashId&&x.catalogKey==='hair-wash')??null;
+ if(t.customDuration||t.partial)return null;
  return s.tasks.find(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)&&x.ready<=now&&!s.excluded.includes('catalog:hair-wash'))??null;
 }
 export function maskReady(s,now){

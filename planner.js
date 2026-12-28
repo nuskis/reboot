@@ -1,9 +1,9 @@
-import {hairWashFor,maskReady,hairConfig,SHOWER_KEYS} from './care-planning.js?v=0.12.4';
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.4';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.4';
-import {goalBoost,workWindows} from './goals.js?v=0.12.4';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.4';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.4';
+import {hairWashFor,maskReady,hairConfig,SHOWER_KEYS} from './care-planning.js?v=0.12.5';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.5';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.5';
+import {goalBoost,workWindows} from './goals.js?v=0.12.5';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.5';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.5';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -94,7 +94,7 @@ const isTravel=k=>['gym-out','gym-back','pole-out','pole-back'].includes(k);
 export function estimate(s,t,now){return memo(s,JSON.stringify(['estimate',now,t.catalogKey,t.id,t.seconds,t.routinePhase,t.fixedStart,t.customDuration,t.partial]),()=>estimateUncached(s,t,now));}
 function estimateUncached(s,t,now){
   if(t.routinePhase)return t.seconds;
-  if(t.fixedStart!=null||t.customDuration||t.partial||!t.catalogKey||t.catalogKey==='work')return t.seconds;
+  if(t.fixedStart!=null||t.customDuration||t.partial||t.hairWashId||!t.catalogKey||t.catalogKey==='work')return t.seconds;
   if(t.catalogKey?.startsWith('air:')&&!s.preferences?.durations?.[t.catalogKey])return 60;
   if(isTravel(t.catalogKey))return (travelMinutes(s,t.catalogKey,now)??t.seconds/60)*60;
   const hair=hairWashFor(s,t,now);if(hair){const base=s.preferences?.durations?.[t.catalogKey]??definition(t.catalogKey)?.minutes*60??t.seconds;return base+hair.seconds;}

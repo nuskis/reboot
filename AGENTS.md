@@ -79,3 +79,5 @@
 - 0.12.3: probar cambios de fecha, omisiones, nuevas idas tras regreso, huecos laborales breves y solapamientos con hora fija; conservar historial y objetivo real, no inventar calendarios comerciales.
 
 - 0.12.4: comprobar secuencias recomendadas sin bloquear elección manual, esperas reales y aviso de cierre; conservar registros de autocuidado, evitar duplicidad de pasos y duración; preparación de compromisos explícita y sin inferencia.
+
+- 0.12.5: comprobar avance parcial, reanudación, cambio de hora y eliminación de preparativos; los registros históricos permanecen intactos.

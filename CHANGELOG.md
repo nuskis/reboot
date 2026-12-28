@@ -1,4 +1,9 @@
 # Cambios
+## 0.12.5 — Correcciones de avance parcial
+- Reanudar ducha con lavado conserva duración restante y vínculo, sin duplicar registros.
+- Preparativos parciales siguen la hora editada; retirar una cita elimina su pendiente irrelevante, no su historial. Resolver por completo mediante avance parcial registra los pasos.
+- Las rutinas cubiertas por preparativos previstos no aparecen duplicadas como fuera del plan.
+
 ## 0.12.4 — Secuencias de autocuidado y preparación
 - Ropa antes de ducharse incluso aplazada, cuidado flexible, lavados de pelo integrados en ducha con duración ampliada y secado posterior; mascarilla previa configurable (25 min de referencia). Frecuencias no inferidas: manual hasta configurar por vivienda.
 - Orden doméstico orientativo y afinidad por estancia; omitir una preparación no impide limpiar ni la regenera. Riego por inmersión voluntario con espera real de 10 min; aviso de fases iniciadas pendientes al cierre.

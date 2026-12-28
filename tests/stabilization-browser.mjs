@@ -67,5 +67,20 @@ try{
   assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).preferences.hairCare.valladolid.washEvery),3);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await c.close();
  }
+ // The linked wash survives a partial timer and explicit resume on mobile.
+ n=at(8);s=ctx(n);s=change(s,'hairPreferences',{location:'valladolid',washEvery:3,maskEvery:0,waitMinutes:25},n);
+ s.excluded=CATALOG.filter(d=>!['shower','hair-wash'].includes(d.key)).map(d=>'catalog:'+d.key);s.tasks=s.tasks.filter(t=>['shower','hair-wash'].includes(t.catalogKey));
+ ({p,c}=await open(s,n,320));await p.getByRole('heading',{name:'Ducharse y lavar el pelo',exact:true}).waitFor();
+ await p.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await p.locator('#timer').waitFor({state:'visible'});await p.clock.fastForward(16*min);
+ await p.locator('#actions').getByRole('button',{name:'Guardar avance parcial',exact:true}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
+ await p.clock.fastForward(16*min);
+ await p.getByRole('heading',{name:'Ducharse y lavar el pelo',exact:true}).waitFor();
+ await p.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await p.waitForFunction(()=>!!JSON.parse(localStorage.getItem('reboot:state:v1')).active?.hairWashId);
+ await p.clock.fastForward(9*min);await p.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='hair-wash'&&h.status==='done'));
+ assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.filter(h=>h.catalogKey==='hair-wash'&&h.status==='done').length),1);await c.close();
  assert.deepEqual(errors,[]);console.log('Estabilización Chromium móvil: OK');
 }finally{await browser.close()}

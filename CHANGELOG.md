@@ -1,4 +1,9 @@
 # Cambios
+## 0.12.2 — Actividades pendientes visibles y alternancia laboral
+- Recupera comidas principales que el plan descartaba por sus franjas cuando existe hueco antes de la siguiente principal; preparación y comida conservan su independencia manual. Todas las comidas pendientes fuera de previsión se muestran y pueden adelantarse, aplazarse u omitirse.
+- Separa elegibilidad diaria de previsión temporal, incluidos cuidados, rutinas y animales; acceso directo a pendientes sin hueco. Los pasos reducidos de una rutina siguen disponibles.
+- Tras un bloque de trabajo propone una actividad diferente y prioriza comidas pendientes y alternativas breves viables. Sin descanso impuesto, sin impedir continuar, déficit informativo.
+
 ## 0.12.1 — Bloques laborales sin preguntas
 - Inicio directo de trabajo, con bloques variados y deterministas de 10–50 min, favoreciendo 30–50 min, adaptados al hueco y al saldo real. Se conservan avisos de impactos y compromisos fijos; sin introducción de pausas ni cambio de objetivo.
 

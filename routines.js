@@ -1,4 +1,4 @@
-import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.12.1';
+import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.12.2';
 // Approved routine steps. A block is a planning container, not a bulk completion.
 // A linked step uses its original catalogue identity; all other steps have their
 // own history keys and opt-in frequencies. No product or treatment is inferred.
@@ -105,6 +105,7 @@ export function routineStepState(s,d,now,{reduced=false}={}){
  let automatic=applicable&&cfg>=0&&(due||needed)&&(!d.product||loc!=='other'||s.preferences?.personalRoutines?.[loc]?.[d.id]>0||needed);
  if(d.id==='pm-shower')automatic=automatic&&!alreadyShower; // a second shower is always a conscious optional choice
  if(d.id==='pm-body'&&done(s,'pole-after-care',date))automatic=false;
+ const manualDue=automatic&&cfg!==-1;
  if(reduced&&!d.essential&&!needed&&!facialPeriod(d.id))automatic=false;
  const learned=routineHistory(s,d.id).filter(h=>h.status==='done'&&h.seconds>0&&h.location===loc).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
  let seconds=learned.length>=3?Math.max(30,Math.round(learned[Math.floor(learned.length/2)])):d.minutes*60;
@@ -112,7 +113,7 @@ export function routineStepState(s,d,now,{reduced=false}={}){
  const status=h?.status==='done'?'done':h?.status==='cancelled'?'omitted':['deferred','partial'].includes(h?.status)&&h.ready>now?'deferred':'pending';
  const partialSeconds=records(s,d,date).filter(h=>h.status==='partial').reduce((n,h)=>n+(h.seconds||0),0);
  seconds=Math.max(30,seconds-partialSeconds);
- return {...d,applicable:applicable&&cfg!==-1,cfg,automatic:automatic&&cfg!==-1,status,ready:h?.ready??now,seconds,partialSeconds};
+ return {...d,applicable:applicable&&cfg!==-1,cfg,automatic:automatic&&cfg!==-1,manualDue,status,ready:h?.ready??now,seconds,partialSeconds};
 }
 export function routineReduced(s,anchor,now){
  const date=dateOf(now),c=s.contexts?.[date];

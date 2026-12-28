@@ -73,3 +73,5 @@
 - Las filas flexibles deben conservar un acceso visible a adelantar incluso cuando el motor lo bloquea. Validar los controles a la hora real de cada incidencia; una previsión sin error no demuestra que la acción esté disponible.
 
 - Desde 0.12.0, distinguir previsión orientativa de elección manual. Comidas, descanso, objetivos, horarios laborales y orden recomendado no vetan una elección; informar impactos, respetar compromisos fijos y requisitos físicos reales, y conservar pendientes. No insertar descansos automáticos.
+
+- Probar que una actividad debida nunca se oculta en el mismo día únicamente por no caber en una recomendación temporal. Contrastar creación, previsión, pendientes, inicio manual, cierre y repetición. Después de trabajo preferir una actividad distinta viable, sin imponer descanso ni impedir inicio manual.

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial,change,schedule,refresh,day,activityWindow,compatible} from '../core.js';
+import {stamp,sleepEnd} from '../planner.js';
 import {CATALOG} from '../catalog.js';
 const at=(h,m=0,d=25)=>new Date(2026,11,d,h,m).getTime();
 const setup=(now,location='valladolid',work=true,train=true)=>change(initial(),'context',{location,work,train},now);
@@ -21,14 +22,15 @@ test('21:18: nada de arreglarse, compras, trabajo, entrenamiento ni tareas ruido
  const done=change(setup(at(9)),'record',{key:'dinner'},now);
  assert.equal(schedule(done,now)[0].task.catalogKey,'nightcare');
 });
-test('a distintas horas, cada propuesta cabe en su franja y antes de acostarse',()=>{
+test('a distintas horas, cada propuesta conserva su franja preferida salvo recuperación de comidas principales',()=>{
  for(const location of ['valladolid','mataro','other']){
   const s=setup(at(7),location);
   for(const [h,m] of [[6,30],[9,0],[12,45],[14,15],[17,0],[19,45],[21,18],[22,15],[23,30]]){
    const now=at(h,m),rows=schedule(s,now);
    for(const r of rows){
     const w=activityWindow(s,r.task,now);
-    assert.ok(r.start>=w.start&&r.end<=w.end,r.task.catalogKey+' '+h+':'+m);
+    const k=r.task.catalogKey??'',recovery=k==='breakfast'||k==='prep-breakfast'?stamp(now,780):k==='lunch'||k.startsWith('prep-lunch:')?stamp(now,1170):k==='dinner'||k.startsWith('prep-dinner:')?sleepEnd(s,now):w.end;
+    assert.ok(r.start>=w.start&&r.end<=Math.max(w.end,recovery),k+' '+h+':'+m);
    }
   }
  }

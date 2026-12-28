@@ -35,11 +35,11 @@ test('decisión de entrenar hoy prevalece sobre objetivos semanales, con trabajo
  s=change(s,'context',{location:'valladolid',work:true,train:false},n);
  assert.ok(!find(rows(s,n),'training'));assert.ok(!find(rows(s,n),'pole'));
 });
-test('trabajo ajustado: el entrenamiento no roba minutos viables ni se reduce; moverlo es una decisión expresa',()=>{
+test('trabajo ajustado con alternancia: no se fuerza entrenamiento ni se cambia el objetivo; moverlo es una decisión expresa',()=>{
  const n=at(7);let s=ctx(n,true,true);
  s=change(s,'plan',{name:'Compromiso sintético',start:at(9),end:at(10,30)},n);
  const before=structuredClone(s),r=rows(s,n),t=trainingWithoutSlot(s,n,r);
- assert.equal(work(r),360*60);assert.ok(t);assert.equal(t.seconds,5400);
+ assert.ok(work(r)>0&&work(r)<=360*60);assert.equal(s.tasks.find(x=>x.catalogKey==='work').seconds,360*60);assert.ok(t);assert.equal(t.seconds,5400);
  assert.ok(!find(r,'gym-out'));assert.deepEqual(s,before);
  assert.ok(notices(s,n,r).some(x=>x.includes('hueco completo')));
  assert.ok(canMoveTraining(s,t,n));

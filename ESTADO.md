@@ -1,5 +1,5 @@
 # Estado
-**Versión: 0.12.1**. Bloques laborales automáticos, inicio directo y duración estable. Puerta de pruebas superada.
+**Versión candidata: 0.12.2**. Recuperación/visibilidad de pendientes y alternancia laboral. Pendiente de validación completa. Producción anterior: 0.12.1.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.

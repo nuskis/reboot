@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.12.1';
-import {catalogHistory} from './planning-cache.js?v=0.12.1';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.12.1';
-import {planningScope} from './planning-cache.js?v=0.12.1';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.12.1';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.12.1';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.12.1';
-import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.12.1';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.12.2';
+import {catalogHistory} from './planning-cache.js?v=0.12.2';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.12.2';
+import {planningScope} from './planning-cache.js?v=0.12.2';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.12.2';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.12.2';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.12.2';
+import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.12.2';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.12.1';
+export const VERSION = '0.12.2';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -95,8 +95,8 @@ export function compatible(s,t,now=Date.now()) {
   }
   return (!t.location || t.location===c?.location) && (!d?.locations||d.locations.includes(c?.location)) &&
     (!t.catalogKey || !!c) && (t.foodAction?.kind==='batch'||intentional(t)&&!['pets','professional'].includes(d?.resource)||resourceAvailable(s,d,c?.location)) && (!(d?.prepFor||t.catalogKey==='prep-breakfast')||intentional(t)||(t.catalogKey==='prep-breakfast'?(s.preferences?.mealPrep?.[day(now)]?.breakfast==='yes'||!!foodTask(s,t,now)&&s.preferences?.mealPrep?.[day(now)]?.breakfast!=='no'):s.preferences?.mealPrep?.[day(now)]?.[d.prepFor]!=='no')) && (!t.requires || c?.[t.requires]===true || t.catalogKey==='gym-back'&&s.history.some(h=>h.catalogKey==='gym-out'&&h.status==='done'&&day(h.at)===day(now))) &&
-    (t.voluntary||t.date>day(now)||mealFits(s,t,now)) &&
-    (t.voluntary||t.date>day(now)||!definition(t.catalogKey)?.dailyOnly||activityFits(s,t,now)||t.catalogKey==='shower'&&c?.train===true&&now<sleepEnd(s,now));
+    (t.voluntary||t.ignoreTime||t.date>day(now)||mealFits(s,t,now)) &&
+    (t.voluntary||t.ignoreTime||t.date>day(now)||!definition(t.catalogKey)?.dailyOnly||activityFits(s,t,now)||t.catalogKey==='shower'&&c?.train===true&&now<sleepEnd(s,now));
 }
 export const available = (s, now = Date.now()) => s.tasks.filter(t => t.date <= day(now) && t.ready <= now && !excluded(s,t) && compatible(s,t,now) && activityFits(s,t,now,now,false));
 export function schedule(s,now=Date.now(),options){return planningScope(s,()=>scheduleUncached(s,now,options));}
@@ -118,15 +118,16 @@ function scheduleUncached(s,now,options){
     if(!d?.repeatGap||t.provisional||t.deferred||t.partial||s.history.some(h=>h.catalogKey===t.catalogKey&&h.status==='cancelled'&&day(h.at)===day(now)))continue;
     candidates.push({...t,id:'forecast:repeat:'+t.id,provisional:true,repeat:true,repeatAfter:t.id,seconds:d.minutes*60});
   }
+  const recoverableMeals=s.tasks.filter(t=>t.date===day(now)&&t.fixedStart==null&&!excluded(s,t)&&compatible(s,{...t,ignoreTime:true},now)&&(MEALS.some(m=>m.key===t.catalogKey)||definition(t.catalogKey)?.prepFor||t.catalogKey==='prep-breakfast'));
   const credit=forecastMeetingSeconds(s,now);
-  return planDay(s,now,credit?candidates.map(t=>t.catalogKey==='work'?{...t,seconds:Math.max(0,t.seconds-credit)}:t).filter(t=>t.catalogKey!=='work'||t.seconds>0||t.id===s.active?.id):candidates,options);
+  return planDay(s,now,credit?candidates.map(t=>t.catalogKey==='work'?{...t,seconds:Math.max(0,t.seconds-credit)}:t).filter(t=>t.catalogKey!=='work'||t.seconds>0||t.id===s.active?.id):candidates,{...options,recoverableMeals:options?.onlyHobby?[]:recoverableMeals});
 }
 // A voluntary choice is not a reservation: calculate what can actually start
 // now, without writing the forecast or treating its estimated start as a lock.
 function routineAdvanceBlock(s,t,d,now,limit){
   if(!t||!d||excluded(s,t)||!compatible(s,{...t,voluntary:true,ready:now},now)||t.date>day(now))return 'El paso no está disponible en el contexto de hoy.';
   const st=blockSteps(s,t.catalogKey,now).find(x=>x.id===d.id);
-  if(!st?.applicable||!st.automatic||!['pending','deferred'].includes(st.status))return 'El paso no está pendiente o no aplica hoy.';
+  if(!st?.applicable||!(st.automatic||st.manualDue)||!['pending','deferred'].includes(st.status))return 'El paso no está pendiente o no aplica hoy.';
   if(d.id==='am-coffee-enjoy'){const pre=routineStepState(s,stepDefinition('am-coffee-prepare'),now);if(pre.applicable&&pre.automatic&&['pending','deferred'].includes(pre.status))return 'Primero completa: Preparar café.';}
   if(now+st.seconds*1000>limit)return 'El paso no cabe antes del siguiente compromiso o del cambio de fecha.';
   return null;
@@ -290,6 +291,10 @@ export function canMoveTraining(s,t,now){
   // Do not move an underway/partially recorded gym visit via this shortcut.
   return !!t&&!s.active&&!t.partial&&t.ready<=now&&!s.history.some(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&['gym-out','training'].includes(h.catalogKey));
 }
+export function unplacedToday(s,now=Date.now(),forecast=schedule(s,now)){
+  const ids=new Set(forecast.map(r=>r.task.routineAnchorId??r.task.id)),steps=new Set(forecast.flatMap(r=>(r.routineSteps??[]).map(d=>d.id)));
+  return s.tasks.filter(t=>t.date<=day(now)&&t.fixedStart==null&&t.id!==s.active?.id&&!excluded(s,t)&&compatible(s,{...t,ignoreTime:true},now)&&t.catalogKey!=='rest'&&(isRoutineAnchor(t.catalogKey)?blockSteps(s,t.catalogKey,now).some(d=>d.applicable&&(d.automatic||d.manualDue)&&['pending','deferred'].includes(d.status)&&!steps.has(d.id)):!ids.has(t.id)));
+}
 export function notices(s,now=Date.now(),forecast=null){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
   if(plans.some(t=>t.fixedEnd<=now&&t.id!==s.active?.id))out.push('Hay un compromiso vencido sin confirmar. Revísalo en pendientes.');
@@ -302,9 +307,9 @@ export function notices(s,now=Date.now(),forecast=null){
     if(Object.keys(s.active.extras??{}).length&&now>=Math.min(plannedEnd,active.fixedEnd??Infinity))out.push('Hay cronómetros simultáneos activos fuera del tiempo previsto. Revisa cuándo terminarlos; se registra el tiempo real.');
   }
   const conflict=mealConflict(s,now);
-  if(context(s,now)&&!s.closed?.[day(now)])for(const key of ['lunch','dinner']){
-    const meal=s.tasks.find(t=>t.catalogKey===key&&t.date<=day(now));
-    if(meal&&meal.id!==active?.id&&conflict?.main!==key&&mealFits(s,meal,now)&&!rows().some(r=>r.task.id===meal.id))out.push('No encaja '+(key==='lunch'?'la comida':'la cena')+' en el plan. Revisa el horario.');
+  if(context(s,now)&&!s.closed?.[day(now)]){
+    const missing=unplacedToday(s,now,rows()).filter(t=>MEALS.some(m=>m.key===t.catalogKey)||definition(t.catalogKey)?.prepFor||t.catalogKey==='prep-breakfast');
+    if(missing.length)out.push('Comidas pendientes fuera del plan: '+missing.map(t=>t.name).join(', ')+'. Puedes elegirlas ahora o más tarde.');
   }
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
   if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&workRowSeconds(rows())<work.seconds)
@@ -367,7 +372,7 @@ function refreshBase(state,now=Date.now()) {
   for(const entry of CATALOG) {
     const {key,name,minutes,interval,requires,location}=entry;
     if(foodData(s)&&key.startsWith('shopping:'))continue;
-    if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>d.automatic&&d.status==='deferred'))continue;
+    if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>(d.automatic||d.manualDue)&&['pending','deferred'].includes(d.status)))continue;
     if(key==='ai'&&workGoalExtra(s,'work-ai',now))continue;
     if(entry.superseded)continue;
     if(entry.homeCurtains&&!curtainsReady(s,entry))continue;
@@ -382,7 +387,7 @@ function refreshBase(state,now=Date.now()) {
     if(entry.dependent&&!s.history.some(h=>h.catalogKey===entry.after&&h.status==='done'&&h.at>(s.history.findLast(x=>x.catalogKey===key&&x.status==='done')?.at??0)))continue;
     if((entry.prepFor||key==='prep-breakfast')&&s.history.some(h=>h.catalogKey===(entry.prepFor||'breakfast')&&['done','cancelled'].includes(h.status)&&day(h.at)===day(now)))continue;
     const candidate={name,catalogKey:key,requires,location};
-    if((!compatible(s,candidate,now)&&!((entry.window||entry.prepFor||key==='prep-breakfast')&&compatible(s,{...candidate,voluntary:true},now)))||excluded(s,candidate)) continue;
+    if(!compatible(s,{...candidate,ignoreTime:true},now)||excluded(s,candidate)) continue;
     if(s.tasks.some(t=>t.catalogKey===key || (!t.catalogKey && normalized(t.name)===normalized(name) && t.location===location))) continue;
     const last=[...catalogHistory(state,key),...(entry.supersedes?catalogHistory(state,entry.supersedes).filter(h=>h.status==='done'):[])].sort((a,b)=>a.at-b.at).findLast(h=>['done','cancelled'].includes(h.status));
     if(entry.homeKind&&!entry.homeCurtains&&!key.startsWith('dishes:')){const needed=domesticNeed(state,entry,now);if(!needed.due||last?.status==='cancelled'&&day(last.at)===day(now))continue;}
@@ -592,7 +597,7 @@ function changeBase(state, action, data = {}, now = Date.now()) {
   }
   const finalizeRoutine=(t)=>{
     if(!t)return;
-    const steps=blockSteps(s,t.catalogKey,now).filter(d=>d.applicable&&d.automatic);
+    const steps=blockSteps(s,t.catalogKey,now).filter(d=>d.applicable&&(d.automatic||d.manualDue));
     const unresolved=steps.filter(d=>['pending','deferred'].includes(d.status));
     if(unresolved.length){
       t.ready=Math.min(...unresolved.map(d=>d.status==='deferred'?d.ready:now));

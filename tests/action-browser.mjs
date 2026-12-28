@@ -122,7 +122,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.1');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.2');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -228,6 +228,30 @@ try {
  await np.goto(url);await plan();await advance('Ducharse').click();await confirmImpact(np);
  await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='shower';});
  await nc.close();
+ // Regression 08:15/08:29: breakfast remains in the plan while work alternates;
+ // actual late tasks without slots are visible and actionable on a phone.
+ process.env.TZ='Europe/Madrid';const working=change(noGym,'startNow',{id:noGymWork,workMinutes:40},at(8,15)),workingAt=at(8,29),lateAt=at(14,5);
+ if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
+ const wc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844},isMobile:true,hasTouch:true});
+ await wc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),working);
+ const wp=await wc.newPage();wp.on('pageerror',e=>errors.push(e.message));await wp.clock.install({time:new Date(workingAt)});await wp.goto(url);
+ await wp.locator('#timer-ring').waitFor({state:'visible'});
+ assert.doesNotMatch(await wp.locator('#next li').first().innerText(),/Trabajar/);
+ await wp.locator('#show-plan').click();
+ assert.ok(await wp.locator('#full-plan').getByText('Desayunar',{exact:true}).isVisible());
+ assert.ok(await wp.locator('#full-plan').getByText('Preparar el desayuno',{exact:true}).isVisible());await wc.close();
+ const uc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844},isMobile:true,hasTouch:true});
+ await uc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),noGym);
+ const up=await uc.newPage();up.on('pageerror',e=>errors.push(e.message));await up.clock.install({time:new Date(lateAt)});await up.goto(url);
+ await up.locator('#unplaced-today').click();
+ const breakfastRow=up.locator('#pending .row').filter({hasText:'Desayunar'}).first();
+ assert.ok(await breakfastRow.getByRole('button',{name:'Adelantar a ahora',exact:true}).isVisible());
+ assert.ok(await breakfastRow.getByRole('button',{name:'Omitir hoy',exact:true}).isVisible());
+ assert.ok(await up.locator('#pending').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+ await breakfastRow.getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
+ await confirmImpact(up);
+ assert.equal(await up.evaluate(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active.id)?.catalogKey;}),'breakfast');
+ await uc.close();
  // The former 07:31 veto: actual work starts even if the almuerzo forecast disappears.
  process.env.TZ='Europe/Madrid';const mealAt=at(12,20);
  let meal=change(initial(),'context',{location:'valladolid',work:true,train:false},mealAt);

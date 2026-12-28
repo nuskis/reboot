@@ -387,3 +387,6 @@ El motor mantiene previsión automática orientativa y ejecución manual separad
 
 ## Bloques de trabajo automáticos (0.12.1)
 Se elimina la pregunta de duración aprobada en 0.12.0. Los bloques se eligen de forma pseudoaleatoria estable por fecha y saldo, normalmente múltiplos de cinco entre 10 y 50 minutos, ponderados hacia 30–50; aprovechar huecos cortos y conservar el saldo final exacto, incluso inferior a 10 min. Inicio directo, salvo avisos reales ya existentes; duración activa fija, registro real, sin descansos impuestos y objetivo intacto.
+
+## Actividades no encajadas y alternancia (0.12.2)
+Las franjas recomendadas no deben impedir crear una actividad debida por contexto, frecuencia y recursos, ni ocultarla del selector/pendientes cuando no encaje. Si una comida principal se perdería, intentar recuperarla antes de la siguiente principal sin mover compromisos ni quitar otra comida o sesión reservada; si no cabe, mostrarla pendiente hasta decisión explícita o cambio de fecha. No inventar realizaciones. Tras un bloque laboral real o previsto, dar preferencia a otra actividad viable, particularmente comida o tarea breve personal/doméstica/ocio; si no existe alternativa viable, el trabajo continúa siendo propuesta válida. El usuario puede elegir seguir trabajando, sin pausa impuesta, manteniendo el objetivo y aviso de déficit.

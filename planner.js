@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.1';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.1';
-import {goalBoost,workWindows} from './goals.js?v=0.12.1';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.1';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.1';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.12.2';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.2';
+import {goalBoost,workWindows} from './goals.js?v=0.12.2';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.2';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.12.2';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -312,7 +312,7 @@ function rating(s,t,at,now,projected=[]){
 }
 // Reserve complete sequences before filling optional activities. The reservation
 // is a forecast only; on every real completion it is recalculated from the clock.
-function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,allowNewGym){
+function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,allowNewGym,rescueMeals=[]){
   const slots=new Map(), reserved=[];
   const today=day(now), c=s.contexts?.[today], byKey=k=>candidates.find(t=>t.catalogKey===k&&t.id!==s.active?.id&&t.routinePhase!=='outfit'&&!t.routinePhase?.endsWith('-later'));
   const withOutfit=keys=>keys.flatMap(k=>{const task=byKey(k);if(!task)return [];if(k==='shower'||k==='gym-late-shower'||k==='pole-before-shower'){const outfit=candidates.find(t=>t.routinePhase==='outfit'&&t.catalogKey===(k==='gym-late-shower'?'gym-late-care':'care'));return outfit?[outfit,task]:[task];}return [task];});
@@ -475,10 +475,42 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
   if(outbound&&!gymReserved&&!afterTraining&&!slots.has(byKey('gym-back')?.id)){
     const back=byKey('gym-back'),start=back&&matchSequence([back],cursor,end);if(start!=null)place([back],start);
   }
+  // If the ordinary forecast loses a main meal, try a concrete slot before
+  // the next main meal. This is a soft forecast reservation, never a manual veto.
+  const mealConflictNow=mealConflict(s,now);
+  for(const meal of rescueMeals.filter(t=>MEALS.some(m=>m.key===t.catalogKey&&m.main))){
+    if(slots.has(meal.id)||meal.id===s.active?.id||mealConflictNow?.main===meal.catalogKey)continue;
+    const def=definition(meal.catalogKey),nextMain=MEALS.find(m=>m.main&&m.window[0]>def.window[0]);
+    const limit=Math.min(end,nextMain?stamp(now,nextMain.window[0]):end);
+    const start=Math.max(cursor,stamp(now,def.window[0]),meal.ready??cursor);
+    const prep=rescueMeals.find(t=>t.id!==s.active?.id&&(definition(t.catalogKey)?.prepFor===meal.catalogKey||meal.catalogKey==='breakfast'&&t.catalogKey==='prep-breakfast'));
+    const chain=prep&&!slots.has(prep.id)?[prep,meal]:[meal];
+    let at=matchSequence(chain,start,Math.min(limit,mealDeadline(s,meal,now)));
+    if(at==null)at=matchSequence(chain,start,limit);
+    if(at!=null)place(chain,at);
+  }
   return {slots,reserved,gymReserved,split,gymSlots:gymReserved?[...slots.keys()].filter(id=>!beforeGym.has(id)):[],gymPending:!!gym,afterTraining:!!afterTraining};
 }
 // Pure forecast; actual times are recomputed from wall clock and persisted decisions.
 export function planDay(s,now,candidates,options={}){
+  const baseline=preferredPlan(s,now,candidates,options);
+  if(!options.recoverableMeals?.length||s.closed?.[day(now)])return baseline;
+  const ids=new Set(baseline.map(r=>r.task.id)), conflict=mealConflict(s,now);
+  const missing=options.recoverableMeals.filter(t=>{
+    const d=definition(t.catalogKey);
+    if(!d?.main||ids.has(t.id)||t.id===s.active?.id||conflict?.main===t.catalogKey)return false;
+    const next=MEALS.find(m=>m.main&&m.window[0]>d.window[0]);
+    return Math.max(now,t.ready??now,stamp(now,d.window[0]))+estimate(s,t,now)*1000<=Math.min(sleepEnd(s,now),next?stamp(now,next.window[0]):Infinity);
+  });
+  if(!missing.length)return baseline;
+  const rescueMeals=options.recoverableMeals.filter(t=>missing.some(m=>m.id===t.id||definition(t.catalogKey)?.prepFor===m.catalogKey||m.catalogKey==='breakfast'&&t.catalogKey==='prep-breakfast'));
+  const rescued=preferredPlan(s,now,candidates,{...options,rescueMeals});
+  const newIds=new Set(rescued.map(r=>r.task.id));
+  // Do not exchange a meal already planned or an actual gym visit for a recovery.
+  const loses=baseline.some(r=>(r.task.fixedStart!=null||definition(r.task.catalogKey)?.main||r.task.catalogKey==='training'||r.task.catalogKey==='gym-back')&&!newIds.has(r.task.id));
+  return !loses&&missing.some(t=>newIds.has(t.id))?rescued:baseline;
+}
+function preferredPlan(s,now,candidates,options={}){
   const first=planDayPass(s,now,candidates,options,true);
   if(!first.routine?.gymReserved)return first.rows;
   const rows=first.rows, ids=new Set(rows.map(r=>r.task.id));
@@ -503,7 +535,7 @@ export function planDay(s,now,candidates,options={}){
   }
   return alternative;
 }
-function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym){
+function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}={},allowNewGym){
   if(s.closed?.[day(now)])return {rows:[]};
   const fixed=events(s,now).filter(t=>t.fixedEnd>now&&t.id!==s.active?.id).sort((a,b)=>a.fixedStart-b.fixedStart);
   let cursor=now, end=sleepEnd(s,now), result=[], remaining=candidates.filter(t=>t.fixedStart==null&&t.id!==s.active?.id).flatMap(t=>morningPhases(s,t,now));
@@ -520,7 +552,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
   const recoveryUntil=0;
   const active=s.tasks.find(t=>t.id===s.active?.id);
   if(active){cursor=Math.max(now,s.active.started+(s.active.segmentSeconds||active.seconds)*1000);result.push({task:active,start:s.active.started,end:cursor,seconds:s.active.segmentSeconds||active.seconds});if(active.catalogKey&&!s.active.segmentSeconds)virtual.set(active.catalogKey,cursor);if(s.active.routineStep){const remainingSteps=blockSteps(s,active.catalogKey,now).filter(d=>d.id!==s.active.routineStep&&d.applicable&&d.automatic&&['pending','deferred'].includes(d.status));const seconds=remainingSteps.reduce((n,d)=>n+d.seconds,0);if(seconds){const phases=morningPhases(s,{...active,ready:cursor},now,s.active.routineStep);if(phases.every(t=>t.routinePhase))remaining.push(...phases);else remaining.push({...active,id:'routine-next:'+active.id,seconds,customDuration:true,ready:cursor,provisional:true,routineSteps:remainingSteps.map(d=>({id:d.id,name:d.name,seconds:d.seconds}))});}else virtual.set(active.catalogKey,cursor);}if(active.catalogKey==='work'){const rest=Math.max(0,(candidates.find(t=>t.id===active.id)?.seconds??0)-(s.active.segmentSeconds||active.seconds));if(rest>0)remaining.push({...active,seconds:rest,ready:cursor,partial:true});}}
-  const routine=routineReservations(s,now,[...remaining,...candidates.filter(t=>t.fixedStart!=null)],cursor,end,fixed,recoveryUntil,allowNewGym);
+  const routine=routineReservations(s,now,[...remaining,...candidates.filter(t=>t.fixedStart!=null)],cursor,end,fixed,recoveryUntil,allowNewGym,rescueMeals);
+  for(const t of rescueMeals)if(routine.slots.has(t.id)&&!remaining.some(x=>x.id===t.id)&&t.id!==s.active?.id)remaining.push(t);
   // Reserve the first compatible handling slot after the wash. Nothing here
   // creates an actual task or completion; the real record still gates refresh.
   const hangSlot=(t,washEnd)=>{
@@ -703,6 +736,7 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
     return {earliest,latest};
   };
   // Walk time slots; reserve meal windows and fixed commitments, never overrun a boundary.
+  const lastActual=s.history.findLast(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&!h.concurrent&&!['routine-resolved','reassess'].includes(h.reason));
   for(let guard=0;guard<180&&(cursor<end||fixed.length);guard++){
     const f=fixed[0];
     if(f&&f.fixedStart<=cursor){fixed.shift();const start=Math.max(cursor,f.fixedStart);if(start<f.fixedEnd){result.push({task:f,start,end:f.fixedEnd,seconds:Math.ceil((f.fixedEnd-start)/1000)});cursor=f.fixedEnd;}continue;}
@@ -714,6 +748,7 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
     for(const {t,b} of options){if((definition(t.catalogKey)?.window||definition(t.catalogKey)?.prepFor||definition(t.catalogKey)?.dependent||definition(t.catalogKey)?.category==='pets'&&definition(t.catalogKey)?.dailyOnly||t.catalogKey==='nightcare'||t.catalogKey==='work'&&workWindows(s,now)||t.routinePhase)&&b.earliest>cursor)stops.push(b.earliest);}
     const stop=Math.min(...stops);
     const gap=Math.max(0,Math.floor((stop-cursor)/1000));
+    const afterWork=workActivity(result.at(-1)?.task??lastActual);
     const compare=(a,b)=>b.score-a.score||(typeof a.t.id==='number'&&typeof b.t.id==='number'?a.t.id-b.t.id:String(a.t.id)<String(b.t.id)?-1:1);
     const feasible=options.filter(({b})=>b.earliest<=cursor).map(({t,b})=>{
       const d=definition(t.catalogKey),reserved=routine.slots.has(t.id)||dependencySlots.has(t.id);
@@ -752,7 +787,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
       const blocked=fixed.reduce((n,p)=>n+Math.max(0,Math.min(p.fixedEnd,workDeadline)-Math.max(p.fixedStart,workStart)),0)+routine.reserved.reduce((n,[a,b])=>n+Math.max(0,Math.min(b,workDeadline)-Math.max(a,workStart)),0);
       const workSlack=workDeadline-workStart-blocked-(work?.seconds??0)*1000;
       const optional=d&&['goal','personal','maintenance'].includes(d.priority)&&!['air','bed'].includes(t.catalogKey?.split(':')[0])||!d&&!important(t);
-      const squeeze=work&&optional&&!intentional(t)&&!reserved&&cursor>=stamp(now,480)&&cursor<workDeadline&&workSlack<usable*1000+60*MIN;
+      const switchActivity=afterWork&&t.catalogKey!=='work'&&usable>0;
+      const squeeze=work&&optional&&!intentional(t)&&!reserved&&cursor>=stamp(now,480)&&cursor<workDeadline&&workSlack<usable*1000+60*MIN&&!(switchActivity&&usable<=20*60);
       const phaseScore={outfit:375,'dress-after':435,blinds:490,bathroom:470,wash:460,'coffee-prepare':440,'coffee-enjoy':390,teeth:380};
       const wakeScore=t.routinePhase?phaseScore[t.routinePhase]:t.catalogKey==='shower'&&cursor<stamp(now,780)?440:t.catalogKey?.startsWith('air:')?480:t.catalogKey?.startsWith('pet-')&&cursor<stamp(now,780)?430:t.catalogKey?.startsWith('close-window:')?425:t.catalogKey?.startsWith('bed:')?410:null;
       const mealPriority=routine.gymReserved&&s.contexts?.[day(now)]?.trainPriority===true&&d?.window&&MEALS.some(m=>m.key===t.catalogKey)?40:0;
@@ -768,7 +804,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
     if(readyForSleep&&!essential){
       result.push({task:{id:'sleep-now',catalogKey:'sleep',name:'Acostarse',seconds:0},start:cursor,end:cursor,seconds:0});break;
     }
-    const choice=readyForSleep?essential:feasible[0];
+    const alternate=afterWork?feasible.find(x=>definition(x.t.catalogKey)?.window||definition(x.t.catalogKey)?.prepFor||x.t.catalogKey==='prep-breakfast')??feasible.find(x=>x.t.catalogKey!=='work'&&x.secs<=20*60)??feasible.find(x=>x.t.catalogKey!=='work'):null;
+    const choice=readyForSleep?essential:feasible[0]?.score>=1000?feasible[0]:alternate??feasible[0];
     if(choice){const {t,secs,planned,restRoutine}=choice;const display=finished('nightcare')!=null&&t.catalogKey==='leisure'&&!t.customDuration?{...t,name:'Dedicar tiempo a una afición tranquila'}:t;result.push({task:display,start:cursor,end:cursor+secs*1000,seconds:secs,planned,partial:secs<planned,...(isRoutineAnchor(t.catalogKey)?{routineSteps:t.routineSteps??blockSteps(s,t.catalogKey,now).filter(d=>d.applicable&&d.automatic&&['pending','deferred'].includes(d.status)).map(d=>({id:d.id,name:d.name,seconds:d.seconds}))}:{})});cursor+=secs*1000;if(definition(t.catalogKey)?.priority==='maintenance'){homeUsed+=secs/60;if(definition(t.catalogKey)?.interval>1)periodicUsed++;}remaining=remaining.filter(x=>x.id!==t.id);if(restRoutine)remaining.push({...restRoutine,ready:cursor});if(t.catalogKey==='work'&&secs<planned)remaining.push({...t,seconds:planned-secs,ready:cursor,partial:true});if(t.catalogKey&&secs===planned){if(t.routinePhase==='bathroom'||t.catalogKey==='morning-wash'&&!t.routinePhase)projectedBathroom=true;if(!t.routinePhase||!remaining.some(x=>x.routineAnchorId===t.routineAnchorId))virtual.set(t.catalogKey,cursor);projectedDone.set(t.id,cursor);}
       dependencySlots.delete(t.id);
       

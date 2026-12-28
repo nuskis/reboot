@@ -4,14 +4,14 @@ import {initial,change,schedule,notices,day} from '../core.js';
 import {acceptGoalBatches,goalBoost,progress} from '../goals.js';
 const at=(h,d=28)=>new Date(2026,11,d,h).getTime(), min=60000;
 const ctx=(n,location='other',work=false,train=false)=>change(initial(),'context',{location,work,train},n);
-test('avisos: comida vencida no produce aviso obsoleto; compromiso que impide una comida vigente sí',()=>{
+test('comidas pendientes fuera del plan siguen visibles aunque pase la hora',()=>{
  const n=at(8),s=ctx(n);
  assert.ok(s.tasks.some(t=>t.catalogKey==='lunch'));
- assert.ok(!notices(s,at(18)).some(m=>m.includes('la comida')));
- assert.ok(!notices(s,at(23)).some(m=>m.includes('la cena')));
+ assert.ok(notices(s,at(18)).some(m=>m.includes('Desayunar')));
+ assert.ok(notices(s,at(23)).some(m=>m.includes('Cenar')));
  let blocked=ctx(at(13));
- blocked=change(blocked,'plan',{name:'Cita sintética',start:at(13),end:at(17)},at(13));
- assert.ok(notices(blocked,at(13)).some(m=>m.includes('la comida')));
+ blocked=change(blocked,'plan',{name:'Cita sintética',start:at(13),end:at(20)},at(13));
+ assert.ok(notices(blocked,at(13)).some(m=>m.includes('Comer')));
 });
 test('prioridad de objetivos no reutiliza progreso obsoleto al mismo instante',()=>{
  const n=at(15),g={id:'synthetic',name:'Sintético',metric:'duration',period:'week',start:'2026-12-01',target:15,actions:['english'],sources:['english']};

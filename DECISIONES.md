@@ -356,3 +356,6 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 ### Desayuno ligero y desayuno completo (0.11.5)
 - El desayuno ligero se puede adelantar voluntariamente si forma parte de una secuencia matinal viable, dentro de su franja aplicable y sin perjudicar actividades protegidas. Su cronómetro activo cuenta solo como previsión de ese paso; no traslada el desayuno completo antes de fuerza ni registra una realización ficticia.
 - Preparar el desayuno completo, si corresponde, junto al desayuno posterior a regreso y ducha. Conservar alternativa de desayuno normal si la sesión matinal no encaja. Mantener duración estimada/mediana real ya existente; no imponer una nueva duración ni cambiar las preferencias.
+
+## Adelanto general (0.11.6)
+La hora estimada y la categoría no son bloqueos por sí mismas: cualquier pendiente de hoy debe admitir adelanto viable. No se saltan compromisos, franjas reales, recursos, esperas, comidas ni dependencias. Se puede separar el cuidado flexible de la cadena sin recortar entrenamiento, traslados o desayuno; el selector explica cada bloqueo.

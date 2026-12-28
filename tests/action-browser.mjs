@@ -122,13 +122,47 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.11.5');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.11.6');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
  br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['training','breakfast']);assert.equal(br[0][1],gymStart);
  assert.ok(await bp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='prebreakfast'&&h.seconds>=120&&h.seconds<180)));
  await bc.close();
+ // The exact 06:58 delayed case, including normal breakfast preparation,
+ // and a readable blocked-choice selector on a narrow phone.
+ process.env.TZ='Europe/Madrid';
+ const delayedAt=at(6,58);
+ let delayed=change(initial(),'context',{location:'valladolid',work:true,train:true,trainPriority:true},at(5));
+ delayed=change(delayed,'preferences',{wake:300},at(5));
+ delayed=change(delayed,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
+ for(const [name,start,end,sport] of [['Reunión',at(10),at(11),'work'],['Clase',at(13),at(14),'english'],['Cita',at(15,30),at(17,30),'normal']])delayed=change(delayed,'plan',{name,start,end,sport},at(5));
+ for(const key of ['morning-wash','coffee','bed:valladolid','air:valladolid','close-window:valladolid'])delayed=change(delayed,'record',{key},at(6,45));
+ delayed=change(delayed,'record',{key:'prebreakfast'},at(6,56));
+ const prepId=delayed.tasks.find(t=>t.catalogKey==='gym-prepare').id;
+ if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
+ const dc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
+ await dc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),delayed);
+ const dp=await dc.newPage();dp.on('pageerror',e=>errors.push(e.message));
+ await dp.clock.install({time:new Date(delayedAt)});await dp.goto(url);
+ await dp.getByRole('heading',{name:'Prepararme para el gimnasio',exact:true}).waitFor();
+ await dp.getByRole('button',{name:'Elegir otra actividad',exact:true}).click();
+ await dp.getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
+ await dp.getByRole('heading',{name:'Elegir actividad pendiente de hoy',exact:true}).waitFor();
+ await dp.locator('.blocked-choices summary').click();
+ const blocked=dp.locator('.blocked-choice').filter({hasText:'Preparar el desayuno'});
+ assert.match(await blocked.innerText(),/después del entrenamiento/);
+ assert.ok(await dp.locator('.blocked-choice').filter({hasText:'Prepararme para el gimnasio'}).count());
+ assert.ok(await dp.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.blocked-choice')].every(r=>r.scrollWidth<=r.clientWidth+1&&getComputedStyle(r).display==='grid')));
+ await dp.locator('#close').click();
+ await dp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await dp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,prepId);
+ await dp.clock.fastForward(10*60000);
+ await dp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await dp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
+ await dp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
+ await dp.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='gym-out';});
+ await dc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

@@ -142,3 +142,6 @@ Desde Después, Ver todo → Plan o Pendientes, pulsa **Adelantar a ahora** en u
 
 ### Desayuno ligero antes de fuerza (0.11.5)
 Si existe una secuencia matinal completa viable, se puede adelantar el desayuno ligero con el control de inicio voluntario. Su cronómetro en curso conserva la previsión de fuerza y del desayuno completo posterior. Al terminar, registra el tiempo real (la duración aprende de cronómetros comparables). Si el desayuno completo necesita preparación, queda junto a ese desayuno; si no cabe fuerza matinal, se mantiene la alternativa ordinaria.
+
+## Adelantar y reorganizar
+Desde Plan, Pendientes o Elegir actividad pendiente de hoy puedes iniciar una actividad flexible antes de su previsión, si cabe en su franja y se cumplen los requisitos reales. Se recalcula sin alterar compromisos, registros ni objetivos. Si se perderían comidas, dependencias o trabajo viable, se explica el bloqueo. En entrenamiento prioritario se permite el déficit laboral previsto sin cambiar el objetivo; el cuidado posterior flexible puede quedar al otro lado de una cita.

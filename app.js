@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.11.5';
-import {mountFood} from './food-ui.js?v=0.11.5';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.11.5';
-import {mountGoals} from './goals-ui.js?v=0.11.5';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.11.5';
-import {backup,equal} from './sync.js?v=0.11.5';
-import {mountCloud} from './sync-ui.js?v=0.11.5';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.11.5';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,simultaneousChoices} from './core.js?v=0.11.5';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.11.5';
-import {mountNavigation} from './navigation.js?v=0.11.5';
+import {HOME_ROOMS} from './home-catalog.js?v=0.11.6';
+import {mountFood} from './food-ui.js?v=0.11.6';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.11.6';
+import {mountGoals} from './goals-ui.js?v=0.11.6';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.11.6';
+import {backup,equal} from './sync.js?v=0.11.6';
+import {mountCloud} from './sync-ui.js?v=0.11.6';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.11.6';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,startBlockReason,simultaneousChoices} from './core.js?v=0.11.6';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.11.6';
+import {mountNavigation} from './navigation.js?v=0.11.6';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -76,7 +76,7 @@ function advanceButton(row,choice){
   if(!choice)return row;
   row.classList.add('plan-row');
   const controls=document.createElement('div');controls.className='mini-actions';
-  const b=button('Adelantar a ahora',()=>{run('startNow',choice);nav.show('today');},'outline small');
+  const b=button('Adelantar a ahora',()=>{if(run('startNow',choice))nav.show('today');},'outline small');
   b.title='Empezar ahora: '+choice.name;b.setAttribute('data-advance',String(choice.key??choice.id));controls.append(b);row.append(controls);return row;
 }
 function renderSpace(){
@@ -246,8 +246,9 @@ function render(){
     row.append(actions);row.classList.add('plan-row');$('commitments').append(row);
   }
   for(const x of pending){
-    const label=x.date>day(now)?'Mañana':x.deferred?'Aplazada':!compatible(state,x,now)?'No disponible aquí o ahora':!activityFits(state,x,now)?'Fuera de franja':scheduledIds.has(x.id)?'Con hueco estimado':'Pendiente de hueco';
-    $('pending').append(advanceButton(item(x.name,label),choices.find(c=>c.id===x.id)));
+    const choice=choices.find(c=>c.id===x.id);
+    const label=x.date>day(now)?'Mañana':!choice&&!active?startBlockReason(state,x,now,forecast):x.deferred?'Aplazada':!compatible(state,x,now)?'No disponible aquí o ahora':!activityFits(state,x,now)?'Fuera de franja':scheduledIds.has(x.id)?'Con hueco estimado':'Pendiente de hueco';
+    $('pending').append(advanceButton(item(x.name,label),choice));
   }
   if(!commitments.length)$('commitments').append(item('Sin compromisos',''));
   if(!pending.length)$('pending').append(item('Sin pendientes reales',''));
@@ -350,12 +351,13 @@ function open(action,target){
     if(!choices.length)textField('No hay actividades que puedas iniciar ahora.');
     else{
       const selected=selectField('Actividad',choices.map(x=>[String(x.key??x.id),x.name+' · '+duration(x.seconds)+(x.sleepWarning?' · supera hora recomendada de dormir':'')]),String(choices[0].key??choices[0].id));
+      if(action==='choosePending'){const summary=document.createElement('p');summary.className='selected-pending';const update=()=>{summary.textContent=selected.selectedOptions[0]?.textContent??'';};selected.addEventListener('change',update);update();$('fields').append(summary);}
       save('Empezar ahora',()=>{const choice=choices.find(x=>String(x.key??x.id)===selected.value);if(choice)finish('startNow',choice)});
     }
     if(action==='choosePending'){
       const availableIds=new Set(choices.filter(x=>x.id!=null).map(x=>x.id));
-      const unavailable=state.tasks.filter(t=>t.date<=day(now)&&t.fixedStart==null&&t.id!==target?.skipId&&!availableIds.has(t.id)&&!isRoutineAnchor(t.catalogKey)&&(realPending(t)||rows.some(r=>r.task.id===t.id)));
-      if(unavailable.length){const details=document.createElement('details'),head=document.createElement('summary');head.textContent='Pendientes que no se pueden adelantar';details.append(head);for(const t of unavailable)details.append(item(t.name,'Fuera de franja, sin hueco o con requisitos pendientes'));$('fields').append(details);}
+      const unavailable=state.tasks.filter(t=>t.date<=day(now)&&t.fixedStart==null&&t.id!==target?.skipId&&!availableIds.has(t.id)&&!isRoutineAnchor(t.catalogKey)&&(realPending(t)||t.prepareFor||t.catalogKey==='work'&&context(state,now)?.work||definition(t.catalogKey)?.category==='pets'&&definition(t.catalogKey)?.dailyOnly&&compatible(state,t,now)||rows.some(r=>r.task.id===t.id)||context(state,now)?.train&&['gym-prepare','gym-out','training','gym-back','prebreakfast'].includes(t.catalogKey)));
+      if(unavailable.length){const details=document.createElement('details'),head=document.createElement('summary');head.textContent='No disponibles ahora ('+unavailable.length+')';details.className='blocked-choices';details.append(head);for(const t of unavailable){const row=item(t.name,startBlockReason(state,t,now,rows));row.classList.add('blocked-choice');details.append(row);}$('fields').append(details);}
     }
   }else if(action==='routineChooser'){
     $('fields').append(button('Rutina de mañana',()=>navigate('personalRoutine',{period:'morning',group:'wake'}),'outline'),button('Rutina de noche',()=>navigate('personalRoutine',{period:'night',group:'close'}),'outline'));

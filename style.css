@@ -105,3 +105,11 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,s
 .context-controls button[data-context=unknown]::after{content:'?' / ''}
 
 .context-controls svg{width:21px;height:21px;vertical-align:middle}
+/* Pending selector: names and reasons wrap independently at phone widths. */
+#fields,#dialog-actions,#fields label,#fields select,#fields details{min-width:0;max-width:100%}
+#fields .blocked-choices{border-top:1px solid var(--line);padding-top:8px}
+#fields .blocked-choice{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:10px 0}
+#fields .blocked-choice>span{min-width:0;white-space:normal;overflow-wrap:break-word;text-align:left}
+#fields .blocked-choice>span:first-child{color:var(--text);font-weight:600}
+
+#fields .selected-pending{white-space:normal;overflow-wrap:anywhere;text-align:left;color:var(--text);margin:0;font-size:14px}

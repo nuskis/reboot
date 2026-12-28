@@ -2,6 +2,7 @@
 ## 0.11.6 — Adelanto general y cadenas viables
 - Elimina el veto general por categoría: las actividades pendientes se pueden adelantar si caben y se cumplen sus requisitos reales. El plan se recalcula y explica bloqueos específicos.
 - La reserva matinal admite separar el cuidado flexible tras una cita sin perder el entrenamiento, regreso, ducha ni desayuno normal; conserva el objetivo laboral y su déficit explícito.
+- Aplazar ocio y propuestas personales/formativas opcionales reserva al menos 60 minutos, reduce prioridad en el día y rota alternativas. Una pausa aplazada no se convierte en descanso obligatorio; se mantienen recuperaciones laborales.
 - Selector móvil con nombres y motivos legibles; pruebas sintéticas de las 06:58 y cronómetros, retrasos y avance parcial.
 
 ## 0.11.5 — Desayuno ligero y gimnasio

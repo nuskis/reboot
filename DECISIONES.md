@@ -359,3 +359,5 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 
 ## Adelanto general (0.11.6)
 La hora estimada y la categoría no son bloqueos por sí mismas: cualquier pendiente de hoy debe admitir adelanto viable. No se saltan compromisos, franjas reales, recursos, esperas, comidas ni dependencias. Se puede separar el cuidado flexible de la cadena sin recortar entrenamiento, traslados o desayuno; el selector explica cada bloqueo.
+
+Aplazar una propuesta discrecional sin intervalo explícito retrasa su nueva propuesta al menos 60 minutos y favorece alternativas. No registra rechazo ni realización; sigue siendo adelantable manualmente. El descanso no rellena por defecto el hueco, salvo recuperación necesaria.

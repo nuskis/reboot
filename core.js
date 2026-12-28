@@ -868,12 +868,15 @@ function changeBase(state, action, data = {}, now = Date.now()) {
     }
     case 'defer': {
       if(target.fixedStart!=null)throw Error('Un compromiso tiene horario fijo.');
-      // Explicit legacy interval remains supported; UI picks the next compatible slot.
+      // Explicit intervals are unchanged. A skipped discretionary suggestion
+      // needs a meaningful cooldown, not the length of a filler/recovery break.
       let ready=now+(data.minutes||15)*MIN;
       if(!data.minutes){
         const copy=structuredClone(s);copy.tasks=copy.tasks.filter(t=>t.id!==target.id);
-        const first=schedule(copy,now).find(x=>x.start<=now&&x.end>now);
-        ready=first?first.end:now+5*MIN;
+        const first=schedule(copy,now).find(x=>x.start<=now&&x.end>now&&x.task.catalogKey!=='rest');
+        const d=definition(target.catalogKey);
+        const discretionary=d&&(d.hobby||['goal','personal'].includes(d.priority))&&!['work','training','pole'].includes(target.catalogKey);
+        ready=Math.max(first?.end??now+5*MIN,discretionary?now+60*MIN:now+5*MIN);
       }
       move({...target,deferred:true},day(now),ready);break;
     }

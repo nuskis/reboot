@@ -163,6 +163,31 @@ try {
  await dp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();
  await dp.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='gym-out';});
  await dc.close();
+ // Aplazar rotates an optional activity, never inserts a fake rest to
+ // recycle it immediately, and manual advance remains possible.
+ const leisureAt=new Date('2026-12-28T18:00:00+01:00').getTime();
+ let leisure=change(initial(),'context',{location:'other',work:false,train:false},leisureAt);
+ leisure.tasks=leisure.tasks.filter(t=>['reading','music','rest'].includes(t.catalogKey));
+ leisure.excluded=CATALOG.filter(d=>!['reading','music','rest'].includes(d.key)).map(d=>'catalog:'+d.key);
+ const readingId=leisure.tasks.find(t=>t.catalogKey==='reading').id;
+ const rest=leisure.tasks.find(t=>t.catalogKey==='rest');rest.deferred=true;rest.ready=leisureAt-15*60000;
+ leisure=change(leisure,'hobbyPreference',{key:'reading',value:'favorite'},leisureAt);
+ const lc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
+ await lc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),leisure);
+ const lp=await lc.newPage();lp.on('pageerror',e=>errors.push(e.message));await lp.clock.install({time:new Date(leisureAt)});await lp.goto(url);
+ await lp.getByRole('heading',{name:'Leer',exact:true}).waitFor();
+ await lp.locator('#actions').getByRole('button',{name:'Aplazar',exact:true}).click();
+ await lp.getByRole('heading',{name:'Escuchar música',exact:true}).waitFor();
+ assert.ok(await lp.evaluate(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.id===id).ready>=Date.now()+59*60000,readingId));
+ await lp.locator('#actions').getByRole('button',{name:'Aplazar',exact:true}).click();
+ await lp.getByRole('heading',{name:'Tiempo libre',exact:true}).waitFor();
+ await lp.getByRole('button',{name:'Elegir actividad',exact:true}).click();
+ await lp.getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
+ await lp.getByRole('heading',{name:'Elegir actividad pendiente de hoy',exact:true}).waitFor();
+ await lp.getByLabel('Actividad',{exact:true}).selectOption(String(readingId));
+ await lp.getByRole('button',{name:'Empezar ahora',exact:true}).click();
+ await lp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,readingId);
+ await lc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

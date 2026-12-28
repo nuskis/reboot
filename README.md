@@ -145,3 +145,5 @@ Si existe una secuencia matinal completa viable, se puede adelantar el desayuno 
 
 ## Adelantar y reorganizar
 Desde Plan, Pendientes o Elegir actividad pendiente de hoy puedes iniciar una actividad flexible antes de su previsión, si cabe en su franja y se cumplen los requisitos reales. Se recalcula sin alterar compromisos, registros ni objetivos. Si se perderían comidas, dependencias o trabajo viable, se explica el bloqueo. En entrenamiento prioritario se permite el déficit laboral previsto sin cambiar el objetivo; el cuidado posterior flexible puede quedar al otro lado de una cita.
+
+Aplazar ocio o una propuesta personal/formativa flexible suele ofrecer otra actividad y espera al menos una hora antes de volver a proponer la aplazada. Puedes adelantarla manualmente sin esperar. Los descansos obligatorios no cambian.

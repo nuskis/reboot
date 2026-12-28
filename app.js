@@ -247,7 +247,7 @@ function render(){
   }
   for(const x of pending){
     const choice=choices.find(c=>c.id===x.id);
-    const label=x.date>day(now)?'Mañana':!choice&&!active?startBlockReason(state,x,now,forecast):x.deferred?'Aplazada':!compatible(state,x,now)?'No disponible aquí o ahora':!activityFits(state,x,now)?'Fuera de franja':scheduledIds.has(x.id)?'Con hueco estimado':'Pendiente de hueco';
+    const label=x.date>day(now)?'Mañana':!choice&&!active?startBlockReason(state,x,now,forecast):x.deferred?(x.ready>now?'Aplazada hasta las '+time(x.ready):'Aplazada'):!compatible(state,x,now)?'No disponible aquí o ahora':!activityFits(state,x,now)?'Fuera de franja':scheduledIds.has(x.id)?'Con hueco estimado':'Pendiente de hueco';
     $('pending').append(advanceButton(item(x.name,label),choice));
   }
   if(!commitments.length)$('commitments').append(item('Sin compromisos',''));

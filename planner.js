@@ -275,7 +275,11 @@ function rating(s,t,at,now,projected=[]){
     const stays=Object.keys(s.contexts??{}).filter(date=>date<=today).length;
     score-=Math.max(0,14-Math.min(10,stays*2))+Math.min(15,introduced*2);
   }
-  if(t.tripId||intentional(t))score+=12;
+  // Postponing a discretionary proposal is not evidence of preference.
+  // Keep the occurrence available manually, but rotate other eligible tasks first.
+  const postponedOptional=t.deferred&&!t.partial&&day(t.ready)===today&&(def?.hobby||['goal','personal'].includes(def?.priority))&&!['work','training','pole'].includes(t.catalogKey);
+  if(t.tripId||intentional(t)&&!postponedOptional)score+=12;
+  if(postponedOptional)score-=35;
   if(t.goalId)score+=28;
   if(!important(t)&&def?.priority!=='basic'&&t.catalogKey!=='rest')score+=goalBoost(s,t,now,projected);
   return score;
@@ -615,7 +619,7 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false}={},allowNewGym
     if(d&&['goal','personal','maintenance'].includes(d.priority)&&!intentional(t)&&!allowEveningLeisure&&(cursor>=stamp(now,1200)||Number.isInteger(s.preferences?.sleepMinutes)&&Number.isInteger(s.preferences?.wake?.[day(now,1)]??s.preferences?.wake?.default)))latest=Math.min(latest,sleepRecommendation(s,now,cursor,result));
     // Voluntary rest is an explicit choice; a work recovery period is kept
     // separate and may be used for a quiet activity or a real break.
-    if(t.catalogKey==='rest'&&!intentional(t)){
+    if(t.catalogKey==='rest'&&!t.partial&&!t.customDuration&&!t.explicitTomorrow){
       if(cursor>=recoveryUntil)return null;
       latest=Math.min(latest,recoveryUntil);
     }

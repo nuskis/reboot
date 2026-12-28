@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {CATALOG} from '../catalog.js';
 import {initial,change,schedule,startChoices,startBlockReason,workGoal} from '../core.js';
 const at=(h,m=0)=>new Date(2026,11,28,h,m).getTime(), min=60000;
 const row=(s,n,k)=>schedule(s,n).find(r=>r.task.catalogKey===k);
@@ -65,4 +66,34 @@ test('adelanto general: una actividad con franja posterior no queda bloqueada po
  const t=task(s,'shopping:valladolid');assert.ok(t);t.ready=now+120*min;t.deferred=true;t.customDuration=true;t.seconds=20*60;
  assert.ok(startChoices(s,now).some(x=>x.id===t.id));
  s=change(s,'startNow',{id:t.id},now);assert.equal(s.active.id,t.id);
+});
+test('aplazar lectura por defecto no la devuelve tras una pausa breve y conserva la selección manual',()=>{
+ const now=at(18),n=now;let s=change(initial(),'context',{location:'other',work:true,train:false},n);
+ s=change(s,'record',{key:'work',minutes:50},n);
+ s.tasks=s.tasks.filter(t=>['reading','rest','music'].includes(t.catalogKey));
+ s.excluded=CATALOG.filter(d=>!['reading','rest','music'].includes(d.key)).map(d=>'catalog:'+d.key);
+ task(s,'rest').ready=n+min;task(s,'music').ready=n+10*min;
+ const reading=task(s,'reading');assert.equal(schedule(s,n)[0].task.catalogKey,'reading');
+ const history=structuredClone(s.history);
+ s=change(s,'defer',{id:reading.id},n);
+ assert.equal(task(s,'reading').ready,n+60*min);
+ assert.ok(!schedule(s,n).some(r=>r.task.catalogKey==='reading'&&r.start<n+60*min));
+ assert.equal(schedule(s,n+10*min)[0].task.catalogKey,'music');
+ assert.ok(startChoices(s,n+10*min).some(x=>x.id===reading.id));
+ assert.deepEqual(s.history,history);
+});
+test('aplazar ocio repetidamente no fuerza descanso ni convierte la elección en deuda de hoy',()=>{
+ const n=at(18);let s=change(initial(),'context',{location:'other',work:false,train:false},n);
+ s.tasks=s.tasks.filter(t=>['reading','rest','music'].includes(t.catalogKey));
+ s.excluded=CATALOG.filter(d=>!['reading','rest','music'].includes(d.key)).map(d=>'catalog:'+d.key);
+ task(s,'rest').deferred=true;task(s,'rest').ready=n-15*min;
+ s=change(s,'hobbyPreference',{key:'reading',value:'favorite'},n);
+ assert.equal(schedule(s,n)[0].task.catalogKey,'reading');
+ s=change(s,'defer',{id:task(s,'reading').id},n);
+ assert.equal(schedule(s,n)[0].task.catalogKey,'music');
+ s=change(s,'defer',{id:task(s,'music').id},n);
+ assert.ok(!schedule(s,n).some(r=>r.task.catalogKey==='rest'));
+ assert.ok(!schedule(s,n).some(r=>r.start<n+60*min));
+ assert.ok(startChoices(s,n).some(x=>x.id===task(s,'reading').id));
+ assert.equal(s.history.length,0);
 });

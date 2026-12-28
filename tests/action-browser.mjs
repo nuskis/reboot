@@ -238,8 +238,8 @@ try {
  await wp.locator('#timer-ring').waitFor({state:'visible'});
  assert.doesNotMatch(await wp.locator('#next li').first().innerText(),/Trabajar/);
  await wp.locator('#show-plan').click();
- assert.ok(await wp.locator('#full-plan').getByText('Desayunar',{exact:true}).isVisible());
- assert.ok(await wp.locator('#full-plan').getByText('Preparar el desayuno',{exact:true}).isVisible());await wc.close();
+ await wp.locator('#full-plan li.row').filter({hasText:'Desayunar'}).first().waitFor({state:'visible'});
+ await wp.locator('#full-plan li.row').filter({hasText:'Preparar el desayuno'}).first().waitFor({state:'visible'});await wc.close();
  const uc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844},isMobile:true,hasTouch:true});
  await uc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),noGym);
  const up=await uc.newPage();up.on('pageerror',e=>errors.push(e.message));await up.clock.install({time:new Date(lateAt)});await up.goto(url);

@@ -1,5 +1,6 @@
 # Estado
-**Candidata: 0.12.10**. Revisión doméstica, continuidad y recados. Pendiente de validación; producción 0.12.9.
+**Versión: 0.12.10**. Revisión doméstica, continuidad y recados. Puerta de pruebas superada.
+- **Validación 0.12.10:** [52362531141](https://github.com/nuskis/reboot/actions/runs/52362531141), candidata 2669316b00be6b095953fbfa9f315566c84845e0: 337/337 Node, seis suites Chromium incluida revisión doméstica desde móvil; prueba sintética de fusión, sin ensayo Supabase real ni datos personales. Reversión a 0.12.9.
 - **Validación 0.12.9:** [52353343655](https://github.com/nuskis/reboot/actions/runs/52353343655), candidata 15254c994f1bfbab635bf20d5e89ad866de12235: 332/332 Node y seis suites Chromium, incluida elección móvil de tipo de secado. Sin prueba Supabase real en este bloque; sin acceso a datos personales. Reversión disponible a 0.12.8.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.

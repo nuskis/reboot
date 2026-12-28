@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.7';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.8';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -217,6 +217,13 @@ export function resourceAvailable(s,d,location){
   if(d.resource&&location==='other')return s.preferences?.resources?.[location]?.[d.resource]===true;
   if(d.resource&&['crafts','ingredients'].includes(d.resource))return s.preferences?.resources?.[location]?.[d.resource]===true;
   return true;
+}
+// One or two days of opportunity for low-consequence periodic activities,
+ // not for daily needs, physical dependencies, laundry or explicit rules.
+export function frequencyLead(d){
+ if(!d||d.interval<7||d.dependent||d.dailyOnly||d.window||d.prepFor||d.onDemand||d.homeEssential||d.resource==='pets'||d.key.startsWith('plants:'))return 0;
+ if(d.homeKind||d.hobby||d.priority==='goal')return d.interval>=14?2:1;
+ return 0;
 }
 export const intentional=t=>!!(t.partial||t.customDuration||t.explicitTomorrow||t.deferred);
 for(const key of ['reading','music'])CATALOG.find(d=>d.key===key).repeatGap=90;

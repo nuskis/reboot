@@ -122,7 +122,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.7');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.8');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -314,6 +314,32 @@ try {
  assert(saved.history.some(h=>h.catalogKey==='english'&&h.concurrent&&h.seconds>=120));
  assert(saved.history.some(h=>h.id===tripTask.id&&h.seconds>=120&&!h.concurrent));
  await tripContext.close();
+ // Rotation: two distinct actual alternatives, then manual repeat still available.
+ let rotation=change(initial(),'context',{location:'other',work:false,train:false},n);
+ const allowed=['reading','music','english'];
+ rotation.excluded=CATALOG.filter(d=>!allowed.includes(d.key)).map(d=>'catalog:'+d.key);
+ rotation.tasks=rotation.tasks.filter(t=>allowed.includes(t.catalogKey));
+ const readId=rotation.tasks.find(t=>t.catalogKey==='reading').id;
+ rotation.tasks.find(t=>t.catalogKey==='music').ready=n+5*60000;
+ rotation.tasks.find(t=>t.catalogKey==='english').ready=n+10*60000;
+ const rc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
+ await rc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),rotation);
+ const rp=await rc.newPage();rp.on('pageerror',e=>errors.push(e.message));await rp.clock.install({time:new Date(n)});await rp.goto(url);
+ const rt=key=>rp.waitForFunction(k=>document.querySelector('#activity-title').textContent===k,key);
+ await rt('Leer');await rp.locator('#actions').getByRole('button',{name:'Aplazar',exact:true}).click();
+ await rp.waitForFunction(()=>document.querySelector('#activity-title').textContent!=='Leer');
+ await rp.clock.fastForward(5*60000);await rt('Escuchar música');
+ await rp.locator('#actions').getByRole('button',{name:'Hecho',exact:true}).click();
+ await rp.clock.fastForward(5*60000);await rt('Practicar inglés');
+ await rp.locator('#actions').getByRole('button',{name:'Hecho',exact:true}).click();
+ await rt('Leer');await rp.locator('#actions').getByRole('button',{name:'Hecho',exact:true}).click();
+ await rp.waitForFunction(()=>document.querySelector('#activity-title').textContent!=='Leer');
+ await rp.locator('#show-plan').click();await rp.getByRole('tab',{name:'Pendientes',exact:true}).click();
+ const repeatRow=rp.locator('#pending .row').filter({hasText:'Leer'});
+ await repeatRow.getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
+ await rp.waitForFunction(id=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.active?.id!==id&&s.tasks.some(t=>t.id===s.active?.id&&t.catalogKey==='reading')},readId);
+ assert.equal(await rp.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ await rc.close();
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN controles Chromium: editar, avance parcial, aplazar, mañana, excluir, cancelar, editar/quitar compromiso, cerrar y reabrir.');
 } catch(e){if(p)console.log('Diagnóstico controles:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;}finally{await browser.close();}

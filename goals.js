@@ -1,7 +1,7 @@
 // Goals are optional private data, not catalog entries. All calculations are pure.
-import {maintenanceProgress} from './goal-maintenance.js?v=0.12.7';
-import {definition} from './catalog.js?v=0.12.7';
-import {memo} from './planning-cache.js?v=0.12.7';
+import {maintenanceProgress} from './goal-maintenance.js?v=0.12.8';
+import {definition} from './catalog.js?v=0.12.8';
+import {memo} from './planning-cache.js?v=0.12.8';
 export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
 export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
 export const PERIODS={once:'Único',day:'Diario',week:'Semanal',month:'Mensual',year:'Anual'};
@@ -125,6 +125,14 @@ export function goalMonths(g,now){const end=periodRange(g,now).today.slice(0,7),
 export const workWindows=(s,now)=>goals(s).find(g=>g.workWindows&&g.status==='active'&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now)))?.workWindows?.[new Date(now).getDay()]??null;
 export const durationGoal=(s,key,now)=>goals(s).some(g=>g.metric==='duration'&&goalKeyMatches(g.sources,key)&&g.start<=iso(now)&&(!g.deadline||g.deadline>=iso(now))&&!['abandoned','paused','failed'].includes(g.status));
 export const workGoalExtra=(s,key,now)=>goals(s).some(g=>(g.sources.includes(key)||key==='work-walk'&&(g.actions.includes(key)||manual(g)&&g.actions.includes('walk')))&&progress(s,g,now).status==='active');
+// A linked, unfinished goal permits another automatic leisure session; a
+// qualitative criterion or undefined target is not an outstanding quota.
+export function leisureGoalPending(s,key,now){
+ return memo(s,'leisure-goal:'+key+':'+now,()=>goals(s).some(g=>{
+  if(g.workOnly||!goalKeyMatches([...g.actions,...g.sources],key)||!Number.isFinite(g.target))return false;
+  const p=progress(s,g,now);return p.status==='active'&&!p.reached;
+ }));
+}
 export function goalBoost(s,t,now,projected=[]){
  if(!t.catalogKey)return 0;
  const rows=memo(s,'goalBoost:'+now,()=>goals(s).map(g=>({g,p:progress(s,g,now)})).filter(x=>x.p.status==='active'));

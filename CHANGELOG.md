@@ -1,4 +1,8 @@
 # Cambios
+## 0.12.8 — Variedad y frecuencias flexibles
+- Aplazamiento de ocio/aprendizaje por dos actividades distintas; repetir ocio automáticamente solo si hay objetivo relacionado pendiente; manual siempre disponible.
+- Selección estable con antigüedad, objetivos y variedad; prioridad doméstica por retraso y consecuencias, oportunidad periódica de bajo impacto y avances divisibles en organización.
+- Alternancia tras trabajo, estimación de duración con tramos medidos y recálculo ante exceso laboral. Sin cambios de almacenamiento o protocolo.
 ## 0.12.7 — Sin deuda de hábitos, fases físicas reales
 - Ocio, aprendizaje y hábitos se regeneran cada día: avances medidos quedan en historial y aplazamientos no se arrastran. Envío explícito a mañana se respeta una vez y las obligaciones reales conservan su política.
 - Ventanas, colada y remojo siguen abiertos hasta un registro real de la fase final; omitir solo retira la propuesta de hoy. Control contextual de resolver, aplazar u omitir; cierre informativo sin bloqueo. Aclarar mascarilla se confirma sin inventar lavado.

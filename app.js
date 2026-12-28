@@ -1,14 +1,16 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.7';
-import {mountFood} from './food-ui.js?v=0.12.7';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.7';
-import {mountGoals} from './goals-ui.js?v=0.12.7';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.7';
-import {backup,equal} from './sync.js?v=0.12.7';
-import {mountCloud} from './sync-ui.js?v=0.12.7';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.7';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.7';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.7';
-import {mountNavigation} from './navigation.js?v=0.12.7';
+import {rotationReady} from './planner.js?v=0.12.8';
+import {leisureGoalPending} from './goals.js?v=0.12.8';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.8';
+import {mountFood} from './food-ui.js?v=0.12.8';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.8';
+import {mountGoals} from './goals-ui.js?v=0.12.8';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.8';
+import {backup,equal} from './sync.js?v=0.12.8';
+import {mountCloud} from './sync-ui.js?v=0.12.8';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.8';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.8';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.8';
+import {mountNavigation} from './navigation.js?v=0.12.8';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -269,7 +271,7 @@ function render(){
   }
   for(const x of pending){
     const choice=choices.find(c=>c.id===x.id);
-    const label=x.date>day(now)?'Mañana':isRoutineAnchor(x.catalogKey)?'Pasos pendientes':!choice&&!active?startBlockReason(state,x,now,forecast):x.deferred&&x.ready>now?'Aplazada hasta las '+time(x.ready):choice?'Sin hueco estimado · disponible ahora':!compatible(state,{...x,ignoreTime:true},now)?'No disponible en este contexto':'Pendiente de hueco';
+    const label=x.date>day(now)?'Mañana':isRoutineAnchor(x.catalogKey)?'Pasos pendientes':!choice&&!active?startBlockReason(state,x,now,forecast):x.deferred&&x.ready>now?'Aplazada hasta las '+time(x.ready):x.rotationAfter!=null&&!rotationReady(state,x,now)?'Aplazada · tras otras actividades':x.repeat&&definition(x.catalogKey)?.hobby&&!leisureGoalPending(state,x.catalogKey,now)?'Repetir voluntariamente':choice?'Sin hueco estimado · disponible ahora':!compatible(state,{...x,ignoreTime:true},now)?'No disponible en este contexto':'Pendiente de hueco';
     const row=item(x.name,label);
     if(isRoutineAnchor(x.catalogKey)&&x.date<=day(now)){row.classList.add('plan-row');row.append(button('Abrir rutina',()=>open('personalRoutine',{period:anchorKey(x.catalogKey)==='nightcare'?'night':'morning'}),'outline small'));}
     else{advanceButton(row,choice,{task:x});if(!active&&!closed&&x.date<=day(now)&&compatible(state,{...x,ignoreTime:true},now)&&(definition(x.catalogKey)?.window||definition(x.catalogKey)?.prepFor||['prep-breakfast','hair-wash','hair-mask'].includes(x.catalogKey))){const controls=row.querySelector('.mini-actions');if(controls)controls.append(button('Aplazar',()=>run('defer',{id:x.id}),'outline small'),button('Omitir hoy',()=>run('omit',{id:x.id}),'outline small'));}}

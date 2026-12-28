@@ -75,8 +75,8 @@ test('aplazar lectura por defecto no la devuelve tras una pausa breve y conserva
  const reading=task(s,'reading');assert.equal(schedule(s,n)[0].task.catalogKey,'reading');
  const history=structuredClone(s.history);
  s=change(s,'defer',{id:reading.id},n);
- assert.equal(task(s,'reading').ready,n+60*min);
- assert.ok(!schedule(s,n).some(r=>r.task.catalogKey==='reading'&&r.start<n+60*min));
+ assert.equal(task(s,'reading').rotationAfter,n);
+ assert.ok(!schedule(s,n).some(r=>r.task.catalogKey==='reading'));
  assert.equal(schedule(s,n+10*min)[0].task.catalogKey,'music');
  assert.ok(startChoices(s,n+10*min).some(x=>x.id===reading.id));
  assert.deepEqual(s.history,history);

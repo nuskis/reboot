@@ -85,3 +85,5 @@
 - 0.12.6: probar saldo laboral con cambio de fecha/objetivo en curso, edición de preparación, aviso sin hueco y deshacer registros compuestos nuevos y antiguos sin borrar registros independientes. Remapear referencias de registros compuestos al combinar estados.
 
 - 0.12.7: comprobar frontera de fecha y vista previa sin deuda de hábitos/ocio/aprendizaje; preservar avances en historial y obligaciones. Derivar fases físicas de registros reales, no de tareas presentes; omitir no cierra un ciclo y confirmar no inventa duración. Probar colada, ventilación, remojo, ubicación, aviso y controles reales.
+
+- 0.12.8: no confundir aplazar con rechazar ni el paso del reloj con completar alternativas; dos actividades distintas reales desbloquean la recomendación de ocio/aprendizaje (proyección pura por separado). Repetición voluntaria siempre, automática solo con objetivo pendiente; franja flexible solo en frecuencias de bajo impacto. Probar prioridad tras trabajo, tramos parciales, exceso de duración y conservación de compromisos.

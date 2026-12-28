@@ -1,5 +1,5 @@
 # Estado
-**Versión candidata: 0.12.0**. Control manual de la planificación conforme a las 14 decisiones; pendiente de puerta completa y publicación. Producción anterior: 0.11.7.
+**Versión: 0.12.0**. Control manual de la planificación conforme a las 14 decisiones. Puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -71,3 +71,5 @@
 - **Puerta 0.11.6 superada:** [52237654080](https://github.com/nuskis/reboot/actions/runs/52237654080), código 4ab91af483826ae144a2210ecd06c05366985743. 265/265 Node y seis suites Chromium; caso 06:58, recorrido completo, retrasos, avance parcial, elección pendiente y selector a 320 px, aplazamiento de leer/música y adelanto manual. Sin cambios en esquema ni protocolo de sincronización, sin datos personales ni prueba Supabase real en este bloque.
 
 - **Puerta 0.11.7 superada:** [52239112023](https://github.com/nuskis/reboot/actions/runs/52239112023), código a75d9f3e824ce75eba18276af2349adeee3d21fb. 270/270 Node, seis suites Chromium; 07:17 sin gimnasio, botones de preparación, desayuno, ducha, rutina y trabajo a 320 px, inicio real de trabajo temprano y preparación, bloqueo por requisito y aceptación explícita de déficit sin alterar objetivo. Sin cambios en esquema ni protocolo, sin datos personales ni prueba Supabase real.
+
+- **Puerta 0.12.0 superada:** [52245491175](https://github.com/nuskis/reboot/actions/runs/52245491175), código eff912ec36e0835ea8e5f4b191137dfed2397e92. 274/274 Node y seis suites Chromium; escenarios sintéticos de 06:58, 07:17, 07:31, almuerzo desplazado, trabajo corto, avance parcial y descanso elegido; selector a 320 px. Sin acceso a datos personales ni cambio de esquema/protocolo; sin prueba nueva contra Supabase real.

@@ -30,6 +30,8 @@ test('aplazar hidratante no retiene protección solar en un hueco previo a cita'
 });
 test('elección voluntaria que supera sueño recomendado avisa sin prohibir',()=>{
  const n=at(20,30);let s=ctx(n);s=change(s,'preferences',{wake:300,sleepMinutes:480},n);
+ // Isolate sleep advice from the independently protected dinner/preparation.
+ s=change(s,'record',{key:'dinner'},n);
  s=change(s,'add',{name:'Pendiente larga',minutes:100},n);
  const x=startChoices(s,n).find(x=>x.name==='Pendiente larga');assert.ok(x.sleepWarning);
  s=change(s,'startNow',x,n);assert.ok(notices(s,n).some(a=>a.includes('hora recomendada de dormir')));

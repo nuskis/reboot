@@ -1,7 +1,7 @@
 // Three-way merge of snapshots with a known common ancestor. Never guess a
 // resolution when identities, a timer, or a real decision are ambiguous.
-import {definition,intentional} from './catalog.js?v=0.11.3';
-import {isRoutineAnchor} from './routines.js?v=0.11.3';
+import {definition,intentional} from './catalog.js?v=0.11.4';
+import {isRoutineAnchor} from './routines.js?v=0.11.4';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const fail=()=>{throw Error('Cambios incompatibles')};

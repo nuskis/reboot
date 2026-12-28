@@ -1,4 +1,4 @@
-# Reboot 0.11.3
+# Reboot 0.11.4
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -136,3 +136,6 @@ La ventana mínima de fuerza en Valladolid comienza a las 06:30; en Mataró y la
 
 ### Entrenamiento prioritario (0.11.3)
 En Editar día o Preparar mañana, elige no entrenar, entrenar si encaja (comportamiento anterior) o entrenamiento prioritario. La última opción reserva la sesión completa dentro de las ventanas existentes y muestra los minutos de trabajo sin hueco. Mantiene el objetivo laboral salvo ajuste manual en Preferencias o Editar contexto de mañana. No desplaza compromisos fijos, comidas ni recuperación, no acorta ni traslada automáticamente la sesión.
+
+### Adelantar actividades (0.11.4)
+Desde Después, Ver todo → Plan o Pendientes, pulsa **Adelantar a ahora** en una actividad que admita inicio. En Hoy → Elegir otra actividad → **Elegir actividad pendiente de hoy**, selecciona una alternativa. Se inicia el cronómetro y recalcula el día sin completar la actividad desplazada. Si el cambio compromete una comida, dependencia, entreno viable, descanso o trabajo viable, se rechaza sin modificar el plan. No se adelantan compromisos fijos, elementos de mañana ni actividades con requisitos pendientes.

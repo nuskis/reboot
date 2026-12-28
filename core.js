@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.3';
-import {catalogHistory} from './planning-cache.js?v=0.11.3';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.3';
-import {planningScope} from './planning-cache.js?v=0.11.3';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.3';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.3';
-import {CATALOG,HOMES,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.3';
-import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.3';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.4';
+import {catalogHistory} from './planning-cache.js?v=0.11.4';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.4';
+import {planningScope} from './planning-cache.js?v=0.11.4';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.4';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.4';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.4';
+import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.4';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.11.3';
+export const VERSION = '0.11.4';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -169,9 +169,12 @@ function startChoicesUncached(s,now,forecast){
   // Departure/preparation tied to a real fixed class is a genuine boundary.
   // Gym reservations remain preferences and are not treated as appointments.
   const protectedLimit=startLimit(s,now,null,forecast);
+  const lastWork=s.history.findLast(h=>workActivity(h)&&['done','partial'].includes(h.status)&&day(h.at)===day(now));
+  const recoveryUntil=lastWork?lastWork.at+breakMinutes(s,lastWork.at)*MIN:0;
   const normal=(t,r)=>{
     if(!t||t.provisional||t.goalId||t.fixedStart!=null||isRoutineAnchor(t.catalogKey)||t.date>day(now)||excluded(s,t)||!compatible(s,t,now))return;
     const d=definition(t.catalogKey),current=r&&r.start<=now&&r.end>now;
+    if(now<recoveryUntil&&(!d||!['basic','dependency'].includes(d.priority)&&!(d.priority==='personal'&&d.effort===0)))return;
     // Real sequence reservations (gym, pole, meals, travel, laundry) remain
     // governed by their dependencies, not by a generic manual shortcut.
     const chained=GYM_KEYS.includes(t.catalogKey)||POLE_KEYS.includes(t.catalogKey)||t.catalogKey==='pole'||t.catalogKey==='shower'||d?.window||d?.prepFor||t.tripId||t.prepareFor||t.catalogKey?.startsWith('air:')||t.catalogKey?.startsWith('laundry:');
@@ -181,10 +184,6 @@ function startChoicesUncached(s,now,forecast){
     if(t.ready>now&&(!t.deferred||t.partial||d?.dependent||t.repeat||t.catalogKey==='work'||chained))return;
     const candidate={...t,voluntary:true,ready:Math.min(t.ready,now)};
     if(!activityFits(s,candidate,now,now,false))return;
-    if(t.catalogKey==='work'){
-      const last=s.history.findLast(h=>workActivity(h)&&['done','partial'].includes(h.status)&&day(h.at)===day(now));
-      if(last&&now<last.at+breakMinutes(s,last.at)*MIN)return;
-    }
     const planned=current?(r.planned||r.seconds):estimate(s,t,now);
     let boundary=Math.min(startLimit(s,now,t,forecast),activityWindow(s,candidate,now).end);
     if(['work','professional-learning'].includes(t.catalogKey)){
@@ -209,6 +208,31 @@ function startChoicesUncached(s,now,forecast){
     else if(realPending(t))normal(t);
   }
   return result;
+}
+// Starting a different occurrence must not sacrifice a previously feasible
+// protected block. Compare forecasts only at acceptance, never persist them.
+function verifyAdvance(s,next,now,before,choice){
+  const current=before.find(r=>r.start<=now&&r.end>now);
+  if(current&&(choice.key?current.routineSteps?.[0]?.id===choice.key:current.task.id===choice.id))return next;
+  const after=schedule(next,now);
+  const meals=new Set(MEALS.map(m=>m.key));
+  const gym=before.some(r=>r.task.catalogKey==='training');
+  const protectedRow=r=>{
+    const t=r.task,d=definition(t.catalogKey);
+    return meals.has(t.catalogKey)||meals.has(d?.prepFor)||t.tripId||t.prepareFor&&t.prepKind==='essential'||POLE_KEYS.includes(t.catalogKey)||d?.dependent||gym&&GYM_KEYS.includes(t.catalogKey)||t.catalogKey==='rest'&&intentional(t);
+  };
+  const totals=rows=>{
+    const out=new Map();
+    for(const r of rows.filter(protectedRow)){
+      const id=r.task.routineAnchorId??r.task.id;
+      out.set(id,(out.get(id)||0)+r.seconds);
+    }
+    return out;
+  };
+  const remaining=totals(after);
+  if([...totals(before)].some(([id,seconds])=>(remaining.get(id)||0)<seconds))throw Error('Adelantar esta actividad dejaría sin hueco una comida, descanso, entrenamiento o actividad dependiente. El plan se conserva.');
+  if(workRowSeconds(after)<workRowSeconds(before))throw Error('Adelantar esta actividad reduciría el trabajo que cabe hoy. El objetivo y el plan se conservan.');
+  return next;
 }
 export function simultaneousChoices(s,now=Date.now()){
   const a=s.active,t=s.tasks.find(t=>t.id===a?.id),c=context(s,now);
@@ -411,11 +435,12 @@ function changeBase(state, action, data = {}, now = Date.now()) {
   const s = structuredClone(state);
   s.contexts ??= {};
   if(action==='startNow'){
-    const choice=startChoices(s,now).find(x=>data.key!=null?x.key===data.key:data.id!=null&&x.id===data.id);
+    const before=schedule(s,now);
+    const choice=startChoices(s,now,before).find(x=>data.key!=null?x.key===data.key:data.id!=null&&x.id===data.id);
     if(!choice)throw Error('Esta actividad ya no cabe ahora o tiene un requisito pendiente.');
-    if(choice.key)return change(s,'routineStep',{key:choice.key,operation:'start',advance:true,executionId:data.executionId},now);
+    if(choice.key)return verifyAdvance(s,change(s,'routineStep',{key:choice.key,operation:'start',advance:true,executionId:data.executionId},now),now,before,choice);
     const t=s.tasks.find(t=>t.id===choice.id);if(t.ready>now)t.ready=now;
-    return change(s,'start',{id:t.id,plannedSeconds:choice.planned,...(choice.seconds<choice.planned?{segmentSeconds:choice.seconds}:{}),executionId:data.executionId,voluntary:true},now);
+    return verifyAdvance(s,change(s,'start',{id:t.id,plannedSeconds:choice.planned,...(choice.seconds<choice.planned?{segmentSeconds:choice.seconds}:{}),executionId:data.executionId,voluntary:true},now),now,before,choice);
   }
   if(['goalEdit','goalRecord','goalCorrect','goalReminder'].includes(action))return goalAction(s,action,data,now);
   if(action==='homeRatings'){const loc=context(s,now)?.location;if(data.location!==loc)throw Error('La ubicación ha cambiado.');saveHomeRatings(s,loc,data.ratings,now);return refresh(s,now);}

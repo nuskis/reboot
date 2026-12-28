@@ -63,11 +63,40 @@ try {
  // Reload a separate synthetic copy of the idle state and choose another task.
  await idlePage.goto(url);await idlePage.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Tiempo libre');
  await idlePage.getByRole('button',{name:'Elegir actividad',exact:true}).click();
+ await idlePage.locator('#dialog').getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
  await idlePage.locator('#dialog').getByLabel('Actividad',{exact:true}).selectOption(String(other.id));
  await idlePage.locator('#dialog').getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await idlePage.locator('#timer').waitFor({state:'visible'});
  assert.equal(await idlePage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.id),other.id);
  await idleContext.close();
+ // Direct advance from a later planned row, and from an unplaced deferred pending.
+ let moves=change(initial(),'context',{location:'other',work:false,train:false},n);
+ moves.excluded=CATALOG.map(d=>'catalog:'+d.key);moves.tasks=[];
+ for(const name of ['Actual sintética','Posterior sintética','Pendiente sin hueco'])moves=change(moves,'add',{name,minutes:10},n);
+ const later=moves.tasks.find(t=>t.name==='Posterior sintética'),pendingTask=moves.tasks.find(t=>t.name==='Pendiente sin hueco');
+ moves=change(moves,'defer',{id:pendingTask.id,minutes:600},n);
+ moves=change(moves,'plan',{name:'Cita inamovible',start:n+30*60000,end:n+60*60000},n);
+ const movesContext=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
+ await movesContext.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),moves);
+ const mp=await movesContext.newPage();mp.on('pageerror',e=>errors.push(e.message));
+ await mp.clock.install({time:new Date(n)});await mp.goto(url);
+ await mp.locator('#show-plan').click();
+ await mp.locator('#full-plan li.row').filter({hasText:'Posterior sintética'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
+ await mp.locator('#timer').waitFor({state:'visible'});
+ assert.equal(await mp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active.id),later.id);
+ assert.deepEqual(await mp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history),moves.history);
+ await mp.clock.fastForward(60000);
+ await mp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await mp.locator('#timer').waitFor({state:'hidden'});
+ await mp.locator('#show-plan').click();await mp.locator('#tab-pending').click();
+ await mp.locator('#pending .row').filter({hasText:'Pendiente sin hueco'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
+ await mp.locator('#timer').waitFor({state:'visible'});
+ const moved=await mp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ assert.equal(moved.active.id,pendingTask.id);
+ assert.ok(moved.tasks.some(t=>t.name==='Actual sintética'));
+ assert.deepEqual(moved.tasks.find(t=>t.name==='Cita inamovible'),moves.tasks.find(t=>t.name==='Cita inamovible'));
+ assert.equal(await mp.locator('#next button').count(),0);
+ await movesContext.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

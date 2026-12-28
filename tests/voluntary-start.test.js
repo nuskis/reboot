@@ -40,3 +40,49 @@ test('no adelanta una actividad que no cabe antes de un compromiso ni inventa de
  assert.throws(()=>change(s,'startNow',{key:'am-coffee-prepare'},n));
  assert.equal(schedule(s,n).find(r=>r.task.fixedStart!=null).start,n+2*min);
 });
+test('adelantar una pendiente real conserva la propuesta desplazada, la cita y mañana',()=>{
+ const now=new Date(2026,11,26,15).getTime();
+ let s=initial();
+ for(const name of ['Actual','Adelantar','Mañana'])s=change(s,'add',{name,minutes:10},now);
+ const [first,chosen,tomorrow]=s.tasks;
+ s=change(s,'tomorrow',{id:tomorrow.id},now);
+ s=change(s,'plan',{name:'Fijo',start:now+30*min,end:now+60*min},now);
+ const before=structuredClone(s);
+ const next=change(s,'startNow',{id:chosen.id},now);
+ assert.deepEqual(s,before);
+ assert.equal(next.active.id,chosen.id);
+ assert.deepEqual(next.tasks.find(t=>t.id===first.id),before.tasks.find(t=>t.id===first.id));
+ assert.deepEqual(next.tasks.find(t=>t.id===tomorrow.id),before.tasks.find(t=>t.id===tomorrow.id));
+ assert.deepEqual(next.history,before.history);
+ assert.ok(schedule(next,now).find(r=>r.task.id===first.id).start>=now+10*min);
+ assert.equal(schedule(next,now).find(r=>r.task.fixedStart!=null).start,now+30*min);
+ assert.throws(()=>change(next,'startNow',{id:first.id},now));
+});
+test('adelantar no deja sin hueco la preparación o comida que ya encajaban',()=>{
+ const now=new Date(2026,11,27,20,30).getTime();
+ let s=change(initial(),'context',{location:'valladolid',work:false,train:false},now);
+ s=change(s,'add',{name:'Pendiente larga',minutes:100},now);
+ const t=s.tasks.find(t=>t.name==='Pendiente larga'),before=structuredClone(s);
+ assert.ok(schedule(s,now).some(r=>r.task.catalogKey==='dinner'));
+ assert.ok(startChoices(s,now).some(x=>x.id===t.id));
+ assert.throws(()=>change(s,'startNow',{id:t.id},now),/comida/);
+ assert.deepEqual(s,before);
+});
+test('adelantar una tarea exigente no ocupa una pausa laboral',()=>{
+ const now=new Date(2026,11,28,10).getTime();
+ let s=change(initial(),'context',{location:'other',work:true,train:false},now);
+ s=change(s,'record',{key:'work',minutes:50},now);
+ s=change(s,'add',{name:'Pendiente manual',minutes:10},now);
+ const t=s.tasks.find(t=>t.name==='Pendiente manual');
+ assert.ok(!startChoices(s,now).some(x=>x.id===t.id));
+ assert.throws(()=>change(s,'startNow',{id:t.id},now));
+});
+test('adelantar no reduce jornada viable ni cambia el objetivo laboral',()=>{
+ const now=new Date(2026,11,28,14).getTime();
+ let s=change(initial(),'context',{location:'other',work:true,train:false},now);
+ s=change(s,'add',{name:'Tarea larga',minutes:120},now);
+ const t=s.tasks.find(t=>t.name==='Tarea larga'),before=structuredClone(s);
+ assert.ok(startChoices(s,now).some(x=>x.id===t.id));
+ assert.throws(()=>change(s,'startNow',{id:t.id},now),/trabajo/);
+ assert.deepEqual(s,before);
+});

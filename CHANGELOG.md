@@ -1,4 +1,8 @@
 # Cambios
+## 0.11.4 — Adelantar actividades
+- Adelantar a ahora desde Después, Plan y Pendientes; elegir una pendiente de hoy desde el selector, con explicación de las que no admiten adelanto.
+- Reutiliza el inicio voluntario, sin duplicar registros ni mover compromisos. Revalida el plan completo antes de aceptar el cambio de orden y protege comidas, dependencias, entrenamiento viable, pausas y trabajo viable.
+
 ## 0.11.3 — Entrenamiento prioritario
 - Hoy y mañana: no entrenar, entrenar si encaja o entrenamiento prioritario. La prioridad reserva la sesión completa y permite déficit laboral explícito sin alterar el objetivo ni desplazar compromisos, comidas o recuperación.
 - Ajuste del objetivo laboral de mañana únicamente por decisión expresa. Conserva contextos anteriores y sincronización.

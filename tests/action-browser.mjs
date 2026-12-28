@@ -178,7 +178,7 @@ try {
  await lp.getByRole('heading',{name:'Leer',exact:true}).waitFor();
  await lp.locator('#actions').getByRole('button',{name:'Aplazar',exact:true}).click();
  await lp.getByRole('heading',{name:'Escuchar música',exact:true}).waitFor();
- assert.ok(await lp.evaluate(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.id===id).ready>=Date.now()+59*60000,readingId));
+ assert.ok(await lp.evaluate(id=>{const t=JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.id===id);return t.deferred&&t.rotationAfter<=Date.now()&&t.rotationAfter>=Date.now()-60000},readingId));
  await lp.locator('#actions').getByRole('button',{name:'Aplazar',exact:true}).click();
  await lp.getByRole('heading',{name:'Tiempo libre',exact:true}).waitFor();
  await lp.getByRole('button',{name:'Elegir actividad',exact:true}).click();

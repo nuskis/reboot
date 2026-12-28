@@ -1,4 +1,10 @@
 # Cambios
+## 0.12.3 — Auditoría de planificación
+- Omitir una comida retira su preparación vinculada del día; preparación de desayuno caduca al cambiar de fecha.
+- Una vuelta del gimnasio sin entrenar conserva la sesión pendiente pero requiere registrar una nueva ida; la nueva vuelta vuelve a estar disponible.
+- Los huecos laborales cortos ante una cita se aprovechan; los cronómetros laborales que cruzan medianoche reparten el tiempo real por fecha.
+- Horario original de compromisos visible y previsión laboral sin crédito duplicado mientras otro cronómetro invade una reunión. No se inventan horarios comerciales.
+
 ## 0.12.2 — Actividades pendientes visibles y alternancia laboral
 - Recupera comidas principales que el plan descartaba por sus franjas cuando existe hueco antes de la siguiente principal; preparación y comida conservan su independencia manual. Todas las comidas pendientes fuera de previsión se muestran y pueden adelantarse, aplazarse u omitirse.
 - Separa elegibilidad diaria de previsión temporal, incluidos cuidados, rutinas y animales; acceso directo a pendientes sin hueco. Los pasos reducidos de una rutina siguen disponibles.

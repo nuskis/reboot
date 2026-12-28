@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.2';
-import {mountFood} from './food-ui.js?v=0.12.2';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.2';
-import {mountGoals} from './goals-ui.js?v=0.12.2';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.2';
-import {backup,equal} from './sync.js?v=0.12.2';
-import {mountCloud} from './sync-ui.js?v=0.12.2';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.2';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.2';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.2';
-import {mountNavigation} from './navigation.js?v=0.12.2';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.3';
+import {mountFood} from './food-ui.js?v=0.12.3';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.3';
+import {mountGoals} from './goals-ui.js?v=0.12.3';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.3';
+import {backup,equal} from './sync.js?v=0.12.3';
+import {mountCloud} from './sync-ui.js?v=0.12.3';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.3';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,startBlockReason,routineStartBlockReason,simultaneousChoices} from './core.js?v=0.12.3';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.3';
+import {mountNavigation} from './navigation.js?v=0.12.3';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -221,7 +221,7 @@ function render(){
   }
   $('actions').classList.toggle('compact-actions',!active&&!!t&&!sleep&&!t.goalId);
   if(!$('menu').children.length){$('more').hidden=true;$('menu').hidden=true;}
-  $('next').replaceChildren(...next.map(x=>advanceButton(decoratedRow(x,(x.task.fixedStart==null?'≈ ':'')+time(x.start)+(x.task.catalogKey==='sleep'?' · opcional':' · '+duration(x.seconds))+(x.task.provisional?' · provisional':''),'li'),rowChoice(x,choices),x)));
+  $('next').replaceChildren(...next.map(x=>advanceButton(decoratedRow(x,(x.task.fixedStart==null?'≈ ':'')+time(x.task.fixedStart??x.start)+(x.task.catalogKey==='sleep'?' · opcional':' · '+duration(x.seconds))+(x.task.provisional?' · provisional':''),'li'),rowChoice(x,choices),x)));
   if(!next.length)$('next').append(item('Sin próximas actividades','','li'));
   const openPeriods=new Map([...($('full-plan').querySelectorAll?.('details')??[])].map(d=>[d.getAttribute('data-period'),d.open]));
   $('full-plan').replaceChildren();
@@ -229,7 +229,7 @@ function render(){
     const entries=forecast.filter(x=>minute(x.start)>=from&&minute(x.start)<to);if(!entries.length)continue;
     const li=document.createElement('li'),details=document.createElement('details'),head=document.createElement('summary'),list=document.createElement('ul');
     details.setAttribute('data-period',period);details.open=openPeriods.get(period)??true;head.textContent=label;list.className='timeline';
-    for(const x of entries)list.append(advanceButton(decoratedRow(x,(x===shown?'Ahora · ':x.task.fixedStart!=null?'Fijo · '+time(x.start)+' · ':'≈ '+time(x.start)+' · ')+duration(x.seconds)+(x.task.provisional?' · provisional':'')),rowChoice(x,choices),x));
+    for(const x of entries)list.append(advanceButton(decoratedRow(x,(x===shown?'Ahora · ':x.task.fixedStart!=null?'Fijo · '+time(x.task.fixedStart)+' · ':'≈ '+time(x.start)+' · ')+duration(x.seconds)+(x.task.provisional?' · provisional':'')),rowChoice(x,choices),x));
     details.append(head,list);li.append(details);$('full-plan').append(li);
   }
   if(!forecast.length)$('full-plan').append(item('Sin actividades previstas','','li'));

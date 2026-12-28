@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.2';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.3';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [

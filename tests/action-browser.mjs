@@ -122,7 +122,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.11.6');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.11.7');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -188,6 +188,38 @@ try {
  await lp.getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await lp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,readingId);
  await lc.close();
+ // Screenshot 07:17, no gym: every flexible row exposes the action, even
+ // when a real prerequisite blocks it, and default work can start early.
+ process.env.TZ='Europe/Madrid';
+ const noGymAt=at(7,17);
+ let noGym=change(initial(),'context',{location:'valladolid',work:true,train:false},at(5));
+ noGym=change(noGym,'preferences',{wake:300},at(5));
+ noGym=change(noGym,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
+ for(const [name,start,end,sport] of [['Reunión',at(10),at(11),'work'],['Clase',at(13),at(14),'english'],['Cita',at(15,30),at(17,30),'normal']])noGym=change(noGym,'plan',{name,start,end,sport},at(5));
+ for(const key of ['morning-wash','coffee','bed:valladolid','air:valladolid','close-window:valladolid'])noGym=change(noGym,'record',{key},at(6,45));
+ const noGymWork=noGym.tasks.find(t=>t.catalogKey==='work').id,noGymPrep=noGym.tasks.find(t=>t.catalogKey==='prep-breakfast').id;
+ if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
+ const nc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
+ await nc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),noGym);
+ const np=await nc.newPage();np.on('pageerror',e=>errors.push(e.message));await np.clock.install({time:new Date(noGymAt)});await np.goto(url);
+ const plan=()=>np.locator('#show-plan').click();
+ const advance=name=>np.locator('#full-plan li.row').filter({hasText:name}).getByRole('button',{name:'Adelantar a ahora',exact:true}).first();
+ await plan();
+ for(const name of ['Preparar el desayuno','Desayunar','Ducharse','Rutina de mañana · cuidado personal','Trabajar'])assert.ok(await advance(name).isVisible(),name);
+ await advance('Desayunar').click();await np.getByRole('heading',{name:'Adelantar a ahora',exact:true}).waitFor();
+ assert.match(await np.locator('#fields').innerText(),/Primero completa: Preparar el desayuno/);
+ assert.ok(await np.getByRole('button',{name:'Empezar: Preparar el desayuno',exact:true}).isVisible());
+ await np.locator('#close').click();
+ await advance('Trabajar').click();
+ await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymWork);
+ await np.goto(url);await plan();await advance('Preparar el desayuno').click();
+ await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymPrep);
+ await np.goto(url);await plan();await advance('Ducharse').click();
+ await np.getByRole('heading',{name:'Adelantar a ahora',exact:true}).waitFor();
+ assert.match(await np.locator('#fields').innerText(),/reduciría el trabajo/);
+ await np.getByRole('button',{name:'Adelantar igualmente',exact:true}).click();
+ await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='shower';});
+ await nc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

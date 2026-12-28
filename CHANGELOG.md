@@ -1,4 +1,9 @@
 # Cambios
+## 0.11.7 — Adelanto visible y preferencias reversibles
+- Todas las filas flexibles de Hoy, Plan y Pendientes tienen una acción de adelanto aun si hay una restricción real; se explica el motivo y, cuando existe, se ofrece iniciar el requisito. Los pasos de rutina también muestran su motivo en el selector.
+- El horario estimado por defecto de trabajo no impide un inicio voluntario antes de las 08:00; las franjas explícitas, compromisos, pausas, comidas y dependencias se mantienen.
+- El usuario puede aceptar expresamente un déficit de trabajo previsto sin reducir el objetivo. Un aplazamiento voluntario no impide recuperar una comida aún viable.
+
 ## 0.11.6 — Adelanto general y cadenas viables
 - Elimina el veto general por categoría: las actividades pendientes se pueden adelantar si caben y se cumplen sus requisitos reales. El plan se recalcula y explica bloqueos específicos.
 - La reserva matinal admite separar el cuidado flexible tras una cita sin perder el entrenamiento, regreso, ducha ni desayuno normal; conserva el objetivo laboral y su déficit explícito.

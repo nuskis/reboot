@@ -69,3 +69,5 @@
 
 
 - En el inicio voluntario, no usar listas negras de categorías ni confundir una hora calculada con un requisito físico. Validar adelanto, pronóstico durante el cronómetro y dependencias con escenarios sintéticos, incluyendo pantalla móvil estrecha.
+
+- Las filas flexibles deben conservar un acceso visible a adelantar incluso cuando el motor lo bloquea. Validar los controles a la hora real de cada incidencia; una previsión sin error no demuestra que la acción esté disponible.

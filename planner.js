@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.6';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.6';
-import {goalBoost,workWindows} from './goals.js?v=0.11.6';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.6';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.6';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.7';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.7';
+import {goalBoost,workWindows} from './goals.js?v=0.11.7';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.7';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.7';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -155,7 +155,7 @@ function activityWindowUncached(s,t,now){
   }
   // An explicit commitment retains its exact start and end, even after bedtime.
   if(t.fixedStart!=null)return {start:t.fixedStart,end:t.fixedEnd};
-  if(['work','professional-learning'].includes(t.catalogKey)){const slots=workWindows(s,now);if(slots?.length){start=Math.max(start,stamp(now,slots[0][0]));end=Math.min(end,stamp(now,slots.at(-1)[1]));}}
+  if(['work','professional-learning'].includes(t.catalogKey)){const slots=workWindows(s,now);if(slots?.length){start=t.catalogKey==='work'&&t.voluntary?stamp(now,slots[0][0]):Math.max(start,stamp(now,slots[0][0]));end=t.catalogKey==='work'&&t.voluntary?Math.min(bedtime,stamp(now,slots.at(-1)[1])):Math.min(end,stamp(now,slots.at(-1)[1]));}else if(t.catalogKey==='work'&&t.voluntary&&slots==null){start=stamp(now,0);end=bedtime;}}
   if(d?.preply==='before'&&!intentional(t)){
     const next=events(s,now).filter(x=>x.sport==='english'&&x.fixedStart>now).sort((a,b)=>a.fixedStart-b.fixedStart)[0];
     end=Math.min(end,next?.fixedStart??now);

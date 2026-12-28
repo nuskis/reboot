@@ -361,3 +361,6 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 La hora estimada y la categoría no son bloqueos por sí mismas: cualquier pendiente de hoy debe admitir adelanto viable. No se saltan compromisos, franjas reales, recursos, esperas, comidas ni dependencias. Se puede separar el cuidado flexible de la cadena sin recortar entrenamiento, traslados o desayuno; el selector explica cada bloqueo.
 
 Aplazar una propuesta discrecional sin intervalo explícito retrasa su nueva propuesta al menos 60 minutos y favorece alternativas. No registra rechazo ni realización; sigue siendo adelantable manualmente. El descanso no rellena por defecto el hueco, salvo recuperación necesaria.
+
+## Adelanto visible y preferencias reversibles (0.11.7)
+Toda fila flexible de hoy mantiene su acción de adelantar: si no es viable se explica el motivo y se ofrece el requisito disponible. El horario laboral automático es una preferencia, no una prohibición manual; los horarios explícitos y las pausas sí son límites. Un déficit laboral adicional exige decisión expresa sin alterar el objetivo.

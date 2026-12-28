@@ -31,16 +31,16 @@ test('migración de 0.3.5: traslados automáticos intactos no son deuda, conserv
  const p=previewTomorrow(s,now);assert.ok(!p.carried.some(t=>t.id===automatic.id));assert.ok(p.carried.some(t=>t.id===explicit.id));assert.ok(p.carried.some(t=>t.id===domestic.id));
  s=refresh(s,morning);assert.ok(!s.tasks.some(t=>t.id===automatic.id));assert.ok(s.tasks.some(t=>t.id===explicit.id));assert.equal(s.tasks.find(t=>t.id===domestic.id).seconds,600);
 });
-test('conservar avances, aplazamientos explícitos, obligaciones manuales, compromisos y fases de colada',()=>{
+test('no arrastrar avances de aprendizaje ni ocio aplazado; conservar obligaciones, compromisos y fases de colada',()=>{
  const now=at(19),tom=at(9,0,26);let s=prepare(ctx(at(9)),now);
  const t=get(s,'english'),deferred=get(s,'reading');
  s=change(s,'start',{id:t.id},at(10));s=change(s,'partial',{},at(10,10));const rem=get(s,'english').seconds;
  s=change(s,'defer',{id:deferred.id,minutes:120},at(11));s=change(s,'record',{key:'laundry:valladolid'},at(12));const hang=get(s,'hang:valladolid');
  s=change(s,'add',{name:'Obligación manual',minutes:15},at(13));
  s=change(s,'plan',{name:'Compromiso',start:at(12,0,26),end:at(13,0,26)},now);
- const p=previewTomorrow(s,now);for(const id of [t.id,deferred.id,hang.id])assert.ok(p.carried.some(x=>x.id===id));
- s=change(s,'bedtime',{},now);s=refresh(s,tom);assert.equal(get(s,'english').seconds,rem);
- assert.equal(get(s,'reading').id,deferred.id);assert.equal(get(s,'hang:valladolid').id,hang.id);
+ const p=previewTomorrow(s,now);for(const id of [t.id,deferred.id])assert.ok(!p.carried.some(x=>x.id===id));assert.ok(p.carried.some(x=>x.id===hang.id));
+ s=change(s,'bedtime',{},now);s=refresh(s,tom);assert.notEqual(get(s,'english').id,t.id);assert.ok(get(s,'english').seconds>rem);assert.ok(s.history.some(h=>h.id===t.id&&h.status==='partial'&&h.seconds===600));
+ assert.notEqual(get(s,'reading').id,deferred.id);assert.equal(get(s,'hang:valladolid').id,hang.id);
  assert.ok(s.tasks.some(x=>x.name==='Obligación manual'));assert.ok(schedule(s,tom).some(x=>x.task.name==='Compromiso'&&x.start===at(12,0,26)));
 });
 test('no acumula trabajo diario ni comidas pasadas aunque una ingesta se trasladara explícitamente una vez',()=>{

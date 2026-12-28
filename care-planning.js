@@ -1,4 +1,4 @@
-import {routineStepState,stepDefinition} from './routines.js?v=0.12.6';
+import {routineStepState,stepDefinition} from './routines.js?v=0.12.7';
 const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const PREPARATION_MODES=['none','basic','complete'];
 const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};
@@ -56,7 +56,7 @@ export function hairWashFor(s,t,now){
 }
 export function maskReady(s,now){
  const mask=s.history.findLast(h=>h.catalogKey==='hair-mask'&&h.status==='done'&&day(h.at)===day(now));
- const wash=s.history.findLast(h=>(SHOWER_KEYS.includes(h.catalogKey)||h.catalogKey==='hair-wash')&&h.status==='done'&&day(h.at)===day(now));
+ const wash=s.history.findLast(h=>(SHOWER_KEYS.includes(h.catalogKey)||['hair-wash','hair-mask-rinse'].includes(h.catalogKey))&&h.status==='done'&&day(h.at)===day(now));
  return mask&&(!wash||wash.at<mask.at)?mask.at+hairConfig(s,now).waitMinutes*60000:null;
 }
 export function hairDue(s,key,now){

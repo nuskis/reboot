@@ -1,4 +1,8 @@
 # Cambios
+## 0.12.7 — Sin deuda de hábitos, fases físicas reales
+- Ocio, aprendizaje y hábitos se regeneran cada día: avances medidos quedan en historial y aplazamientos no se arrastran. Envío explícito a mañana se respeta una vez y las obligaciones reales conservan su política.
+- Ventanas, colada y remojo siguen abiertos hasta un registro real de la fase final; omitir solo retira la propuesta de hoy. Control contextual de resolver, aplazar u omitir; cierre informativo sin bloqueo. Aclarar mascarilla se confirma sin inventar lavado.
+
 ## 0.12.6 — Coherencia entre fechas y registros
 - El trabajo no arrastra saldos al día siguiente, ni permite trasladar el saldo como tarea; editar objetivo durante un cronómetro conserva el tramo activo y recalcula el saldo real.
 - El preparativo vinculado conserva su fecha, nombre y modalidad actualizados y avisa si no cabe antes de la cita.

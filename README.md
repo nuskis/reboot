@@ -1,4 +1,4 @@
-# Reboot 0.12.6
+# Reboot 0.12.7
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -163,3 +163,5 @@ Desde 0.12.4, la elección de ropa aplazada conserva su posición recomendada an
 - 0.12.5: una ducha parcial conserva el lavado seleccionado al reanudar; un preparativo parcial conserva su avance al editar una cita y se retira si ya no corresponde, sin borrar historial.
 
 - 0.12.6: objetivo laboral diario sin arrastre y sin cambiar el cronómetro activo; la preparación de una cita sigue sus cambios y avisa si no encaja. Deshacer una actividad compuesta revierte solo los registros que generó, no registros independientes.
+
+- 0.12.7: ocio, aprendizaje y hábitos se recalculan sin arrastre automático de aplazamientos/avances; una elección expresa de mañana se respeta una vez. Fases físicas se derivan de registros reales y se consultan en Hoy → Fases iniciadas; omitir no resuelve, se puede aplazar o confirmar que ya se resolvió.

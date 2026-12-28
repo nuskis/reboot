@@ -86,5 +86,14 @@ try{
  await p.locator('#history .row').filter({hasText:'Ducharse'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
  await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.history.some(h=>h.catalogKey==='hair-wash'&&h.status==='done')&&s.tasks.some(t=>t.catalogKey==='hair-wash')&&s.history.some(h=>h.catalogKey==='shower'&&h.status==='partial');});
  await c.close();
+ // Omitting a physical closing step hides its proposal but not the real phase.
+ n=at(8);s=ctx(n);s=change(s,'plantSoak',{},n);s=change(s,'record',{key:'plant-soak:valladolid'},n);
+ ({p,c}=await open(s,at(8,11),320));await p.locator('#physical-phases').click();
+ await p.getByRole('heading',{name:'Fases iniciadas',exact:true}).waitFor();
+ await p.getByRole('button',{name:'Omitir hoy',exact:true}).click();
+ await p.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return !s.tasks.some(t=>t.catalogKey==='plant-drain:valladolid')&&s.history.some(h=>h.catalogKey==='plant-drain:valladolid'&&h.status==='cancelled');});
+ await p.locator('#physical-phases').click();await p.getByRole('button',{name:'Ya está resuelta',exact:true}).click();
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='plant-drain:valladolid'&&h.status==='done'&&h.seconds===null));
+ await p.locator('#physical-phases').waitFor({state:'hidden'});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await c.close();
  assert.deepEqual(errors,[]);console.log('Estabilización Chromium móvil: OK');
 }finally{await browser.close()}

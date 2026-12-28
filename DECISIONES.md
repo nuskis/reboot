@@ -400,3 +400,5 @@ Decisiones aprobadas: 1. Ducha incluye lavado cuando corresponda, mascarilla pre
 0.12.5: conservar el vínculo del lavado elegido al reanudar la ducha; al cancelar o retirar la preparación de una cita, retirar solo el pendiente vinculado y conservar los registros. No inferir pasos individuales de un avance parcial previo.
 
 0.12.6: opción A aprobada: deshacer actividad compuesta deshace todos sus registros derivados identificados, no pasos independientes ni avances parciales anteriores. No se asignan minutos parciales a pasos desconocidos al cambiar la modalidad de una preparación. El objetivo laboral es diario: no se traslada el saldo a mañana; la cita y su preparación comparten fecha. Avisar de preparación sin hueco.
+
+0.12.7: B para frontera de día (hábitos, ocio y aprendizaje se recalculan; obligaciones reales se conservan; una decisión explícita de mañana no es arrastre automático). C para fases físicas: resolver expresamente, aplazar u omitir, sin confundir omisión y realización, con aviso al cierre. La mascarilla se aclara en ducha/lavado o se confirma aclarado sin afirmar lavado. No iniciar nuevo remojo sin resolver el anterior.

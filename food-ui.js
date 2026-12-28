@@ -1,4 +1,4 @@
-import {foodData,foodProducts,product,recipe,foodPlan,shoppingList,inventory,basket,reviewStock,preparedFor,foodTask,foodTaskName,SLOT_NAMES,STORES} from './food.js?v=0.12.6';
+import {foodData,foodProducts,product,recipe,foodPlan,shoppingList,inventory,basket,reviewStock,preparedFor,foodTask,foodTaskName,SLOT_NAMES,STORES} from './food.js?v=0.12.7';
 const locations=[['valladolid','Valladolid'],['mataro','Mataró']], day=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const fmt=(n,u)=>n==null?'Al gusto':(Math.round(n*100)/100)+' '+u;
 export function mountFood($,getState,mutate,button,nav){

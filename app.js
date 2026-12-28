@@ -1,14 +1,14 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.6';
-import {mountFood} from './food-ui.js?v=0.12.6';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.6';
-import {mountGoals} from './goals-ui.js?v=0.12.6';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.6';
-import {backup,equal} from './sync.js?v=0.12.6';
-import {mountCloud} from './sync-ui.js?v=0.12.6';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.6';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.6';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.6';
-import {mountNavigation} from './navigation.js?v=0.12.6';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.7';
+import {mountFood} from './food-ui.js?v=0.12.7';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.7';
+import {mountGoals} from './goals-ui.js?v=0.12.7';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.7';
+import {backup,equal} from './sync.js?v=0.12.7';
+import {mountCloud} from './sync-ui.js?v=0.12.7';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.7';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.7';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.7';
+import {mountNavigation} from './navigation.js?v=0.12.7';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -35,7 +35,7 @@ function run(action,data={}){
     if(action==='start'||action==='startNow'||action==='chooseRest'||action==='routineStep'&&data.operation==='start')data={...data,executionId:crypto.randomUUID()};
     if(action.startsWith('goal')&&action!=='goalPreference')data={...data,event:crypto.randomUUID()};
     const next=change(latest,action,data);if(['undoCompletion','foodUndoMeal','foodUndoCook','foodUndoBuy','foodPurchaseEdit'].includes(action))backup(localStorage,'corrección de historial',latest);write(localStorage,next);state=next;if($('dialog').open)dialogBase=JSON.stringify(next);menuOpen=false;$('dialog-error').textContent='';
-    $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',undoCompletion:'Registro corregido. Día actualizado.',foodUndoMeal:'Registro corregido.',foodUndoCook:'Preparación corregida.',foodUndoBuy:'Compra deshecha.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
+    $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',phaseAction:data.operation==='resolve'?'Fase resuelta.':data.operation==='defer'?'Fase aplazada.':'Omitida hoy; fase aún sin resolver.',undoCompletion:'Registro corregido. Día actualizado.',foodUndoMeal:'Registro corregido.',foodUndoCook:'Preparación corregida.',foodUndoBuy:'Compra deshecha.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
     if(action==='undoCompletion'){const h=data.record;if(h&&!h.routineKey&&!h.catalogKey&&!next.tasks.some(t=>t.id===h.id))$('notice').textContent='Registro corregido. El plan original no se ha recuperado.';}
     cloud?.queue();render();
     const completed=next.history.slice(latest.history.length).filter(h=>['done','partial'].includes(h.status)&&definition(h.catalogKey)?.homeKind);
@@ -187,7 +187,7 @@ function render(){
     $('menu').append(button('Omitir hoy',()=>run('goalReminder',{id:t.goalId})));
   }else if(t){
     $('actions').append(button('Empezar',()=>t.fixedStart!=null?run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds}):requestAdvance({task:t},startChoices(state,Date.now()).find(x=>x.id===t.id))),button('Hecho',()=>t.catalogKey==='work'?open('recordWork',t):(['english','work'].includes(t.sport)||durationGoal(state,t.catalogKey,now))?open('recordDuration',t):run('done',{id:t.id,...($('activity-title').textContent.endsWith(' y lavar el pelo')?{includeHair:true}:{})}),'outline secondary-action'));
-    if(t.catalogKey==='plants:valladolid'&&!state.tasks.some(x=>['plant-soak:valladolid','plant-drain:valladolid'].includes(x.catalogKey)))$('menu').append(button('Preparar riego por inmersión',()=>run('plantSoak')));
+    if(t.catalogKey==='plants:valladolid'&&!state.tasks.some(x=>['plant-soak:valladolid','plant-drain:valladolid'].includes(x.catalogKey))&&!physicalPhases(state,now).some(x=>x.key==='plant-drain:valladolid'))$('menu').append(button('Preparar riego por inmersión',()=>run('plantSoak')));
     if(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey)&&HOMES.includes(c?.location)){if(!state.tasks.some(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)))$('menu').append(button('Incluir lavado del pelo',()=>run('hairToday',{key:'hair-wash'})));if(!state.tasks.some(x=>x.catalogKey==='hair-mask'&&x.date<=day(now)))$('menu').append(button('Preparar mascarilla hoy',()=>run('hairToday',{key:'hair-mask'})));}
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
     else if(definition(t.catalogKey)?.homeKind){$('actions').append(button('Aplazar',()=>open('homeDefer',t),'outline secondary-action'));$('menu').append(button('Hecho en parte',()=>run('partial',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)));}
@@ -243,6 +243,7 @@ function render(){
   $('meal-conflict').hidden=!conflict;
   if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
   $('warnings').textContent=notices(state,now,forecast).join(' ');
+  const openPhases=physicalPhases(state,now);$('physical-phases').hidden=!openPhases.length;$('physical-phases').textContent='Fases iniciadas ('+openPhases.length+')';$('physical-phases').disabled=blocked;
   const unplacedTraining=trainingWithoutSlot(state,now,forecast),gymAlternatives=$('gym-alternatives');
   gymAlternatives.hidden=!unplacedTraining;
   gymAlternatives.replaceChildren(...(unplacedTraining?[button('Revisar el día',()=>open('context'),'outline small'),...(canMoveTraining(state,unplacedTraining,now)?[button('Pasar entreno a mañana',()=>run('tomorrow',{id:unplacedTraining.id}),'outline small')]:[])]:[]));
@@ -340,7 +341,7 @@ function open(action,target){
   if(blocked||$('dialog').open)return;
   nav.closeMenus();
   mode=action;dialogDay=day();dialogBase=JSON.stringify(state);$('dialog-error').textContent='';const t=target||shown?.task;$('fields').replaceChildren();$('dialog-actions').replaceChildren();
-  $('dialog-title').textContent=({routineChooser:'Rutinas',chooseExtra:'Combinar actividades',chooseActivity:'Empezar otra actividad',choosePending:'Elegir actividad pendiente de hoy',advanceReview:'Adelantar a ahora',restChoice:'Descansar',personalRoutine:target?.period==='night'?'Rutina de noche':'Rutina de mañana',personalRoutineSettings:'Frecuencia de rutinas',context:'Tu día',homeRating:'Estado de las estancias',homeDefer:'Aplazar actividad',addTask:'Tarea pendiente',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',recordWork:'Registrar trabajo realizado',recordDuration:'Registrar tiempo realizado',settings:'Preferencias del día',routineSettings:'Entrenamiento y comidas',hairSettings:'Cuidado del pelo',catalogSettings:'Disponibilidad de actividades',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día',bedtimeInvite:'¿Preparamos mañana?',tomorrow:'Preparar mañana',tomorrowSummary:'Mañana',tomorrowExtra:'Actividad adicional de mañana',preparation:'Preparativo de hoy'})[action];
+  $('dialog-title').textContent=({routineChooser:'Rutinas',chooseExtra:'Combinar actividades',chooseActivity:'Empezar otra actividad',choosePending:'Elegir actividad pendiente de hoy',advanceReview:'Adelantar a ahora',restChoice:'Descansar',personalRoutine:target?.period==='night'?'Rutina de noche':'Rutina de mañana',personalRoutineSettings:'Frecuencia de rutinas',context:'Tu día',homeRating:'Estado de las estancias',homeDefer:'Aplazar actividad',addTask:'Tarea pendiente',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',physicalPhases:'Fases iniciadas',recordWork:'Registrar trabajo realizado',recordDuration:'Registrar tiempo realizado',settings:'Preferencias del día',routineSettings:'Entrenamiento y comidas',hairSettings:'Cuidado del pelo',catalogSettings:'Disponibilidad de actividades',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día',bedtimeInvite:'¿Preparamos mañana?',tomorrow:'Preparar mañana',tomorrowSummary:'Mañana',tomorrowExtra:'Actividad adicional de mañana',preparation:'Preparativo de hoy'})[action];
   const finish=(a,d)=>{if(run(a,d))$('dialog').close()};
   const save=(label,fn)=>{const b=button(label,()=>{if($('form').reportValidity())fn()});$('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()}};
   $('form').onsubmit=e=>e.preventDefault();
@@ -469,7 +470,7 @@ function open(action,target){
     const update=()=>{const d=stepDefinition(chosen.value)||ALL_ROUTINE_STEPS[0];freq.value=String(routineConfig(state,d,location.value))};chosen.value=ALL_ROUTINE_STEPS[0].id;chosen.onchange=location.onchange=update;update();
     save('Guardar frecuencia',()=>{if(run('personalRoutinePreference',{location:location.value,key:chosen.value,frequency:freq.value}))update()});
   }else if(action==='bedtimeInvite'){
-    const phases=unfinishedPhases(state,Date.now());if(phases.length)textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');
+    const phases=unfinishedPhases(state,Date.now());if(phases.length){textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');$('fields').append(button('Revisar fases',()=>navigate('physicalPhases'),'outline small'));}
     textField('Puedes preparar el día siguiente ahora o acostarte directamente.');
     $('dialog-actions').append(button('Preparar mañana',()=>navigate('tomorrow')),button('Acostarme sin preparar',()=>finish('bedtime'),'outline'));
   }else if(action==='tomorrow'){
@@ -617,13 +618,23 @@ function open(action,target){
     textField('La actividad dejará de proponerse.');$('dialog-actions').append(button('Confirmar exclusión',()=>finish('exclude',{id:t.id,expectedActive:t.expectedActive})));
   }else if(action==='removePlan'){
     textField(t.name);$('dialog-actions').append(button('Quitar compromiso',()=>finish('removePlan',{id:t.id})));
+  }else if(action==='physicalPhases'){
+    const phases=physicalPhases(state,Date.now());
+    for(const phase of phases){
+      const row=item(phase.name,'Pendiente de resolver'),controls=document.createElement('div');controls.className='mini-actions';
+      const options=[['Ya está resuelta','resolve'],...(!state.closed?.[day()]&&definition(phase.key)?[['Aplazar','defer'],['Omitir hoy','omit']]:[])];
+      for(const [label,operation] of options)controls.append(button(label,()=>finish('phaseAction',{...phase,operation}),'outline small'));
+      row.append(controls);$('fields').append(row);
+    }
+    if(!phases.length)textField('No quedan fases iniciadas pendientes.');
   }else if(action==='closeDay'){
-    const phases=unfinishedPhases(state,Date.now());if(phases.length)textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');
+    const phases=unfinishedPhases(state,Date.now());if(phases.length){textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');$('fields').append(button('Revisar fases',()=>navigate('physicalPhases'),'outline small'));}
     textField('Quedan '+state.tasks.filter(t=>t.date<=day()&&t.fixedStart==null&&realPending(t)).length+' obligaciones pendientes. Se recalcularán para los próximos días; no necesitas resolverlas ahora. Los compromisos sin confirmar quedarán en el historial.');
     $('dialog-actions').append(button('Cerrar día',()=>finish('closeDay')));
   }
   $('dialog').showModal();
 }
+$('physical-phases').onclick=()=>open('physicalPhases');
 $('unplaced-today').onclick=()=>{nav.show('plan');$('tab-pending').click();};
 $('context-edit').onclick=$('context-work').onclick=$('context-train').onclick=()=>open('context');
 $('show-home').onclick=()=>open('homeRating');

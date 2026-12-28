@@ -15,7 +15,7 @@ for(const close of [false,true])test('ocio aplazado e idioma parcialmente hecho 
 });
 test('una elección explícita para mañana se respeta una vez, sin convertirla en deuda automática posterior',()=>{
  const n=at(10),tom=at(8,0,29);let s=ctx(n,'other');const id=task(s,'reading').id;s=change(s,'tomorrow',{id},n);
- s=ctx(tom,'other',s);assert.equal(task(s,'reading').id,id);s=ctx(at(8,0,30),'other',s);assert.notEqual(task(s,'reading').id,id);
+ s=ctx(tom,'other',s);assert.equal(task(s,'reading').id,id);s=change(s,'closeDay',{},at(23,0,29));s=ctx(at(8,0,30),'other',s);assert.notEqual(task(s,'reading').id,id);
 });
 test('ventilación omitida sigue abierta, no se propone de nuevo ese día y se resuelve explícitamente',()=>{
  const n=at(8);let s=ctx(n);s=change(s,'record',{key:'air:valladolid'},n);

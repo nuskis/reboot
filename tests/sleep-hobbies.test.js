@@ -44,12 +44,12 @@ test('favoritos, variedad, omisión contextual y aplazamiento sin rechazo; exclu
  s=change(s,'omit',{id:t.id},now+15*min);assert.equal(s.history.find(h=>h.id===t.id).reason,'omit');assert.ok(!hobbies(s,now+15*min).some(x=>x.task.id===t.id));
  const next=at(10,0,26);s=context(next,'other',s);const m=s.tasks.find(t=>t.catalogKey==='music');s=change(s,'exclude',{id:m.id},next);assert.ok(!hobbies(s,next).some(x=>x.task.catalogKey==='music'));
 });
-test('ocio automático caduca sin deuda ni omisión; mantiene historial y decisiones antiguas',()=>{
+test('ocio automático, aplazado y parcial caduca sin deuda ni omisión; mantiene historial',()=>{
  const now=at(9);let s=context(now);const t=s.tasks.find(t=>t.catalogKey==='reading');s=change(s,'defer',{id:t.id,minutes:15},now);
  s.tasks.push({id:900,name:'Tiempo a solas',catalogKey:'solo',seconds:1200,date:day(now),ready:now,partial:true},{id:901,name:'Dedicar tiempo a una afición',catalogKey:'leisure',seconds:1200,date:day(now),ready:now});
  const before=structuredClone(s.history);s=context(at(9,0,26),'valladolid',s);
- assert.ok(s.tasks.some(x=>x.id===900));assert.ok(!s.tasks.some(x=>x.id===901));assert.ok(s.tasks.some(x=>x.id===t.id));assert.deepEqual(s.history.slice(0,before.length),before);
- assert.ok(s.history.filter(h=>h.id===901).every(h=>h.status==='dayEnded'));
+ assert.ok(!s.tasks.some(x=>x.id===900));assert.ok(!s.tasks.some(x=>x.id===901));assert.ok(!s.tasks.some(x=>x.id===t.id));assert.deepEqual(s.history.slice(0,before.length),before);
+ for(const id of [900,901,t.id])assert.ok(s.history.some(h=>h.id===id&&h.status==='dayEnded'));
 });
 test('dormir nunca cierra un compromiso futuro ni una actividad iniciada',()=>{
  let s=night(),now=at(22,16);s=change(s,'plan',{name:'Cita',start:at(22,30),end:at(23,15)},now);

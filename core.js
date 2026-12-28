@@ -35,6 +35,7 @@ function boundaryRetire(s,t,now){
   if(t.id===s.active?.id||t.fixedStart!=null)return false;
   if(t.catalogKey==='work'&&(t.workDay??t.dueSince??t.date)<day(now))return true;
   if(t.tripId&&t.tripDate&&day(now)>t.tripDate&&!intentional(t))return true;
+  if(optionalDaily(t)&&t.closedShift?.day===day(now)&&s.closed?.[day(now)])return false;
   const oldDate=t.closedShift?.date??t.date;
   const stale=t.date<day(now)||oldDate<day(now)||s.closed?.[day(now)]&&t.closedShift?.day===day(now);
   if(dateLimited(t)&&t.date<day(now))return true;
@@ -772,7 +773,7 @@ function changeBase(state, action, data = {}, now = Date.now()) {
       for(const h of lastById.values())if(h.closedPrep&&!s.tasks.some(t=>t.id===h.id))s.tasks.push(structuredClone(h.closedPrep));
     }
     if(s.closed)delete s.closed[day(now)];
-    s.tasks=s.tasks.map(t=>{if(t.closedShift?.day!==day(now))return t;const {closedShift,...rest}=t;return {...rest,date:closedShift.date,ready:closedShift.ready};});
+    s.tasks=s.tasks.map(t=>{if(t.closedShift?.day!==day(now))return t;const {closedShift,...rest}=t;return {...rest,date:closedShift.date,ready:closedShift.ready,...(closedShift.explicitTomorrow?{explicitTomorrow:true}:{})};});
     return refresh(s,now);
   }
   if(action==='closeDay'||action==='bedtime'){
@@ -787,9 +788,16 @@ function changeBase(state, action, data = {}, now = Date.now()) {
       if(t.date>day(now))return true;
       if(t.fixedStart!=null){log(t,'missed',null);return false;}
       if(isPrep(t)){log(t,'dayEnded',null);s.history.at(-1).closedPrep=structuredClone(t);return false;}
-      if(expiresAtBoundary(t)){archiveBoundary(s,t,now);return false;}
+      // Keep intentional voluntary tasks only in the reversible closure buffer.
+      // Tomorrow retires their original occurrence; reopening today restores it.
+      if(expiresAtBoundary(t)&&!(optionalDaily(t)&&intentional(t)&&!dateLimited(t))){archiveBoundary(s,t,now);return false;}
       return true;
-    }).map(t=>t.date<=day(now)?{...t,closedShift:{day:day(now),date:t.date,ready:t.ready},dueSince:t.dueSince||t.date,date:day(now,1),ready:Math.max(t.ready,stamp(now,1440))}:t);
+    }).map(t=>{
+      if(t.date>day(now))return t;
+      const next={...t,closedShift:{day:day(now),date:t.date,ready:t.ready},dueSince:t.dueSince||t.date,date:day(now,1),ready:Math.max(t.ready,stamp(now,1440))};
+      if(optionalDaily(t)&&t.explicitTomorrow){next.closedShift.explicitTomorrow=true;delete next.explicitTomorrow;}
+      return next;
+    });
     return s;
   }
   if(action==='mealChoice'){

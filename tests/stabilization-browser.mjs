@@ -37,5 +37,17 @@ try{
   // Start button remains usable at the actual current time.
   await start.click();await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.routineStep==='am-sunscreen');await c.close();
  }
+ // A late running timer must not relabel the fixed start of a meeting.
+ n=at(8);s=change(initial(),'context',{location:'valladolid',work:true,train:false},n);
+ s.excluded=CATALOG.filter(d=>d.key!=='work').map(d=>'catalog:'+d.key);s.tasks=s.tasks.filter(t=>t.catalogKey==='work');
+ s=change(s,'plan',{name:'Reunión sintética',start:at(9),end:at(10),sport:'work'},n);
+ s=change(s,'startNow',{id:s.tasks.find(t=>t.catalogKey==='work').id,workMinutes:40},n);
+ for(const width of [320,390]){
+  ({p,c}=await open(s,at(9,15),width));
+  const row=p.locator('#next li').filter({hasText:'Reunión sintética'});
+  await row.waitFor();assert.match(await row.innerText(),/09:00/);
+  assert.match(await p.locator('#warnings').innerText(),/coincide/);
+  await c.close();
+ }
  assert.deepEqual(errors,[]);console.log('Estabilización Chromium móvil: OK');
 }finally{await browser.close()}

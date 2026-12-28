@@ -359,7 +359,8 @@ function refreshBase(state,now=Date.now()) {
     if(s===state)s=structuredClone(state);for(const t of s.tasks)if(t.id!==s.active?.id&&!intentional(t)&&t.catalogKey?.startsWith('air:')&&t.name==='Ventilar'){t.name=definition(t.catalogKey).name;t.seconds=60;}
   }
   // The omitted/completed meal no longer needs its linked preparation today.
-  const resolvedMealPrep=t=>t.id!==s.active?.id&&t.date<=day(now)&&s.history.some(h=>day(h.at)===day(now)&&(h.status==='done'||h.status==='cancelled'&&h.reason==='omit')&&h.catalogKey&&(definition(t.catalogKey)?.prepFor??(t.catalogKey==='prep-breakfast'?'breakfast':null))===h.catalogKey);
+  const today=day(now),resolvedMeals=new Set(s.history.filter(h=>MEALS.some(m=>m.key===h.catalogKey)&&(h.status==='done'||h.status==='cancelled'&&h.reason==='omit')&&day(h.at)===today).map(h=>h.catalogKey));
+  const resolvedMealPrep=t=>t.id!==s.active?.id&&t.date<=today&&resolvedMeals.has(definition(t.catalogKey)?.prepFor??(t.catalogKey==='prep-breakfast'?'breakfast':null));
   if(s.tasks.some(resolvedMealPrep)){if(s===state)s=structuredClone(state);s.tasks=s.tasks.filter(t=>!resolvedMealPrep(t));}
   if(!c||s.closed?.[day(now)]) return s;
   if(s.tasks.some(t=>t.catalogKey==='pole'&&!intentional(t)&&t.id!==s.active?.id)){

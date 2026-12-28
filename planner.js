@@ -1,8 +1,8 @@
-import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.4';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.4';
-import {goalBoost,workWindows} from './goals.js?v=0.11.4';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.4';
-import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.4';
+import {domesticNeed,homePrerequisites,curtainsReady} from './home-planning.js?v=0.11.5';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.11.5';
+import {goalBoost,workWindows} from './goals.js?v=0.11.5';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.11.5';
+import {MEALS,definition,area,intentional,kind,realPending,GYM_KEYS,POLE_KEYS} from './catalog.js?v=0.11.5';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -328,15 +328,18 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
   if(afterTraining||outbound&&!gym){
     const late=!byKey('shower')&&!cleanAfter||!byKey('care')&&!careAfter;
     const keys=postKeys(late).filter(k=>k!=='gym-back'||outbound);
-    if(done('prebreakfast')&&breakfast){const idx=keys.findIndex(k=>k.endsWith('care'));keys.splice(idx<0?keys.length:idx,0,'breakfast');}
+    if(done('prebreakfast')&&breakfast){const idx=keys.findIndex(k=>k.endsWith('care'));keys.splice(idx<0?keys.length:idx,0,'prep-breakfast','breakfast');}
     const tasks=withOutfit(keys),start=matchSequence(tasks,cursor,Math.min(end,cursor+180*MIN));
     if(start!=null)place(tasks,start);
   }else if(gym&&c?.train&&known&&allowNewGym){
     const prep=['gym-prepare','gym-out'].map(byKey).filter(Boolean);
-    const pre=[...['prep-breakfast','prebreakfast'].map(byKey),teeth,...prep].filter(Boolean);
-    const post=withOutfit(['gym-back','shower','breakfast','care']);
-    const useSplit=!done('breakfast')&&!!breakfast&&(!!byKey('prebreakfast')||!!done('prebreakfast'));
-    const morning=[...pre.filter(t=>useSplit||!['prebreakfast','prep-breakfast'].includes(t.catalogKey)),gym,...post.filter(t=>useSplit||t.catalogKey!=='breakfast')];
+    // The active light breakfast is already occupying the initial forecast row.
+    // Count it in the projected sequence, not as a real history completion.
+    // Preparation of the normal breakfast belongs with that meal after training.
+    const pre=[byKey('prebreakfast'),teeth,...prep].filter(Boolean);
+    const post=withOutfit(['gym-back','shower','prep-breakfast','breakfast','care']);
+    const useSplit=!done('breakfast')&&!!breakfast&&(!!byKey('prebreakfast')||!!done('prebreakfast')||activeKey==='prebreakfast');
+    const morning=[...pre.filter(t=>useSplit||t.catalogKey!=='prebreakfast'),gym,...post.filter(t=>useSplit||!['prep-breakfast','breakfast'].includes(t.catalogKey))];
     const gymWindow=activityWindow(s,gym,now);
     const before=morning.slice(0,morning.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
     const earliest=Math.max(cursor+(cursor<stamp(now,780)?early.filter(t=>t.ready<=cursor).reduce((n,t)=>n+timeFor(t),0):0),gymWindow.start-before);

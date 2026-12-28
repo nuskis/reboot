@@ -1,4 +1,8 @@
 # Cambios
+## 0.11.5 — Desayuno ligero y gimnasio
+- Permite adelantar el desayuno ligero de una secuencia matinal viable. Mientras está en curso, la previsión mantiene gimnasio y desayuno normal posterior sin anticipar realizaciones.
+- La preparación del desayuno normal queda junto a ese desayuno. Se mantienen duración aprendida, ventanas, comidas, compromisos, dependencias, trabajo y descansos.
+
 ## 0.11.4 — Adelantar actividades
 - Adelantar a ahora desde Después, Plan y Pendientes; elegir una pendiente de hoy desde el selector, con explicación de las que no admiten adelanto.
 - Reutiliza el inicio voluntario, sin duplicar registros ni mover compromisos. Revalida el plan completo antes de aceptar el cambio de orden y protege comidas, dependencias, entrenamiento viable, pausas y trabajo viable.

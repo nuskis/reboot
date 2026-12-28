@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright';
-import {change,initial} from '../core.js';
+import {change,initial,schedule} from '../core.js';
 import {CATALOG} from '../catalog.js';
 const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
 const url='http://127.0.0.1:8765/';
@@ -98,6 +98,37 @@ try {
  assert.deepEqual(moved.tasks.find(t=>t.name==='Cita inamovible'),moves.tasks.find(t=>t.name==='Cita inamovible'));
  assert.equal(await mp.locator('#next button').count(),0);
  await movesContext.close();
+ // A short breakfast can start before its estimated slot without moving the normal meal before gym.
+ const oldTZ=process.env.TZ;process.env.TZ='Europe/Madrid';
+ const at=(h,m=0)=>new Date(2026,11,28,h,m).getTime();
+ let breakfastNow=at(5),breakfastSeed=change(initial(),'context',{location:'valladolid',work:true,train:true,trainPriority:true},breakfastNow);
+ breakfastSeed=change(breakfastSeed,'preferences',{wake:300},breakfastNow);
+ for(const [name,start,end,sport] of [['Reunión sintética',at(10),at(11),'work'],['Clase sintética',at(13),at(14),'english'],['Cita sintética',at(15,30),at(17,30),'normal']])breakfastSeed=change(breakfastSeed,'plan',{name,start,end,sport},breakfastNow);
+ for(let i=0;i<30;i++){
+   const r=schedule(breakfastSeed,breakfastNow)[0];assert.ok(r);
+   if(r.task.catalogKey==='prebreakfast')break;
+   breakfastNow=Math.max(breakfastNow,r.start);
+   const seconds=r.task.routinePhase?r.routineSteps[0].seconds:r.seconds;
+   breakfastSeed=change(breakfastSeed,'start',{id:r.task.id,plannedSeconds:seconds},breakfastNow);
+   breakfastNow+=seconds*1000;breakfastSeed=change(breakfastSeed,'finish',{},breakfastNow);
+ }
+ const light=schedule(breakfastSeed,breakfastNow).find(r=>r.task.catalogKey==='prebreakfast'),gymStart=at(6,30);
+ assert.ok(light&&light.start>breakfastNow);
+ if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
+ const bc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:390,height:844}});
+ await bc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),breakfastSeed);
+ const bp=await bc.newPage();bp.on('pageerror',e=>errors.push(e.message));await bp.clock.install({time:new Date(breakfastNow)});await bp.goto(url);
+ await bp.locator('#show-plan').click();
+ await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
+ await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
+ await bp.locator('#timer').waitFor({state:'visible'});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.11.5');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
+ await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
+ await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
+ br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['training','breakfast']);assert.equal(br[0][1],gymStart);
+ assert.ok(await bp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='prebreakfast'&&h.seconds>=120&&h.seconds<180)));
+ await bc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

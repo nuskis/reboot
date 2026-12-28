@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,change,day,previewTomorrow,refresh,schedule,write,read,trainingWithoutSlot} from '../core.js';
+import {initial,change,day,previewTomorrow,refresh,schedule,write,read,trainingWithoutSlot,startChoices} from '../core.js';
 import {workRowSeconds,breakMinutes} from '../planner.js';
 const at=(h,m=0,d=28)=>new Date(2026,11,d,h,m).getTime(), min=60000;
 const n=at(21,30,27), date=day(n,1);
@@ -46,4 +46,56 @@ test('prioridad respeta la recuperación tras trabajo registrado y el traslado e
  s=change(s,'plan',{name:'Bloque sintético',start:time,end:at(20)},time);
  const pending=trainingWithoutSlot(s,time,schedule(s,time));assert.ok(pending);
  s=change(s,'tomorrow',{id:pending.id},time);assert.equal(s.contexts[day(time)].train,false);assert.equal(s.contexts[day(time)].trainPriority,undefined);
+});
+test('desayuno ligero adelantado y en curso no cambia el desayuno completo ni retrasa fuerza',()=>{
+ let s=refresh(scenario(true),at(5)),now=at(5);
+ // Complete only the morning steps that really precede the light breakfast.
+ for(let i=0;i<30;i++){
+  const r=schedule(s,now)[0];assert.ok(r);
+  if(r.task.catalogKey==='prebreakfast')break;
+  now=Math.max(now,r.start);
+  const seconds=r.task.routinePhase?r.routineSteps[0].seconds:r.seconds;
+  s=change(s,'start',{id:r.task.id,plannedSeconds:seconds},now);
+  now+=seconds*1000;s=change(s,'finish',{},now);
+ }
+ const before=schedule(s,now),light=before.find(r=>r.task.catalogKey==='prebreakfast');
+ assert.ok(light&&light.start>now);
+ const choice=startChoices(s,now,before).find(x=>x.id===light.task.id);assert.ok(choice);
+ const history=structuredClone(s.history);
+ s=change(s,'startNow',choice,now);
+ assert.deepEqual(s.history,history);
+ const inside=schedule(s,now);
+ const gym=inside.find(r=>r.task.catalogKey==='training'),breakfast=inside.find(r=>r.task.catalogKey==='breakfast');
+ assert.equal(gym.start,at(6,30));assert.equal(gym.seconds,5400);assert.ok(breakfast.start>=gym.end);
+ assert.equal(inside.filter(r=>r.task.catalogKey==='prebreakfast').length,1);
+ assert.ok(inside.filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
+ now+=2*min;s=change(s,'finish',{},now);
+ assert.equal(s.history.find(h=>h.catalogKey==='prebreakfast'&&h.status==='done').seconds,120);
+ const after=schedule(s,now);
+ assert.ok(!after.some(r=>r.task.catalogKey==='prebreakfast'));
+ assert.equal(after.find(r=>r.task.catalogKey==='training').start,at(6,30));
+ assert.ok(after.find(r=>r.task.catalogKey==='breakfast').start>=after.find(r=>r.task.catalogKey==='gym-back').end);
+});
+test('la preparación del desayuno normal queda después del gimnasio y no se confunde con desayuno ligero',()=>{
+ let s=refresh(scenario(true),at(5));
+ s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
+ const rows=schedule(s,at(5)),light=rows.find(r=>r.task.catalogKey==='prebreakfast'),gym=rows.find(r=>r.task.catalogKey==='training'),prep=rows.find(r=>r.task.catalogKey==='prep-breakfast'),breakfast=rows.find(r=>r.task.catalogKey==='breakfast');
+ assert.ok(light&&gym&&prep&&breakfast);
+ assert.ok(light.end<=gym.start&&gym.end<=prep.start&&prep.end<=breakfast.start);
+ const recorded=change(s,'record',{key:'prebreakfast'},at(5,30));
+ const after=schedule(recorded,at(5,30));
+ assert.ok(after.find(r=>r.task.catalogKey==='prep-breakfast').start>=after.find(r=>r.task.catalogKey==='training').end);
+});
+test('desayuno ligero aprende duración de cronómetros comparables y no se adelanta si no existe secuencia matinal',()=>{
+ const now=at(5),s=refresh(scenario(true),now);
+ for(let d=25;d<=27;d++){
+  const previous=at(6,0,d);s.contexts[day(previous)]={location:'valladolid',work:true,train:true};
+  s.history.push({catalogKey:'prebreakfast',status:'done',seconds:120,at:previous,id:1000+d});
+ }
+ const rows=schedule(s,now);assert.equal(rows.find(r=>r.task.catalogKey==='prebreakfast').seconds,120);
+ let blocked=s;for(const plan of s.tasks.filter(t=>t.fixedStart!=null))blocked=change(blocked,'removePlan',{id:plan.id},now);
+ blocked=change(blocked,'plan',{name:'Bloque sintético',start:at(6),end:at(20)},now);
+ assert.ok(!schedule(blocked,now).some(r=>r.task.catalogKey==='prebreakfast'));
+ const pending=blocked.tasks.find(t=>t.catalogKey==='prebreakfast');
+ assert.ok(!startChoices(blocked,now).some(x=>x.id===pending?.id));
 });

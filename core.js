@@ -1,14 +1,14 @@
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.4';
-import {catalogHistory} from './planning-cache.js?v=0.11.4';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.4';
-import {planningScope} from './planning-cache.js?v=0.11.4';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.4';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.4';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.4';
-import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.4';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains} from './home-planning.js?v=0.11.5';
+import {catalogHistory} from './planning-cache.js?v=0.11.5';
+import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.11.5';
+import {planningScope} from './planning-cache.js?v=0.11.5';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose} from './goals.js?v=0.11.5';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.11.5';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,GYM_KEYS,POLE_KEYS,resourceAvailable} from './catalog.js?v=0.11.5';
+import {minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,MIN,stamp,minute} from './planner.js?v=0.11.5';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.11.4';
+export const VERSION = '0.11.5';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -178,10 +178,13 @@ function startChoicesUncached(s,now,forecast){
     // Real sequence reservations (gym, pole, meals, travel, laundry) remain
     // governed by their dependencies, not by a generic manual shortcut.
     const chained=GYM_KEYS.includes(t.catalogKey)||POLE_KEYS.includes(t.catalogKey)||t.catalogKey==='pole'||t.catalogKey==='shower'||d?.window||d?.prepFor||t.tripId||t.prepareFor||t.catalogKey?.startsWith('air:')||t.catalogKey?.startsWith('laundry:');
-    if(chained&&!current)return;
+    // Only the light meal may be brought forward independently. Its actual
+    // morning sequence must already exist, with the full breakfast afterwards.
+    const earlyPrebreakfast=t.catalogKey==='prebreakfast'&&r&&r.start>now&&forecast.some(g=>g.task.catalogKey==='training'&&r.end<=g.start&&forecast.some(b=>b.task.catalogKey==='breakfast'&&b.start>=g.end));
+    if(chained&&!current&&!earlyPrebreakfast)return;
     if(!homePrerequisites(s,d,now)||d?.homeCurtains&&!curtainsReady(s,d))return;
     if(d?.dependent){const h=s.history.findLast(h=>h.catalogKey===d.after&&h.status==='done');if(!h||now<h.at+d.gap*MIN)return;}
-    if(t.ready>now&&(!t.deferred||t.partial||d?.dependent||t.repeat||t.catalogKey==='work'||chained))return;
+    if(t.ready>now&&(!t.deferred||t.partial||d?.dependent||t.repeat||t.catalogKey==='work'||chained&&!earlyPrebreakfast))return;
     const candidate={...t,voluntary:true,ready:Math.min(t.ready,now)};
     if(!activityFits(s,candidate,now,now,false))return;
     const planned=current?(r.planned||r.seconds):estimate(s,t,now);
@@ -219,7 +222,7 @@ function verifyAdvance(s,next,now,before,choice){
   const gym=before.some(r=>r.task.catalogKey==='training');
   const protectedRow=r=>{
     const t=r.task,d=definition(t.catalogKey);
-    return meals.has(t.catalogKey)||meals.has(d?.prepFor)||t.tripId||t.prepareFor&&t.prepKind==='essential'||POLE_KEYS.includes(t.catalogKey)||d?.dependent||gym&&GYM_KEYS.includes(t.catalogKey)||t.catalogKey==='rest'&&intentional(t);
+    return meals.has(t.catalogKey)||t.catalogKey==='prep-breakfast'||meals.has(d?.prepFor)||t.tripId||t.prepareFor&&t.prepKind==='essential'||POLE_KEYS.includes(t.catalogKey)||d?.dependent||gym&&GYM_KEYS.includes(t.catalogKey)||t.catalogKey==='rest'&&intentional(t);
   };
   const totals=rows=>{
     const out=new Map();

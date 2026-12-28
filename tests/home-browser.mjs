@@ -15,6 +15,6 @@ try{
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await p.locator('#context-edit').click();await dlg.getByLabel('¿Dónde estás?').selectOption('mataro');await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);await p.locator('#close').click();
  assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');
- await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.11.4',{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.11.5',{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);
  assert.deepEqual(errors,[]);console.log('Chromium móvil: valoración opcional, domicilios aislados, recarga offline, sin desbordamiento ni errores JS.');
 }finally{await browser.close()}

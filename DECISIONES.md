@@ -352,3 +352,7 @@ Los datos de objetivos son un campo opcional del esquema 1, con registros/correc
 ### Adelanto voluntario desde planificación (0.11.4)
 - Mostrar «Adelantar a ahora» en filas futuras y pendientes que admitan inicio real; iniciar el cronómetro existente y volver a Hoy. En el selector incluir «Elegir actividad pendiente de hoy» y distinguir las no adelantables.
 - Revalidar desde la hora real y con el estado vigente; no adelantar compromisos, previsiones ficticias, mañana, dependencias pendientes ni durante otro cronómetro. Antes de cambiar el orden, comparar la previsión con y sin inicio: no perder comidas/preparaciones, cadenas de dependencias, entreno viable, descansos expresos ni trabajo viable. Si no encaja, explicar el conflicto sin modificar datos. Las pausas laborales mantienen sus reglas; la recomendación de sueño sigue siendo orientativa.
+
+### Desayuno ligero y desayuno completo (0.11.5)
+- El desayuno ligero se puede adelantar voluntariamente si forma parte de una secuencia matinal viable, dentro de su franja aplicable y sin perjudicar actividades protegidas. Su cronómetro activo cuenta solo como previsión de ese paso; no traslada el desayuno completo antes de fuerza ni registra una realización ficticia.
+- Preparar el desayuno completo, si corresponde, junto al desayuno posterior a regreso y ducha. Conservar alternativa de desayuno normal si la sesión matinal no encaja. Mantener duración estimada/mediana real ya existente; no imponer una nueva duración ni cambiar las preferencias.

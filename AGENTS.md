@@ -64,3 +64,5 @@
 - 0.10.0: un único motor de previsión y prioridad acotada; comprobar el día completo antes de aceptar una reserva de fuerza. No alterar duración, trasladar ni registrar automáticamente una sesión; decisiones explícitas del día antes del equilibrio semanal, sin invadir trabajo viable, necesidades básicas ni compromisos. No ampliar la edición de avances ni el esquema.
 
 - 0.11.4: reutilizar inicio voluntario en próximas/plan/pendientes y selector. Revalidar hora y estado; comparar previsiones puras al cambiar de orden, preservar comidas, dependencias, entreno viable, pausas y trabajo viable. Sin cambios de esquema o sincronización.
+
+- 0.11.5: distinguir desayuno ligero en curso de desayuno completo; inicio voluntario del ligero solo con secuencia matinal viable y protección 0.11.4. Preparación normal junto a su desayuno, no duplicar comidas ni inventar realizaciones. Reutilizar duración aprendida.

@@ -1,4 +1,4 @@
-# Reboot 0.11.4
+# Reboot 0.11.5
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -139,3 +139,6 @@ En Editar día o Preparar mañana, elige no entrenar, entrenar si encaja (compor
 
 ### Adelantar actividades (0.11.4)
 Desde Después, Ver todo → Plan o Pendientes, pulsa **Adelantar a ahora** en una actividad que admita inicio. En Hoy → Elegir otra actividad → **Elegir actividad pendiente de hoy**, selecciona una alternativa. Se inicia el cronómetro y recalcula el día sin completar la actividad desplazada. Si el cambio compromete una comida, dependencia, entreno viable, descanso o trabajo viable, se rechaza sin modificar el plan. No se adelantan compromisos fijos, elementos de mañana ni actividades con requisitos pendientes.
+
+### Desayuno ligero antes de fuerza (0.11.5)
+Si existe una secuencia matinal completa viable, se puede adelantar el desayuno ligero con el control de inicio voluntario. Su cronómetro en curso conserva la previsión de fuerza y del desayuno completo posterior. Al terminar, registra el tiempo real (la duración aprende de cronómetros comparables). Si el desayuno completo necesita preparación, queda junto a ese desayuno; si no cabe fuerza matinal, se mantiene la alternativa ordinaria.

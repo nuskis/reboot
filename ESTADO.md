@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.12.8**. Variedad, frecuencias flexibles, avances y adaptación temporal. Publicación condicionada a validación.
+**Versión: 0.12.8**. Variedad, frecuencias flexibles, avances y adaptación temporal. Puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -87,3 +87,5 @@
 - **Puerta 0.12.6 superada:** [52284500471](https://github.com/nuskis/reboot/actions/runs/52284500471), código b0e9092530121925e6c3933c939e48a15f3e0f75. 312 pruebas Node locales y CI; seis suites Chromium en CI, incluida corrección de actividad compuesta a 320 px. Once pruebas nuevas, prueba anterior de aplazamiento adaptada a lectura. Fusión sintética con referencia al padre; no se repite Supabase real ni se consultan datos personales. No se asignan avances parciales a pasos desconocidos cuando cambia la preparación.
 
 - **Puerta 0.12.7 superada:** [52287621136](https://github.com/nuskis/reboot/actions/runs/52287621136), código acc969a2f8c28d7dc0b67779b11af7bad14533c9. 319 pruebas Node locales y CI; seis suites Chromium en CI, incluida omisión y confirmación de fase física en móvil 320 px. Siete regresiones nuevas y expectativas antiguas de deuda adaptadas; reapertura del mismo día conservada. Sin cambios de protocolo ni acceso a datos personales; no se repite Supabase real. La mascarilla se confirma aclarada sin registrar lavado ni crear un nuevo paso automático.
+
+- **Puerta 0.12.8 superada:** [52345168447](https://github.com/nuskis/reboot/actions/runs/52345168447), candidata 7f0598ef14bee95b8825c059a37d7c3e21e1dbad. 326/326 pruebas Node locales y CI; seis suites Chromium en CI, incluida rotación de dos actividades, repetición manual y selector en móvil 320 px. Siete regresiones nuevas, revisión de expectativas previas de aplazamiento temporal, mantenimiento y duración. Sin acceso a datos personales ni modificaciones de Mi aventura diaria; no se repite Supabase real al no cambiar el esquema ni el protocolo.

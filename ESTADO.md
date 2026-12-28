@@ -1,5 +1,5 @@
 # Estado
-**Versión candidata: 0.12.2**. Recuperación/visibilidad de pendientes y alternancia laboral. Pendiente de validación completa. Producción anterior: 0.12.1.
+**Versión: 0.12.2**. Recuperación/visibilidad de pendientes y alternancia laboral. Puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -75,3 +75,5 @@
 - **Puerta 0.12.0 superada:** [52245491175](https://github.com/nuskis/reboot/actions/runs/52245491175), código eff912ec36e0835ea8e5f4b191137dfed2397e92. 274/274 Node y seis suites Chromium; escenarios sintéticos de 06:58, 07:17, 07:31, almuerzo desplazado, trabajo corto, avance parcial y descanso elegido; selector a 320 px. Sin acceso a datos personales ni cambio de esquema/protocolo; sin prueba nueva contra Supabase real.
 
 - **Puerta 0.12.1 superada:** [52247252271](https://github.com/nuskis/reboot/actions/runs/52247252271), código 68343f5606a3648bf2a2a372ca3eee8780f8d542. 276/276 Node y seis suites Chromium; duración estable, rango ponderado, huecos, saldo real, inicio directo y avisos. Sin cambio de datos ni protocolo de sincronización, sin acceso a datos personales ni prueba contra Supabase real.
+
+- **Puerta 0.12.2 superada:** [52249342755](https://github.com/nuskis/reboot/actions/runs/52249342755), código f66f77f88f73d7f27b97e6ebfb80ccf977b09098. 280/280 Node y seis suites Chromium; recuperación de desayuno a las 08:15, alternancia en curso a las 08:29, apertura tardía, pendientes accionables a 320 px. Sin datos personales ni cambios del esquema y protocolo de sincronización, sin prueba nueva contra Supabase real.

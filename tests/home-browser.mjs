@@ -13,8 +13,15 @@ try{
  await p.locator('#home-rating').click();await dlg.locator('fieldset').filter({hasText:'Baño'}).getByRole('button',{name:'Mal',exact:true}).click();await dlg.getByRole('button',{name:'Guardar valoración'}).click();await dlg.waitFor({state:'hidden'});
  assert.equal((await state()).homeRatings.valladolid.bathroom.value,'red');
  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+ // Sintético: configurar el secado voluntariamente desde fases iniciadas.
+ await p.evaluate(async()=>{const {change}=await import('./core.js?v=0.12.9');const n=Date.now();let s=JSON.parse(localStorage.getItem('reboot:state:v1'));s=change(s,'record',{key:'laundry:valladolid'},n-60*60000);localStorage.setItem('reboot:state:v1',JSON.stringify(s));});await p.reload();
+ await p.locator('#physical-phases').click();await dlg.getByRole('button',{name:'Usar secadora',exact:true}).click();await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).tasks.find(t=>t.catalogKey==='hang:valladolid').dryMode,'dryer');
+ await p.locator('#physical-phases').click();await dlg.getByRole('button',{name:'Tender en lugar de secadora',exact:true}).click();await dlg.waitFor({state:'hidden'});
+ assert.equal((await state()).tasks.find(t=>t.catalogKey==='hang:valladolid').dryMode,'line');
+ assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  await p.locator('#context-edit').click();await dlg.getByLabel('¿Dónde estás?').selectOption('mataro');await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);await p.locator('#close').click();
  assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');
- await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.12.8',{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);
+ await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot 0.12.9',{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);
  assert.deepEqual(errors,[]);console.log('Chromium móvil: valoración opcional, domicilios aislados, recarga offline, sin desbordamiento ni errores JS.');
 }finally{await browser.close()}

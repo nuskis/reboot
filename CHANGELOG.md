@@ -1,4 +1,9 @@
 # Cambios
+## 0.12.9 — Coherencia doméstica y ocio flexible
+- Fases de colada ligadas a cada carga real; lavado 60 min, tendido 24 h, secadora opcional 195 min en Valladolid. Otra carga después del secado estimado, sin exigir recogida.
+- Aspirar antes de fregar, prioridad por textiles y cocina usada, aprovechar salidas reales, cuidado periódico orientativo y flexible.
+- Ocio divisible con avance real; búsqueda semanal de planes sin programar salidas automáticamente. Menor frecuencia de exploración repetidamente aplazada.
+- Datos y protocolo conservados; referencias opcionales de carga.
 ## 0.12.8 — Variedad y frecuencias flexibles
 - Aplazamiento de ocio/aprendizaje por dos actividades distintas; repetir ocio automáticamente solo si hay objetivo relacionado pendiente; manual siempre disponible.
 - Selección estable con antigüedad, objetivos y variedad; prioridad doméstica por retraso y consecuencias, oportunidad periódica de bajo impacto y avances divisibles en organización.

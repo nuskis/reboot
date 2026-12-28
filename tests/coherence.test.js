@@ -59,7 +59,7 @@ test('domicilio, energía, tiempo personal y ausencia no generan cuotas ni deuda
  const beforeEnergy=maintenance(v);v=change(v,'preferences',{energy:'low'},now);assert.equal(maintenance(v),beforeEnergy);
  const old=get(v,'shopping:valladolid');v=setup(now,'other',false,false,v);assert.ok(get(v,old.catalogKey));assert.ok(rows(v,now).every(x=>!x.task.location));
 });
-test('colada por casa: no iniciar nueva carga pendiente ni lavar si no hay hueco de secado',()=>{
+test('colada por casa: no iniciar nueva carga durante secado ni lavar si no hay hueco',()=>{
  let now=at(19),s=setup(now);
  s=change(s,'plan',{name:'Plan',start:at(19,30),end:at(22,30)},now);
  assert.ok(!entry(s,'laundry:valladolid',now));
@@ -67,7 +67,7 @@ test('colada por casa: no iniciar nueva carga pendiente ni lavar si no hay hueco
  s=record(s,'hang:valladolid',at(10));assert.ok(get(s,'collect-laundry:valladolid'));assert.ok(!entry(s,'collect-laundry:valladolid',at(10)));
  s=setup(at(9,0,26),'valladolid',false,false,s);
  assert.ok(entry(s,'collect-laundry:valladolid',at(9,0,26)).start>=at(10,0,26));
- s=setup(at(9,0,29),'valladolid',false,false,s);assert.ok(!get(s,'laundry:valladolid'));
+ s=setup(at(9,0,29),'valladolid',false,false,s);assert.ok(get(s,'laundry:valladolid'));
  s=record(s,'collect-laundry:valladolid',at(10,0,29));assert.ok(get(s,'laundry:valladolid'));
 });
 test('previsión pura no destruye estado, avances, aplazamientos ni actividad en curso tras cuidado nocturno',()=>{

@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.8';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.9';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -63,7 +63,7 @@ CATALOG.push(
  {key:'pole-shower',name:'Ducha y cambio después de pole',minutes:15,interval:1,onDemand:true},
  {key:'prep-breakfast',name:'Preparar el desayuno',minutes:5,interval:1,onDemand:true},
  ...MEALS,{key:'shower',name:'Ducharse',minutes:15,interval:1},{key:'sleep',name:'Acostarse',minutes:5,interval:1,onDemand:true},{key:'nightcare',name:'Cuidado personal nocturno',minutes:15,interval:1},
-  ...HOMES.map(location=>({key:'hang:'+location,name:location==='mataro'?'Tender la ropa':'Tender o secar la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
+  ...HOMES.map(location=>({key:'hang:'+location,name:'Tender la ropa',minutes:10,interval:1,location,after:'laundry:'+location,gap:60,dependent:true})),
   ...HOMES.map(location=>({key:'collect-laundry:'+location,name:'Comprobar, recoger y guardar la colada',minutes:15,interval:1,location,after:'hang:'+location,gap:1440,dependent:true})),
   ...HOMES.flatMap(location=>['lunch','dinner'].map(meal=>({key:'prep-'+meal+':'+location,name:meal==='lunch'?'Preparar la comida':'Preparar la cena',minutes:25,interval:1,location,prepFor:meal}))));
 // Local-time proposal windows. Broad ranges, not fixed appointments. Meal and
@@ -155,6 +155,7 @@ for(const [key,name,minutes,interval,resource] of [
   // Basic hygiene remains bundled into morning-wash, shower, care and nightcare.
   add(key,name,minutes,interval,'personal',[480,1200],1,{category:'selfcare',locations:['hair-wash','hair-mask'].includes(key)?HOMES:['valladolid'],onDemand:resource==='shower'||['face-care','hair-trim','piercing-care'].includes(key),careType:'periodic'});
 }
+Object.assign(CATALOG.find(d=>d.key==='exfoliate'),{onDemand:false});
 Object.assign(CATALOG.find(d=>d.key==='hair-mask'),{priority:'basic',hours:[390,1320],careType:'hair'});
 for(const [key,name,minutes,interval,hours] of [
  ['pet-dry','Poner comida seca a los animales',5,1,[510,600]],['pet-wet-mid','Dar comida húmeda a los animales',5,1,[810,900]],
@@ -250,6 +251,28 @@ for(const d of CATALOG){
  if(k==='dishes'||k==='trash')Object.assign(d,{room:'kitchen',homeKind:'hygiene',homeEssential:true,homeClock:'visits',homeGroup:'hygiene'});
  if(k==='bed')Object.assign(d,{...(loc==='mataro'?{minutes:3}:{}),room:'bedroom',homeKind:'order',homeClock:'visits',homeGroup:'order'});
  if(k==='plants')Object.assign(d,{room:'whole',homeKind:'maintenance',homeClock:'calendar'});
+}
+// Outdoor plans are chosen explicitly after weekly research, not automatic outings.
+for(const d of CATALOG){
+ if(['museum','nature','urban','gastronomy','secondhand','photo'].includes(d.key)){d.onDemand=true;d.manualPlanOnly=true;}
+ if(d.hobby&&!d.manualPlanOnly)d.divisible=true;
+}
+add('weekly-plans','Buscar planes para esta semana',20,7,'personal',[480,1260],1,{category:'management',divisible:true});
+export function exploratoryDelay(s,d,now){
+ if(!d?.explore)return 0;
+ const limit=now-30*86400000;
+ const records=s.history.filter(h=>h.catalogKey===d.key&&h.at>=limit&&h.at<=now);
+ const lastDone=records.findLast(h=>h.status==='done')?.at??0;
+ const count=records.filter(h=>h.reason==='explore-defer'&&h.at>lastDone).length;
+ return count>=2?Math.min(14,(count-1)*3):0;
+}
+export function careInterval(s,d,now){
+ if(d?.careType!=='periodic')return d.interval;
+ const date=t=>{const x=new Date(t);return [x.getFullYear(),String(x.getMonth()+1).padStart(2,'0'),String(x.getDate()).padStart(2,'0')].join('-');};
+ const current=s.contexts?.[date(now)]?.location;
+ const days=[...new Set(s.history.filter(h=>h.catalogKey===d.key&&h.status==='done'&&h.at<=now&&(h.location??s.contexts?.[date(h.at)]?.location)===current).map(h=>date(h.at)))].sort().slice(-5);
+ const gaps=days.slice(1).map((x,i)=>Math.round((Date.parse(x)-Date.parse(days[i]))/86400000)).sort((a,b)=>a-b);
+ return gaps.length>=3?Math.max(1,Math.min(d.interval*2,Math.max(Math.ceil(d.interval/2),gaps[Math.floor(gaps.length/2)]))):d.interval;
 }
 const definitions=new Map(CATALOG.map(d=>[d.key,d]));
 export const definition=key=>definitions.get(key);

@@ -1,16 +1,17 @@
-import {rotationReady} from './planner.js?v=0.12.8';
-import {leisureGoalPending} from './goals.js?v=0.12.8';
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.8';
-import {mountFood} from './food-ui.js?v=0.12.8';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.8';
-import {mountGoals} from './goals-ui.js?v=0.12.8';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.8';
-import {backup,equal} from './sync.js?v=0.12.8';
-import {mountCloud} from './sync-ui.js?v=0.12.8';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.8';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.8';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.8';
-import {mountNavigation} from './navigation.js?v=0.12.8';
+import {laundryBlocksWash} from './home-planning.js?v=0.12.9';
+import {rotationReady} from './planner.js?v=0.12.9';
+import {leisureGoalPending} from './goals.js?v=0.12.9';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.9';
+import {mountFood} from './food-ui.js?v=0.12.9';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.9';
+import {mountGoals} from './goals-ui.js?v=0.12.9';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.9';
+import {backup,equal} from './sync.js?v=0.12.9';
+import {mountCloud} from './sync-ui.js?v=0.12.9';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.9';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.9';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.9';
+import {mountNavigation} from './navigation.js?v=0.12.9';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -623,11 +624,14 @@ function open(action,target){
   }else if(action==='physicalPhases'){
     const phases=physicalPhases(state,Date.now());
     for(const phase of phases){
-      const row=item(phase.name,'Pendiente de resolver'),controls=document.createElement('div');controls.className='mini-actions';
+      const phaseTask=state.tasks.find(t=>t.catalogKey===phase.key&&t.laundryLoadAt===phase.laundryLoadAt&&t.laundryLoadId===phase.laundryLoadId);
+      const row=item(phaseTask?.name??phase.name,phase.ready>Date.now()?'Disponible aprox. '+new Date(phase.ready).toLocaleString('es-ES',{dateStyle:'short',timeStyle:'short'}):'Pendiente de resolver'),controls=document.createElement('div');controls.className='mini-actions';
       const options=[['Ya está resuelta','resolve'],...(!state.closed?.[day()]&&definition(phase.key)?[['Aplazar','defer'],['Omitir hoy','omit']]:[])];
       for(const [label,operation] of options)controls.append(button(label,()=>finish('phaseAction',{...phase,operation}),'outline small'));
+      if(phase.key==='hang:valladolid'&&phaseTask&&!state.active&&!state.closed?.[day()])controls.append(button(phaseTask.dryMode==='dryer'?'Tender en lugar de secadora':'Usar secadora',()=>finish('laundryMode',{id:phaseTask.id,mode:phaseTask.dryMode==='dryer'?'line':'dryer'}),'outline small'));
       row.append(controls);$('fields').append(row);
     }
+    const loc=context(state,Date.now())?.location;if(HOMES.includes(loc)&&!state.active&&!state.closed?.[day()]&&!laundryBlocksWash(state,loc,Date.now())&&phases.some(p=>p.key==='collect-laundry:'+loc))$('fields').append(button('Poner otra lavadora',()=>finish('laundryNew'),'outline'));
     if(!phases.length)textField('No quedan fases iniciadas pendientes.');
   }else if(action==='closeDay'){
     const phases=unfinishedPhases(state,Date.now());if(phases.length){textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');$('fields').append(button('Revisar fases',()=>navigate('physicalPhases'),'outline small'));}

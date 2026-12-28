@@ -59,8 +59,8 @@ test('ocio con recursos y duraciones completas, no deuda ni materiales inventado
  let s=ctx('other');assert.ok(!find(s,'games'));assert.ok(!find(s,'film'));assert.ok(!find(s,'craft'));
  s=change(s,'catalogPreferences',{location:'other',screen:true},at(6));
  assert.ok(find(s,'games'));assert.ok(find(s,'film'));
- assert.equal(definition('film').divisible,false);assert.equal(definition('film').minutes,110);
- assert.equal(definition('puzzle').divisible,false);
+ assert.equal(definition('film').divisible,true);assert.equal(definition('film').minutes,110);
+ assert.equal(definition('puzzle').divisible,true);
  for(const r of rows(s))if(definition(r.task.catalogKey)?.hobby&&!definition(r.task.catalogKey).divisible)assert.equal(r.partial,false);
  assert.equal(realPending(find(s,'film')),false);
 });

@@ -35,7 +35,7 @@ test('omitir retirada no permite otro remojo; se puede aplazar, omitir otra vez 
 test('colada entre días y viviendas: omitir tender no cierra el ciclo; confirmar tender abre recogida',()=>{
  const n=at(8);let s=ctx(n);s=change(s,'record',{key:'laundry:valladolid'},n);s=phase(s,n+61*min,'hang:valladolid','omit');
  assert.ok(physicalPhases(s,n+62*min).some(p=>p.key==='hang:valladolid'));
- s=change(s,'closeDay',{},at(23));assert.ok(unfinishedPhases(s,at(23)).includes('Tender o secar la ropa'));
+ s=change(s,'closeDay',{},at(23));assert.ok(unfinishedPhases(s,at(23)).includes('Tender la ropa'));
  const tom=at(8,0,29);s=ctx(tom,'mataro',s);assert.ok(!physicalPhases(s,tom).some(p=>p.key==='hang:valladolid'));
  s=ctx(tom,'valladolid',s);s=phase(s,tom,'hang:valladolid','resolve');
  assert.ok(physicalPhases(s,tom).some(p=>p.key==='collect-laundry:valladolid'));assert.ok(!physicalPhases(s,tom).some(p=>p.key==='hang:valladolid'));

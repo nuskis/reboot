@@ -56,13 +56,13 @@ test('minutos de caminadora opcionales con propósito manual: no inventar pasos 
  assert.equal(value(s,'steps',n+11*min),0);assert.equal(s.history.find(h=>h.catalogKey==='work-walk').seconds,600);
  assert.ok(!has(s,'training'));assert.ok(!has(s,'pole'));
 });
-test('documental y ocio existente sin duplicar actividades ni fragmentar formatos; duración adaptativa',()=>{
+test('documental y ocio existente sin duplicar actividades y con avance flexible; duración adaptativa',()=>{
  const n=at(10);let s=ctx(n);
  for(const key of ['series','film','games','music','urban','craft','documentary'])assert.equal(CATALOG.filter(d=>d.key===key).length,1);
- assert.equal(definition('documentary').divisible,false);assert.equal(area({catalogKey:'documentary'}),'learning');
+ assert.equal(definition('documentary').divisible,true);assert.equal(area({catalogKey:'documentary'}),'learning');
  const t=s.tasks.find(t=>t.catalogKey==='documentary');assert.ok(t);
  for(let i=1;i<=3;i++){const prior=at(10,0,28-i);s.contexts[day(prior)]={work:false,train:false,location:'valladolid'};s.history.push({catalogKey:'documentary',status:'done',at:prior,seconds:1800});}
- assert.equal(estimate(s,t,n),1800);assert.ok(schedule(s,n).filter(x=>x.task.catalogKey==='documentary').every(x=>!x.partial));
+ assert.equal(estimate(s,t,n),1800);
 });
 test('formación profesional respeta ventanas discontinuas y no suma trabajo',()=>{
  const n=at(10);let s=add(ctx(n,true),[goal('worktime','work',{metric:'criterion',target:null,sources:[],workWindows:{'1':[[540,660],[840,960]]}})]);

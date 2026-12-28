@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.11.7**. Acción de adelanto visible, horario laboral estimado flexible y decisión expresa ante déficit. Pendiente de puerta de pruebas.
+**Versión: 0.11.7**. Acción de adelanto visible, horario laboral estimado flexible y decisión expresa ante déficit. Puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -69,3 +69,5 @@
 - **Puerta 0.11.5 superada:** [52235117934](https://github.com/nuskis/reboot/actions/runs/52235117934), candidata 6eb3a16dd6d6e30ea932203c0811fd1c6c467909. 258/258 Node locales y CI; seis suites Chromium, incluido adelanto de desayuno ligero, cronómetro de dos minutos, fuerza a las 06:30 y desayuno completo posterior. Preparación normal posterior y aprendizaje de duración comprobados con datos sintéticos. Sin cambios de esquema o protocolo; no se repite Supabase real ni se consultan datos personales ni se modifica Mi aventura diaria.
 
 - **Puerta 0.11.6 superada:** [52237654080](https://github.com/nuskis/reboot/actions/runs/52237654080), código 4ab91af483826ae144a2210ecd06c05366985743. 265/265 Node y seis suites Chromium; caso 06:58, recorrido completo, retrasos, avance parcial, elección pendiente y selector a 320 px, aplazamiento de leer/música y adelanto manual. Sin cambios en esquema ni protocolo de sincronización, sin datos personales ni prueba Supabase real en este bloque.
+
+- **Puerta 0.11.7 superada:** [52239112023](https://github.com/nuskis/reboot/actions/runs/52239112023), código a75d9f3e824ce75eba18276af2349adeee3d21fb. 270/270 Node, seis suites Chromium; 07:17 sin gimnasio, botones de preparación, desayuno, ducha, rutina y trabajo a 320 px, inicio real de trabajo temprano y preparación, bloqueo por requisito y aceptación explícita de déficit sin alterar objetivo. Sin cambios en esquema ni protocolo, sin datos personales ni prueba Supabase real.

@@ -89,3 +89,5 @@
 - 0.12.8: no confundir aplazar con rechazar ni el paso del reloj con completar alternativas; dos actividades distintas reales desbloquean la recomendación de ocio/aprendizaje (proyección pura por separado). Repetición voluntaria siempre, automática solo con objetivo pendiente; franja flexible solo en frecuencias de bajo impacto. Probar prioridad tras trabajo, tramos parciales, exceso de duración y conservación de compromisos.
 
 - 0.12.9: mantener fases de colada ligadas a sus realizaciones, no inferir fin físico por reloj; no imponer salidas de ocio ni agrupaciones de autocuidado.
+
+- 0.12.10: una revisión doméstica nunca equivale a realización; distinguir disponibilidad manual de deuda. Las aficiones continuables conservan progreso parcial voluntario, no los saldos de trabajo ni los hábitos diarios.

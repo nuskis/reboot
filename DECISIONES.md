@@ -412,3 +412,10 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 - Aleatoriedad estable de estancias; aspirar/barrer antes de fregar. Cocina tras uso real (platos, placa, fregadero, encimera); no duplicar limpieza y poder aplazar. Franjas domésticas orientativas y salidas reales para recados.
 - Autocuidado periódico individual, intervalo aprendido con realizaciones suficientes, afinidad con ducha sin agrupación obligatoria. Ocio libre y divisible, tiempo real; exploración aplazada repetidamente reduce frecuencia sin excluir.
 - No planificar salidas de ocio automáticamente; mantener paseo, ejercicio, compras y recados. Propuesta semanal Buscar planes para esta semana; los compromisos de ocio se añaden voluntariamente.
+
+## 0.12.10 — seis decisiones aprobadas
+- «No hace falta»: revisión sin realización ni deuda para mantenimiento doméstico no dependiente; disponible manualmente. Tras dos revisiones en días distintos, intervalo 1,5×, tras tres 2×, reinicio tras realización real. Nueva comida o uso de cocina reactiva la necesidad. No cierra fases físicas ni sustituye aspirar.
+- Agrupar recados conocidos compatibles, aprovechar salidas previstas, siempre registros y elección separados. No modificar prioridades de compra.
+- Mantener una sola instancia de recurrentes, prioridad por retraso (reglas existentes). No distribuir deuda automáticamente.
+- Conservar saldo parcial y favorecer continuación; aficiones continuables (lectura, película/serie, juegos, puzles, miniaturas y proyectos creativos) mantienen avance entre fechas como opción, sin deuda. Trabajo, hábitos y aprendizaje conservan política diaria y no se modifican minutos manualmente mediante esta mejora.
+- Cronómetro continúa en exceso, recalcula y aprende con muestras reales (existente), sin avisos nuevos. Huecos breves con tarea completa o tramo divisible. No añadir prioridades manuales.

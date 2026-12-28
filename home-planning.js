@@ -1,5 +1,5 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.9';
-import {catalogHistory,memo} from './planning-cache.js?v=0.12.9';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.10';
+import {catalogHistory,memo} from './planning-cache.js?v=0.12.10';
 const date=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
 export const lastDone=(s,k)=>catalogHistory(s,k).findLast(h=>h.status==='done');
@@ -11,16 +11,33 @@ export function saveHomeRatings(s,location,ratings,now){
   s.homeRatings[location][room]={value,date:date(now)};
  }
 }
+// Inspection is not completion: only physical records satisfy prerequisites.
+export const homeReviewAllowed=d=>!!(d?.homeKind&&d.priority==='maintenance'&&!d.dependent&&!d.homeCurtains&&!d.key.includes('-curtains-remove:')&&!d.onDemand);
+export function homeAssessment(s,d,now){
+ return catalogHistory(s,d.key).findLast(h=>h.at<=now&&['done','reviewed'].includes(h.status));
+}
+function reviewFrequency(s,d,now){
+ if(!homeReviewAllowed(d))return d.interval;
+ const records=catalogHistory(s,d.key).filter(h=>h.at<=now&&['done','reviewed'].includes(h.status));
+ const checked=new Set();for(let i=records.length-1;i>=0&&records[i].status==='reviewed';i--)checked.add(date(records[i].at));const streak=checked.size;
+ return Math.min(d.interval*2,Math.ceil(d.interval*(streak>=3?2:streak===2?1.5:1)));
+}
+export function homeReviewDue(s,d,now){
+ const last=homeAssessment(s,d,now);
+ if(last?.status!=='reviewed')return true;
+ if(d.key.startsWith('dishes:')&&s.history.some(h=>['prebreakfast','breakfast','midmorning','lunch','snack','dinner'].includes(h.catalogKey)&&h.status==='done'&&h.at>last.at&&h.at<=now&&(h.location??s.contexts?.[date(h.at)]?.location)===d.location))return true;
+ return domesticNeed(s,d,now).due||kitchenAfterUse(s,d,now);
+}
 export function domesticNeed(s,d,now,lead=0){
- const today=date(now), exact=lastDone(s,d.key), legacy=d.supersedes?lastDone(s,d.supersedes):null,last=exact??legacy;
+ const today=date(now), exact=homeAssessment(s,d,now), legacy=d.supersedes?lastDone(s,d.supersedes):null,last=exact??legacy;
  const contexts=memo(s,'home-contexts:'+today,()=>Object.entries(s.contexts??{}).filter(([a])=>a<=today).sort(([a],[b])=>a.localeCompare(b)));
  const visits=memo(s,'home-visits:'+today+':'+d.location,()=>contexts.filter(([,c])=>c.location===d.location).map(([a])=>a));
  const first=s.homeIntroduced?.[d.location]??visits[0]??today;
  const n=d.homeClock==='calendar'?days(last?date(last.at):first,today)+(last?0:1):visits.filter(a=>last?a>date(last.at):a>=first).length;
  const phase=1+[...d.key].reduce((v,c)=>v*31+c.charCodeAt(0)>>>0,0)%Math.max(1,Math.min(d.interval,30));
  const rating=s.homeRatings?.[d.location]?.[d.room]?.value;
- const threshold=last?d.interval:phase, due=n>=threshold;
- const early=!!exact&&!due&&lead>0&&n>=threshold-lead;
+ const threshold=last?reviewFrequency(s,d,now):phase, due=n>=threshold;
+ const early=exact?.status==='done'&&!due&&lead>0&&n>=threshold-lead;
  const impact=d.homeEssential?3:d.homeKind==='hygiene'?2:1;
  const score=(due?Math.min(24,Math.floor(n/Math.max(1,d.interval)*12))+Math.min(20,Math.max(0,n-threshold)*impact):early?-12:0)+(rating==='red'?24:rating==='yellow'?10:rating==='green'?-14:0);
  return {due,early,score,visits:n};
@@ -62,7 +79,7 @@ export function laundryTextilesDue(s,loc,now){
 }
 export function kitchenAfterUse(s,d,now){
  const base=d?.key?.split(':')[0];if(!['counter','hob','kitchen-sink'].includes(base))return false;
- const last=catalogHistory(s,d.key).findLast(h=>h.status==='done'&&h.at<=now)?.at??0;
+ const last=homeAssessment(s,d,now)?.at??0;
  return memo(s,'cooking:'+d.location+':'+now,()=>s.history.filter(h=>h.status==='done'&&h.at<=now&&date(h.at)===date(now)&&(/^(prep-(breakfast|lunch|dinner)|batch-cook|creative-cooking|cook)(:|$)/.test(h.catalogKey??''))&&(h.location??s.contexts?.[date(h.at)]?.location)===d.location)).some(h=>h.at>last);
 }
 export function floorOrderReady(s,d,now,virtual){

@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.9';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.12.10';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -291,7 +291,9 @@ export function kind(t){
   if(flexibleGoals.has(d.key)||d.priority==='goal'&&!['training','walk','pole'].includes(d.key))return 'goal';
   return 'habit';
 }
+export const continuableHobby=t=>['film','series','games','puzzle','miniatures','craft','writing','draw','photo-edit','reading','documentary'].includes(t.catalogKey);
 export function realPending(t){
+  if(t.reviewedOnly||t.partial&&continuableHobby(t))return false;
   const k=kind(t);
   if(k==='preparation')return false;
   if(['commitment','obligation','dependency'].includes(k))return true;

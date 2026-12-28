@@ -87,7 +87,7 @@ try {
  await p.goto(url+'legacy/');await p.getByText('Reboot 0.8.0',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.getByLabel('Hora habitual de levantarme (opcional)',{exact:true}).fill('07:15');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.12.9',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot 0.12.10',{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.wake.default,435);
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);

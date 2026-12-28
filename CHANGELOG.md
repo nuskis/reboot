@@ -1,4 +1,9 @@
 # Cambios
+## 0.12.10 — Revisión real y continuidad
+- No hace falta: revisión independiente y frecuencia adaptativa, disponible voluntariamente sin registrar realización.
+- Afinidad entre recados compatibles, sin fusionar registros ni cambiar prioridades de compra.
+- Conservar avance estimado de aficiones continuables, sin deuda de hábitos/trabajo; favorecer las pendientes parciales, aprovechar huecos de cinco minutos.
+- Mantener cronómetro, recálculo y aprendizaje existentes, sin avisos adicionales ni prioridades manuales.
 ## 0.12.9 — Coherencia doméstica y ocio flexible
 - Fases de colada ligadas a cada carga real; lavado 60 min, tendido 24 h, secadora opcional 195 min en Valladolid. Otra carga después del secado estimado, sin exigir recogida.
 - Aspirar antes de fregar, prioridad por textiles y cocina usada, aprovechar salidas reales, cuidado periódico orientativo y flexible.

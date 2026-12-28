@@ -629,7 +629,7 @@ function open(action,target){
     if(!phases.length)textField('No quedan fases iniciadas pendientes.');
   }else if(action==='closeDay'){
     const phases=unfinishedPhases(state,Date.now());if(phases.length){textField('Quedan fases de actividades iniciadas: '+phases.join(', ')+'.');$('fields').append(button('Revisar fases',()=>navigate('physicalPhases'),'outline small'));}
-    textField('Quedan '+state.tasks.filter(t=>t.date<=day()&&t.fixedStart==null&&realPending(t)).length+' obligaciones pendientes. Se recalcularán para los próximos días; no necesitas resolverlas ahora. Los compromisos sin confirmar quedarán en el historial.');
+    textField('Quedan '+state.tasks.filter(t=>t.date<=day()&&t.fixedStart==null&&realPending(t)).length+' actividades pendientes de hoy. Las obligaciones reales se conservan; el ocio, el aprendizaje y los hábitos se recalculan sin deuda. No necesitas resolverlas ahora. Los compromisos sin confirmar quedarán en el historial.');
     $('dialog-actions').append(button('Cerrar día',()=>finish('closeDay')));
   }
   $('dialog').showModal();

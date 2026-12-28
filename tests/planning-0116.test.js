@@ -23,9 +23,9 @@ test('06:58: preparación normal de cinco minutos no elimina el gimnasio viable'
  assert.ok(rows.filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
  const ids=startChoices(s,now,rows).map(x=>x.id);
  assert.ok(ids.includes(task(s,'gym-prepare').id));
- for(const k of ['gym-out','training','prep-breakfast'])assert.ok(!ids.includes(task(s,k).id));
- assert.match(startBlockReason(s,task(s,'gym-out'),now,rows),/Prepararme/);
- assert.match(startBlockReason(s,task(s,'prep-breakfast'),now,rows),/después del entrenamiento/);
+ for(const k of ['gym-out','prep-breakfast'])assert.ok(ids.includes(task(s,k).id));
+ assert.ok(!ids.includes(task(s,'training').id));
+ assert.match(startBlockReason(s,task(s,'training'),now,rows),/gimnasio/i);
  assert.deepEqual(s,snapshot);assert.equal(workGoal(s,now),510*60);
 });
 test('la cadena se recalcula durante cada cronómetro hasta el desayuno sin duplicar registros',()=>{
@@ -48,16 +48,15 @@ test('la cadena se recalcula durante cada cronómetro hasta el desayuno sin dupl
 test('retraso real: no inventa una sesión ni salta un compromiso',()=>{
  const s=seed(),now=at(7,20),before=structuredClone(s);
  assert.ok(!row(s,now,'training'));
- assert.match(startBlockReason(s,task(s,'gym-prepare'),now),/hueco completo/);
- assert.throws(()=>change(s,'startNow',{id:task(s,'gym-prepare').id},now),/hueco completo/);
+ assert.equal(change(s,'startNow',{id:task(s,'gym-prepare').id},now).active.id,task(s,'gym-prepare').id);
+ assert.throws(()=>change(s,'startNow',{id:task(s,'training').id},now),/gimnasio/i);
  assert.deepEqual(s,before);
 });
-test('avance parcial de una actividad manual respeta la pausa y conserva el resto',()=>{
+test('avance parcial permite retomar inmediatamente y conserva el resto',()=>{
  let s=initial(),now=at(8);s=change(s,'add',{name:'Actividad sintética',minutes:30},now);
  const id=s.tasks[0].id;s=change(s,'startNow',{id},now);now+=10*min;s=change(s,'partial',{},now);
- assert.equal(s.tasks[0].seconds,20*60);assert.ok(!startChoices(s,now).some(x=>x.id===id));
- assert.match(startBlockReason(s,s.tasks[0],now),/Aplazada/);
- now+=15*min;s=change(s,'startNow',{id},now);assert.equal(s.active.id,id);
+ assert.equal(s.tasks[0].seconds,20*60);assert.ok(startChoices(s,now).some(x=>x.id===id));
+ s=change(s,'startNow',{id},now);assert.equal(s.active.id,id);
  assert.equal(s.history.filter(h=>h.id===id&&h.status==='partial').length,1);
 });
 test('adelanto general: una actividad con franja posterior no queda bloqueada por su orden estimado',()=>{

@@ -1,4 +1,10 @@
 # Cambios
+## 0.12.0 — La usuaria decide
+- Separa previsión orientativa de inicio manual, incluidos aplazamientos y avances parciales; avisos de comidas, entrenamiento y déficit sin veto por objetivos.
+- Trabajo y descanso de duración elegida; sin pausas automáticas. Orden y horarios recomendados, dependencias físicas y compromisos fijos conservados.
+- Selector móvil y acceso a pendientes fuera de la previsión; cierre informativo y sueño orientativo.
+- Mismo esquema, almacenamiento e infraestructura de sincronización.
+
 ## 0.11.7 — Adelanto visible y preferencias reversibles
 - Todas las filas flexibles de Hoy, Plan y Pendientes tienen una acción de adelanto aun si hay una restricción real; se explica el motivo y, cuando existe, se ofrece iniciar el requisito. Los pasos de rutina también muestran su motivo en el selector.
 - El horario estimado por defecto de trabajo no impide un inicio voluntario antes de las 08:00; las franjas explícitas, compromisos, pausas, comidas y dependencias se mantienen.

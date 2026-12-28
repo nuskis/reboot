@@ -17,6 +17,7 @@ try{
  let n=at(17,5),s=ctx(at(15));s=change(s,'record',{key:'shower'},at(15));s=change(s,'plan',{name:'Clase sintética',sport:'pole',start:at(18),end:at(19)},n);
  let {p,c}=await open(s,n);
  await p.locator('#more').click();await p.locator('#menu').getByRole('button',{name:'Descansar',exact:true}).click();
+ await p.getByRole('button',{name:'Empezar descanso',exact:true}).click();
  await p.waitForFunction(()=>document.querySelector('#notice').textContent.includes('desplazamiento'));
  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active),null);await c.close();
  n=at(9,5);s=ctx(n);s.preferences={personalRoutines:{valladolid:{'am-serum':1,'am-sunscreen':1}}};

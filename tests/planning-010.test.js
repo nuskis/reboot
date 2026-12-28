@@ -37,6 +37,7 @@ test('decisión de entrenar hoy prevalece sobre objetivos semanales, con trabajo
 });
 test('trabajo ajustado: el entrenamiento no roba minutos viables ni se reduce; moverlo es una decisión expresa',()=>{
  const n=at(7);let s=ctx(n,true,true);
+ s=change(s,'plan',{name:'Compromiso sintético',start:at(9),end:at(10,30)},n);
  const before=structuredClone(s),r=rows(s,n),t=trainingWithoutSlot(s,n,r);
  assert.equal(work(r),360*60);assert.ok(t);assert.equal(t.seconds,5400);
  assert.ok(!find(r,'gym-out'));assert.deepEqual(s,before);
@@ -47,12 +48,12 @@ test('trabajo ajustado: el entrenamiento no roba minutos viables ni se reduce; m
  assert.equal(s.tasks.find(x=>x.id===t.id).seconds,5400);assert.deepEqual(s.history,before.history);
  assert.ok(!trainingWithoutSlot(s,n,rows(s,n)));
 });
-test('reserva tras trabajo real: no consume su pausa ni invade el límite de fuerza',()=>{
+test('reserva tras trabajo real sin pausa forzada ni invadir límite de fuerza',()=>{
  const n=at(10);let s=ctx(n,true,true);
  s=change(s,'preferences',{workMinutes:110},n);
  s=change(s,'record',{key:'work',minutes:50},n);
  const r=rows(s,n),gym=find(r,'training'),prepare=find(r,'gym-prepare');
- assert.ok(gym&&prepare);assert.ok(prepare.start>=n+breakMinutes(s,n)*min);assert.equal(gym.seconds,5400);
+ assert.ok(gym&&prepare);assert.ok(prepare.start>=n);assert.equal(gym.seconds,5400);
  assert.ok(gym.end<=at(19));
 });
 test('sin hueco y con avance previo, no se mueve automáticamente ni se ofrece traslado de sesión iniciada',()=>{

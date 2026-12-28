@@ -25,11 +25,11 @@ test('energía heredada no cambia las alternativas concretas, no cuotas de apren
  assert.ok(r.filter(x=>kind(x.task)==='goal'&&definition(x.task.catalogKey).effort>=2).length<=standard.filter(x=>kind(x.task)==='goal'&&definition(x.task.catalogKey).effort>=2).length);
  s=change(s,'chooseRest',{minutes:15},at(15));assert.equal(s.active.id,find(s,'rest').id);assert.equal(find(s,'rest').seconds,900);
 });
-test('laborable: bloques y pausas, sin solapes con compromisos y con aviso si no cabe la jornada',()=>{
+test('laborable: bloques sin pausa impuesta, sin solapes con compromisos y con aviso si no cabe la jornada',()=>{
  let s=ctx('valladolid',true,false);s=change(s,'plan',{name:'Reunión',start:at(11),end:at(12)},at(6));
  s=change(s,'preferences',{energy:'auto',workMinutes:300},at(6));const r=schedule(s,at(6)),w=r.filter(x=>x.task.catalogKey==='work');valid(r);
  assert.equal(w.reduce((n,x)=>n+x.seconds,0),300*60);assert.ok(w.every(x=>x.seconds<=50*60&&x.end<=at(19)));
- for(let i=1;i<w.length;i++)assert.ok(w[i].start>=w[i-1].end+5*min);
+ for(let i=1;i<w.length;i++)assert.ok(w[i].start>=w[i-1].end);
  assert.ok(r.some(x=>x.task.name==='Reunión'&&x.start===at(11)&&x.end===at(12)));
  s=change(s,'preferences',{energy:'auto',workMinutes:720},at(6));assert.ok(notices(s,at(6)).some(x=>x.includes('No encaja todo el trabajo')));
 });

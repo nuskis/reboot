@@ -25,26 +25,25 @@ test('07:17 sin gimnasio: trabajar o preparar el desayuno ahora aunque su previs
   assert.ok(schedule(next,now).filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
  }
  assert.deepEqual(s,snapshot);
- assert.match(startBlockReason(s,task(s,'breakfast'),now,rows),/Preparar el desayuno/);
- assert.throws(()=>change(s,'startNow',{id:task(s,'breakfast').id},now),/Preparar el desayuno/);
+ assert.ok(startChoices(s,now,rows).some(x=>x.id===task(s,'breakfast').id));
+ assert.equal(change(s,'startNow',{id:task(s,'breakfast').id},now).active.id,task(s,'breakfast').id);
 });
-test('un horario laboral explícito sigue siendo un límite y no admite adelanto fuera de él',()=>{
+test('un horario laboral explícito orienta la previsión y permite adelantar fuera de él',()=>{
  let s=seed();
  s=acceptGoalBatches(s,[{batch_id:'synthetic-work-window',payload:[{id:'work-window',name:'Horario sintético',metric:'criterion',period:'week',start:'2026-12-01',target:null,actions:['work'],sources:[],workWindows:{1:[[480,840],[900,1110]]}}]}]);
- assert.ok(!startChoices(s,now).some(c=>c.id===task(s,'work').id));
- assert.throws(()=>change(s,'startNow',{id:task(s,'work').id},now));
+ assert.ok(startChoices(s,now).some(c=>c.id===task(s,'work').id));
+ assert.equal(change(s,'startNow',{id:task(s,'work').id,workMinutes:20},now).active.segmentSeconds,1200);
 });
-test('07:17: déficit laboral voluntario exige elección expresa, no altera el objetivo ni la cita',()=>{
+test('07:17: déficit laboral voluntario no veta la elección, no altera el objetivo ni la cita',()=>{
  const s=seed(),t=task(s,'shower'),snapshot=structuredClone(s);
- assert.throws(()=>change(s,'startNow',{id:t.id},now),/reduciría el trabajo/);
- const n=change(s,'startNow',{id:t.id,allowWorkDeficit:true},now);
+ const n=change(s,'startNow',{id:t.id},now);
  assert.equal(n.active.id,t.id);assert.equal(workGoal(n,now),workGoal(s,now));assert.deepEqual(n.history,s.history);
  assert.ok(schedule(n,now).filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
  assert.deepEqual(s,snapshot);
 });
-test('confirmar déficit nunca permite saltar una dependencia o compromiso',()=>{
+test('la flexibilidad de comidas nunca permite saltar un compromiso',()=>{
  const s=seed();
- assert.throws(()=>change(s,'startNow',{id:task(s,'breakfast').id,allowWorkDeficit:true},now),/Preparar el desayuno/);
+ assert.equal(change(s,'startNow',{id:task(s,'breakfast').id},now).active.id,task(s,'breakfast').id);
  const blocked=change(s,'plan',{name:'Bloque sintético',start:now,end:now+60*min},now);
  assert.throws(()=>change(blocked,'startNow',{id:task(blocked,'shower').id,allowWorkDeficit:true},now),/Compromiso/);
 });

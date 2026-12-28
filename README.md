@@ -149,3 +149,7 @@ Desde Plan, Pendientes o Elegir actividad pendiente de hoy puedes iniciar una ac
 Aplazar ocio o una propuesta personal/formativa flexible suele ofrecer otra actividad y espera al menos una hora antes de volver a proponer la aplazada. Puedes adelantarla manualmente sin esperar. Los descansos obligatorios no cambian.
 
 Si el botón Adelantar a ahora no puede iniciar una actividad, abre una explicación con el requisito real. Puedes comenzar trabajo antes de la franja estimada si no tienes franjas explícitas y puedes aceptar una pérdida de minutos previstos sin modificar el objetivo. Ninguna confirmación salta comidas, dependencias ni compromisos.
+
+
+### Planificación flexible desde 0.12.0
+Las franjas del plan, recuperación, orden y objetivos son recomendaciones. En Hoy, Plan y Pendientes se puede iniciar una actividad disponible o elegirla en el selector, aunque esté aplazada o parcialmente realizada. El trabajo permite elegir de 1 a 120 minutos; el descanso se inicia voluntariamente con duración propia. Si se perdería una comida o el entrenamiento en la previsión se informa y se ofrecen decisiones explícitas; no se borra lo pendiente ni se reduce el objetivo de trabajo. Los compromisos fijos, ubicación, disponibilidad real y requisitos físicos conservan su protección. La hora de acostarse es orientativa; la fecha cambia a medianoche como antes. El cierre es explícito. No hay migración de datos ni cambio de sincronización.

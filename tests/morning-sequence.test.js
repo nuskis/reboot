@@ -60,12 +60,12 @@ test('regresión 08:21: cuatro minutos antes de un compromiso, baño cabe y caf�
  assert.ok(!s.history.some(h=>h.routineKey==='am-coffee-prepare'));
  assert.ok(part(schedule(s,n+2*min),'coffee-prepare'));
 });
-test('baño aplazado o aprendido largo no permite café por un hueco corto; omisión explícita sí',()=>{
+test('baño aplazado conserva orden recomendado, pero se puede preparar café voluntariamente',()=>{
  const n=at(8,21);let s=ctx(n,'valladolid',false,true);
  s=change(s,'routineStep',{key:'am-bathroom',operation:'defer'},n);
  let r=schedule(s,n),bath=part(r,'bathroom'),coffee=part(r,'coffee-prepare');
  assert.ok(bath&&coffee&&bath.start>=n+15*min&&bath.end<=coffee.start);
- assert.throws(()=>change(s,'routineStep',{key:'am-coffee-prepare',operation:'start'},n),/Primero ve al baño/);
+ assert.equal(change(s,'routineStep',{key:'am-coffee-prepare',operation:'start'},n).active.routineStep,'am-coffee-prepare');
  s=change(s,'routineStep',{key:'am-bathroom',operation:'omit'},n);
  r=schedule(s,n);assert.ok(!part(r,'bathroom'));assert.ok(part(r,'coffee-prepare'));
  let a=ctx(n,'other');for(let d=20;d<=22;d++)a.history.push({routineKey:'am-bathroom',routineDate:day(at(8,0,d)),location:'other',status:'done',at:at(8,0,d),seconds:10*60});

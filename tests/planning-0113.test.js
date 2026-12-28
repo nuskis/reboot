@@ -18,7 +18,8 @@ test('prioridad expresa: sesión completa a las 06:30, reuniones y comidas intac
  assert.deepEqual(s,before);assert.equal(p.start,at(5));assert.equal(p.workExpected,510*60);
  assert.ok(p.workPlanned<flexible.workPlanned);assert.equal(p.workPlanned,workRowSeconds(p.rows));assert.equal(p.meetingPlanned,3600);
  assert.ok(!p.trainingMissing);assert.equal(row(p,'training').start,at(6,30));assert.equal(row(p,'training').seconds,5400);
- for(const key of ['gym-prepare','gym-out','gym-back','shower','care','breakfast','midmorning','lunch','snack','dinner','rest'])assert.ok(row(p,key),key);
+ for(const key of ['gym-prepare','gym-out','gym-back','shower','care','breakfast','midmorning','lunch','snack','dinner'])assert.ok(row(p,key),key);
+ assert.ok(!row(p,'rest'));
  for(const t of p.plans)assert.ok(p.rows.some(x=>x.task.id===t.id&&x.start===t.fixedStart&&x.end===t.fixedEnd));
  assert.ok(p.rows.every((r,i)=>!i||r.start>=p.rows[i-1].end));
  const actual=refresh(s,at(5));assert.equal(actual.contexts[date].trainPriority,true);assert.equal(schedule(actual,at(5)).find(x=>x.task.catalogKey==='training').start,at(6,30));
@@ -39,10 +40,10 @@ test('el objetivo laboral de mañana solo cambia por edición explícita',()=>{
  s=prepare(s,{trainPriority:false});assert.equal(previewTomorrow(s,n).workExpected,14400);
  assert.throws(()=>prepare(s,{workMinutes:721}));s=prepare(s,{workMinutes:null});assert.equal(previewTomorrow(s,n).workExpected,30600);
 });
-test('prioridad respeta la recuperación tras trabajo registrado y el traslado expreso',()=>{
+test('prioridad tras trabajo registrado y traslado expreso',()=>{
  const time=at(10);let s=change(initial(),'context',{location:'valladolid',work:true,train:true,trainPriority:true},time);
  s=change(s,'record',{key:'work',minutes:50},time);
- const r=schedule(s,time),gym=r.find(x=>x.task.catalogKey==='training'),prep=r.find(x=>x.task.catalogKey==='gym-prepare');assert.ok(gym&&prep);assert.ok(prep.start>=time+breakMinutes(s,time)*min);assert.equal(gym.seconds,5400);
+ const r=schedule(s,time),gym=r.find(x=>x.task.catalogKey==='training'),prep=r.find(x=>x.task.catalogKey==='gym-prepare');assert.ok(gym&&prep);assert.ok(prep.start>=time);assert.equal(gym.seconds,5400);
  s=change(s,'plan',{name:'Bloque sintético',start:time,end:at(20)},time);
  const pending=trainingWithoutSlot(s,time,schedule(s,time));assert.ok(pending);
  s=change(s,'tomorrow',{id:pending.id},time);assert.equal(s.contexts[day(time)].train,false);assert.equal(s.contexts[day(time)].trainPriority,undefined);
@@ -86,7 +87,7 @@ test('la preparación del desayuno normal queda después del gimnasio y no se co
  const after=schedule(recorded,at(5,30));
  assert.ok(after.find(r=>r.task.catalogKey==='prep-breakfast').start>=after.find(r=>r.task.catalogKey==='training').end);
 });
-test('desayuno ligero aprende duración de cronómetros comparables y no se adelanta si no existe secuencia matinal',()=>{
+test('desayuno ligero aprende duración de cronómetros comparables y puede adelantarse aunque no exista secuencia matinal',()=>{
  const now=at(5),s=refresh(scenario(true),now);
  for(let d=25;d<=27;d++){
   const previous=at(6,0,d);s.contexts[day(previous)]={location:'valladolid',work:true,train:true};
@@ -97,5 +98,5 @@ test('desayuno ligero aprende duración de cronómetros comparables y no se adel
  blocked=change(blocked,'plan',{name:'Bloque sintético',start:at(6),end:at(20)},now);
  assert.ok(!schedule(blocked,now).some(r=>r.task.catalogKey==='prebreakfast'));
  const pending=blocked.tasks.find(t=>t.catalogKey==='prebreakfast');
- assert.ok(!startChoices(blocked,now).some(x=>x.id===pending?.id));
+ assert.ok(startChoices(blocked,now).some(x=>x.id===pending?.id));
 });

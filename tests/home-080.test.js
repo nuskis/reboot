@@ -33,10 +33,10 @@ test('parcial manual y con cronómetro nunca completa; completa solo la tarea, n
  const n=at()+16*60000;s=change(s,'start',{id:t.id},n);s=change(s,'partial',{},n+10*60000);assert.equal(s.history.at(-1).status,'partial');assert.equal(s.history.at(-1).seconds,600);
  s=change(s,'done',{id:t.id},n+26*60000);assert.equal(s.history.at(-1).status,'done');assert.ok(!task(s,t.catalogKey));assert.ok(task(s,other.catalogKey));
 });
-test('dependencia de encimera y suelos: inicio voluntario no se salta requisito',()=>{
+test('encimera y suelos: el orden recomendado no veta el inicio voluntario',()=>{
  let s=ctx(),d=definition('counter:valladolid'),n=at();
  if(!task(s,d.key))s.tasks.push({id:s.nextId++,name:d.name,catalogKey:d.key,location:d.location,seconds:600,date:day(n),ready:n});
- const t=task(s,d.key);assert.throws(()=>change(s,'start',{id:t.id},n),/previa/);assert.ok(!startChoices(s,n).some(c=>c.id===t.id));
+ const t=task(s,d.key);assert.ok(startChoices(s,n).some(c=>c.id===t.id));assert.equal(change(s,'startNow',{id:t.id},n).active.id,t.id);
  s=change(s,'done',{id:task(s,'counter-tidy:valladolid').id},n);
  assert.equal(change(s,'start',{id:t.id},n).active.id,t.id);
 });

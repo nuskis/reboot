@@ -364,3 +364,23 @@ Aplazar una propuesta discrecional sin intervalo explícito retrasa su nueva pro
 
 ## Adelanto visible y preferencias reversibles (0.11.7)
 Toda fila flexible de hoy mantiene su acción de adelantar: si no es viable se explica el motivo y se ofrece el requisito disponible. El horario laboral automático es una preferencia, no una prohibición manual; los horarios explícitos y las pausas sí son límites. Un déficit laboral adicional exige decisión expresa sin alterar el objetivo.
+
+
+## Control de la planificación por la usuaria (0.12.0)
+Estas 14 decisiones prevalecen sobre restricciones anteriores de horario, recuperación, orden y protección de previsiones:
+1. Comidas: horarios orientativos, adelantar/aplazar/omitir individualmente. Si una decisión desplaza comidas, informar y conservarlas pendientes o resolverlas expresamente.
+2. Trabajo: franjas orientativas; duración del bloque elegida (1–120 min), avance real y déficit informativo. No cambiar el objetivo automáticamente.
+3. Descansos: actividades voluntarias de duración elegida; nunca insertar pausas automáticas ni bloquear otra actividad por recuperación.
+4. Mañana: orden recomendado, pasos individuales; solo requisitos físicos.
+5. Entrenamiento: recomendación o prioridad elegida; preparación, desplazamiento y sesión independientes; conservar horario real de apertura y llegada, compromisos y decisión de no entrenar.
+6. Autocuidado: frecuencia y orden orientativos, pasos independientes.
+7. Tareas domésticas: necesidad y frecuencia orientativas; sin cuota obligatoria ni veto manual por carga estimada; ubicación y dependencias físicas reales permanecen.
+8. Ocio y aprendizaje: objetivos orientativos, variedad; al aplazar favorecer categorías distintas y permitir adelantar pendientes, no imponer sustitutos similares.
+9. Sueño: recomendar sin cerrar automáticamente ni vetar la elección manual antes del cambio de fecha.
+10. Compromisos fijos: no desplazar automáticamente; ofrecer tramo divisible que cabe cuando corresponda.
+11. Dependencias: distinguir requisitos físicos de orden recomendado; no inventar registros.
+12. Duraciones: estimación aprendida y tiempo real, terminar antes/después, guardar parcial y retomar; elección explícita del bloque laboral o descanso.
+13. Animales: prioridad recomendada; registro, adelanto y aplazamiento individual.
+14. Pendientes: conservar obligaciones reales y recalcular por necesidad; cierre informativo sin resolver todas las pendientes. Mantener política de recurrencia y frontera de fecha existente.
+
+El motor mantiene previsión automática orientativa y ejecución manual separadas. Un impacto previsto en una comida no equivale a cancelarla. No se altera esquema, cuentas ni protocolo de sincronización. No se garantiza una optimización exhaustiva ni la permanencia del día anterior tras medianoche.

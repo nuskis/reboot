@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.12.5**. Correcciones de avance parcial en ducha y preparación de compromisos. Publicación condicionada a la puerta de pruebas.
+**Versión: 0.12.5**. Correcciones de avance parcial en ducha y preparación de compromisos. Puerta de pruebas superada.
 - Interfaz: Hoy, Mi espacio y subviews; decisiones 1–24 en DECISIONES.md. Recuperación segura de base confirmada y comparación sin ancestro. Objetivos, Alimentación y Compra disponibles en Mi espacio; no hay accesos a módulos futuros. Esquema JSON 1 conservado.
 - Corrección del escenario descanso obsoleto / ducha remota: renderizado confirmado, revisiones sin caché y recuperación de foco/visibility/pageshow. El cierre de sesión espera consultas activas. No se han consultado datos personales.
 - Desplegables separados; revisión de sincronización con diagnóstico y fusión segura de correcciones/realizaciones independientes. Validado en Chromium y Supabase real.
@@ -81,3 +81,5 @@
 - **Puerta 0.12.3 superada:** [52254349471](https://github.com/nuskis/reboot/actions/runs/52254349471), código c86925b304057079cb6abd8e34257cae936507b9. 287 pruebas Node y seis suites Chromium; hora fija comprobada a 320/390 px. Sin datos personales ni cambios del esquema.
 
 - **Puerta 0.12.4 superada:** [52262419882](https://github.com/nuskis/reboot/actions/runs/52262419882), código e0780f285e22da06ac2accf637df3b81340393fa. 298 pruebas Node y seis suites Chromium; controles correspondientes a preparación y pelo verificados a 320/390 px. Prueba sintética de fusión de referencias; sin nuevo ensayo contra Supabase ni acceso a datos personales.
+
+- **Puerta 0.12.5 superada:** [52281526785](https://github.com/nuskis/reboot/actions/runs/52281526785), código ebca7675e1452f59033532be8c14f632a94f6d41. 301 pruebas Node locales y CI; seis suites Chromium en CI, incluida reanudación de ducha con lavado en móvil 320 px. Además, 25 escenarios sintéticos de apertura, ubicaciones, compromisos y comidas, con planificación pura. Sin cambios de protocolo ni acceso a datos personales; no se repite Supabase real. Los avances históricos ambiguos no se reconstruyen.

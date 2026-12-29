@@ -10,7 +10,7 @@ import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from '.
 import {backup,equal} from './sync.js?v=0.12.11';
 import {mountCloud} from './sync-ui.js?v=0.12.11';
 import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.11';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.11';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.11';
 import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.11';
 import {mountNavigation} from './navigation.js?v=0.12.11';
 const $=id=>document.getElementById(id);
@@ -79,14 +79,18 @@ function rowChoice(row,choices){
 }
 // All flexible rows expose the action. Starting is still transactional:
 // if a real constraint prevents it, explain it rather than hide the control.
-function requestAdvance(target,choice){
+function requestAdvance(target,choice,preview){
   if(choice&&target.task.catalogKey==='rest'){open('restChoice');return;}
   if(!choice){open('advanceReview',{...target,choice});return;}
   try{
-    const now=Date.now(),next=change(state,'startNow',choice,now),impact=advanceImpact(state,next,now);
+    const now=preview?.now??Date.now(),impact=previewAdvance(state,choice,now,preview?.before);
     if(impact.meals.length||impact.training){open('advanceReview',{...target,choice,impact});return;}
     if(run('startNow',choice))nav.show('today');
   }catch(e){open('advanceReview',{...target,choice,reason:e.message});}
+}
+function requestCurrentAdvance(t){
+  const now=Date.now(),before=schedule(state,now),choice=startChoices(state,now,before).find(x=>x.id===t.id);
+  requestAdvance({task:t},choice,{now,before});
 }
 function advanceButton(row,choice,target){
   const task=target?.task;
@@ -192,7 +196,7 @@ function renderScoped(){
     $('actions').append(button('Registrar progreso',()=>open('goalRecord',{id:t.goalId})),button('Aplazar',()=>run('goalReminder',{id:t.goalId,defer:true}),'outline secondary-action'));
     $('menu').append(button('Omitir hoy',()=>run('goalReminder',{id:t.goalId})));
   }else if(t){
-    $('actions').append(button('Empezar',()=>t.fixedStart!=null?run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds}):requestAdvance({task:t},startChoices(state,Date.now()).find(x=>x.id===t.id))),button('Hecho',()=>t.catalogKey==='work'?open('recordWork',t):(['english','work'].includes(t.sport)||durationGoal(state,t.catalogKey,now))?open('recordDuration',t):run('done',{id:t.id,...($('activity-title').textContent.endsWith(' y lavar el pelo')?{includeHair:true}:{})}),'outline secondary-action'));
+    $('actions').append(button('Empezar',()=>t.fixedStart!=null?run('start',{id:t.id,plannedSeconds:shown.planned||shown.seconds}):requestCurrentAdvance(t)),button('Hecho',()=>t.catalogKey==='work'?open('recordWork',t):(['english','work'].includes(t.sport)||durationGoal(state,t.catalogKey,now))?open('recordDuration',t):run('done',{id:t.id,...($('activity-title').textContent.endsWith(' y lavar el pelo')?{includeHair:true}:{})}),'outline secondary-action'));
     if(t.catalogKey==='plants:valladolid'&&!state.tasks.some(x=>['plant-soak:valladolid','plant-drain:valladolid'].includes(x.catalogKey))&&!physicalPhases(state,now).some(x=>x.key==='plant-drain:valladolid'))$('menu').append(button('Preparar riego por inmersión',()=>run('plantSoak')));
     if(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey)&&HOMES.includes(c?.location)){if(!state.tasks.some(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)))$('menu').append(button('Incluir lavado del pelo',()=>run('hairToday',{key:'hair-wash'})));if(!state.tasks.some(x=>x.catalogKey==='hair-mask'&&x.date<=day(now)))$('menu').append(button('Preparar mascarilla hoy',()=>run('hairToday',{key:'hair-mask'})));}
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
@@ -392,7 +396,7 @@ function open(action,target){
       save(impact?'Empezar y mantener pendientes':'Empezar ahora',()=>{
         const data=choice;
         try{
-          const at=Date.now(),next=change(state,'startNow',data,at),warning=advanceImpact(state,next,at);
+          const at=Date.now(),warning=previewAdvance(state,data,at);
           if((warning.meals.length||warning.training)&&(!impact||warning.meals.some(name=>!impact.meals.includes(name))||warning.training&&!impact.training)){
             navigate('advanceReview',{task,choice:data,impact:warning});return;
           }

@@ -34,7 +34,7 @@ try{
   }
   assert.equal(await p.locator('#activity-title').innerText(),'Prueba inicio');
   await measure('start',actions.getByRole('button',{name:'Empezar',exact:true}),()=>!document.querySelector('#timer').hidden);
-  assert.ok(results.start.plans<=2,'El inicio ordinario no recalcula la previsión para validar límites sin pole');
+  assert.ok(results.start.plans<=4,'Previsión compartida, impacto, revalidación transaccional y render; no recalcular de nuevo: '+JSON.stringify(results.start));
   await p.evaluate(()=>globalThis.__plans=0);await p.clock.fastForward(4000);
   assert.equal(await p.evaluate(()=>globalThis.__plans),0,'El tick no debe planificar cada segundo');
   await measure('finish',actions.getByRole('button',{name:'Terminar',exact:true}),()=>document.querySelector('#timer').hidden);

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {initial,change,day,schedule,startChoices,notices} from '../core.js';
+import {initial,change,day,schedule,startChoices,notices,advanceImpact,previewAdvance} from '../core.js';
 import {planningScope} from '../planning-cache.js?v=0.12.11';
 import {CATALOG} from '../catalog.js';
 const n=new Date(2026,11,27,15).getTime(),min=60000;
@@ -28,4 +28,13 @@ test('inicio, finalización, aplazamiento y omisión preservan el historial ante
  assert.equal(s.history.filter(h=>h.id===ids.Inicio&&h.status==='done').length,1);
  assert.equal(s.history.filter(h=>h.id===ids.Omitir&&h.status==='cancelled').length,1);
  assert(s.tasks.find(t=>t.id===ids.Aplazar)?.deferred);
+});
+
+test('la vista previa de inicio reutiliza la previsión sin alterar el estado ni el impacto',()=>{
+ let s=change(initial(),'context',{location:'valladolid',work:true,train:false},n);
+ s=change(s,'add',{name:'Elección sintética',minutes:20},n);
+ const f=schedule(s,n),choice=startChoices(s,n,f).find(x=>x.name==='Elección sintética');
+ assert.ok(choice);const saved=structuredClone(s),next=change(s,'startNow',choice,n);
+ assert.deepEqual(previewAdvance(s,choice,n,f),advanceImpact(s,next,n,f));
+ assert.deepEqual(s,saved);
 });

@@ -284,6 +284,11 @@ export function advanceImpact(s,next,now=Date.now(),before=schedule(s,now)){
   const meals=lost.filter(r=>MEALS.some(m=>m.key===r.task.catalogKey)||definition(r.task.catalogKey)?.prepFor||r.task.catalogKey==='prep-breakfast');
   return {meals:[...new Set(meals.map(r=>r.task.name))],mealTasks:[...new Map(meals.map(r=>[r.task.id,{id:r.task.id,name:r.task.name}])).values()],workMinutes:Math.max(0,Math.ceil((workRowSeconds(before)-workRowSeconds(after))/60)),training:lost.some(r=>r.task.catalogKey==='training')};
 }
+// Pure impact preview. The actual start still revalidates the latest storage and clock.
+export function previewAdvance(s,data,now=Date.now(),before=schedule(s,now)){
+  const next=changeWithForecast(s,'startNow',data,now,before);
+  return advanceImpact(s,next,now,before);
+}
 export function simultaneousChoices(s,now=Date.now()){
   const a=s.active,t=s.tasks.find(t=>t.id===a?.id),c=context(s,now);
   if(!a||!t)return [];
@@ -518,7 +523,8 @@ function linkedFoodHistory(s,e){
  // only uniquely identifiable same-time, same-kind realizations; never guess.
  const candidates=matches.filter(expected);return candidates.length===1?candidates[0]:null;
 }
-export function change(state,action,data={},now=Date.now()){
+export function change(state,action,data={},now=Date.now()){return changeWithForecast(state,action,data,now);}
+function changeWithForecast(state,action,data,now,beforeForecast){
   const f=foodData(state);
   if(action.startsWith('food')){
     const event=['foodUndoMeal','foodUndoCook'].includes(action)&&f?.events.find(e=>e.id===data.id&&!e.void);
@@ -527,7 +533,7 @@ export function change(state,action,data={},now=Date.now()){
     if(linked)return change(next,'undoCompletion',{id:linked.id,at:linked.at,record:linked},now);
     return refresh(next,now);
   }
-  if(!f)return changeBase(state,action,data,now);
+  if(!f)return changeBase(state,action,data,now,beforeForecast);
   let base=state;
   if(action==='undoCompletion'||action==='undoShower'){
     base=structuredClone(state);
@@ -539,7 +545,7 @@ export function change(state,action,data={},now=Date.now()){
   }
   const target=action==='record'?(state.tasks.find(t=>t.catalogKey===data.key&&t.date<=day(now))??{catalogKey:data.key,date:day(now)}):state.tasks.find(t=>t.id===(state.active?.id??data.id))??(data.id==null?available(state,now)[0]:null);
   const binding=action==='record'?foodTask(state,target,now):state.active?.foodBinding??foodTask(state,target,now);
-  const next=changeBase(base,action,data,now);
+  const next=changeBase(base,action,data,now,beforeForecast);
   if(['start','startNow'].includes(action)&&next.active&&!state.active){const t=next.tasks.find(t=>t.id===next.active.id),b=foodTask(next,t,now);if(b)next.active.foodBinding=structuredClone(b);}
   if(['done','finish','record'].includes(action)&&binding&&next.history.slice(state.history.length).some(h=>h.status==='done'&&(target?.id==null||h.id===target.id))){
     const oldCount=foodData(next).events.length;completeFoodTask(next,binding,now,f.plan);
@@ -548,11 +554,11 @@ export function change(state,action,data={},now=Date.now()){
   }
   return refreshFoodState(next,now);
 }
-function changeBase(state, action, data = {}, now = Date.now()) {
+function changeBase(state, action, data = {}, now = Date.now(),beforeForecast) {
   const s = structuredClone(state);
   s.contexts ??= {};
   if(action==='startNow'){
-    const before=schedule(s,now);
+    const before=beforeForecast??schedule(s,now);
     const choice=startChoices(s,now,before).find(x=>data.key!=null?x.key===data.key:data.id!=null&&x.id===data.id);
     if(!choice)throw Error(data.id!=null?startBlockReason(s,s.tasks.find(t=>t.id===data.id),now,before):'El paso ya no cabe ahora o tiene un requisito físico pendiente.');
     if(choice.key)return change(s,'routineStep',{key:choice.key,operation:'start',advance:true,executionId:data.executionId},now);

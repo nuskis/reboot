@@ -1,6 +1,6 @@
 # Cambios
 ## 0.12.11 — Rendimiento local
-- Evitar previsiones redundantes al iniciar; conservar límites de compromisos, pole y dependencias.
+- Evitar previsiones redundantes al iniciar, reutilizar la previsión en la evaluación de impactos y revalidar al confirmar; conservar límites de compromisos, pole y dependencias.
 - Reutilizar cálculos e índices de historial en ámbitos de lectura, evitar conversiones de fecha repetidas y deduplicar elecciones aceptadas.
 - Pruebas sintéticas de cuatro acciones y cronómetro; sin cambios de esquema, datos ni protocolo de sincronización.
 ## 0.12.10 — Revisión real y continuidad

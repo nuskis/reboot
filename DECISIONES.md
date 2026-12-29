@@ -423,10 +423,13 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 ### Buscador de actividad (0.12.12)
 - En Empezar otra actividad y Elegir actividad pendiente de hoy, filtrar las actividades elegibles por nombre, sin distinguir mayúsculas ni tildes; si no hay coincidencias no se puede iniciar. Mantener validación de disponibilidad al confirmar y motivos de bloqueo existentes.
 
-### Alimentación y compras — rediseño aprobado, pendiente de implementar
+### Alimentación y compras — rediseño 0.13.0 (candidata)
 - Un módulo con menú vigente y lista de compra; retirar inventario activo, registro nutricional, estadísticas y gestión de recetas. Mantener el recetario existente y archivar los datos anteriores sin eliminarlos ni acceder a datos privados.
 - Botón manual Preparar nuevo menú, elegir inicio, 3 o 4 días, domicilio y raciones (1 por defecto, editable), indicar días previstos de entrenamiento. Un solo menú vigente, sin generación automática ni siguiente bloque hasta terminar el actual; aviso discreto al finalizar.
 - Exclusivamente recetas del recetario; tres alternativas por comida al preparar el menú. Un menú fijo repetido en días de entrenamiento y otro fijo repetido en descanso, priorizando ingredientes comunes. Selección inicial antes de comprar; no regeneración de un bloque activo. Hoy aplica la decisión real de entrenar y reajusta solo comidas pendientes si cambia, sin alterar lista de compra ni registros previos.
 - Lista calculada por cantidades, secciones, marcar Ya tengo y comprado, añadir productos manuales y selección rápida de habituales sin inclusión automática. Solo marcar lo efectivamente comprado; pendientes restantes no se borran. No verificar inventario ni bloquear cocinar/comer por la lista. Proponer compra antes de necesitar ingredientes, agrupar con recados compatibles.
 - Platos concretos en Hoy, preparación solo cuando necesaria, agrupar preparaciones compatibles; batch, diaria o mixta según datos disponibles, agenda y conservación sin inferir seguridad alimentaria. Raciones calculadas y editables antes de cocinar, registrar al finalizar, descontar una al completar comida; comer/cenar fuera no consume ración, posible reaprovechamiento si conservación lo permite.
 - Mismo funcionamiento en ambas viviendas, lista y raciones separadas por vivienda. Mantener historial general, datos y sincronización; pruebas con datos sintéticos, sin modificar Mi aventura diaria.
+
+- Lista de compra única por domicilio con estados Pendientes / Ya tengo / Comprados, cantidades opcionales, cantidad parcial y cálculo de lo restante cuando se conoce la necesidad, deshacer marca y búsqueda de básicos habituales. Acceso directo desde la actividad de compra. Avisos de planificación únicamente en Hoy.
+- Conservar la versión 1 antigua íntegra en el mismo objeto; el estado por bloques se añade en block. No inferir conservación ni caducidad: recuento orientativo de preparaciones y descarte explícito.

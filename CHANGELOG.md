@@ -1,4 +1,7 @@
 # Cambios
+## 0.13.0 — Alimentación y compras por bloques
+- Menú manual 3–4 días, variantes entrenamiento y descanso, lista estable al cambiar contexto real, cantidades opcionales, compra parcial y estados simples.
+- Un módulo, acceso desde Hoy, raciones preparadas separadas por vivienda y registros de finalización. Estado antiguo conservado; sin inventario activo ni registro nutricional.
 ## 0.12.12 — Buscar actividad
 - Buscar por nombre en ambos selectores de inicio, sin tildes ni distinción de mayúsculas, sin cambiar elegibilidad o planificación.
 ## 0.12.11 — Rendimiento local

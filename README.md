@@ -1,4 +1,4 @@
-# Reboot 0.12.12
+# Reboot 0.13.0
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.
@@ -178,3 +178,6 @@ Medición local reproducible: `TZ=Europe/Madrid node tests/action-benchmark.mjs`
 
 ### Buscar actividad
 En Empezar otra actividad y Elegir actividad pendiente de hoy, escribe parte del nombre para reducir las opciones. Borra el texto para recuperar todas; se mantienen las comprobaciones al confirmar.
+
+### Alimentación y compras (0.13.0)
+En Mi espacio → Alimentación y compras, prepara manualmente un bloque de 3 o 4 días, indicando fechas de entrenamiento, vivienda, raciones y recetas. Hoy adapta únicamente comidas pendientes si cambia el entrenamiento; la lista de compra queda fija. Marcar Ya tengo, Comprado o cantidad parcial sin inventario; añadir básicos manualmente o desde habituales. La compra se abre también desde Hoy. Las raciones son un recuento, no una garantía de conservación. Se conserva el recetario y el estado anterior en el objeto original (sin utilizar sus existencias), nuevo bloque aditivo, mismo esquema de sincronización. Actualizar los dos dispositivos.

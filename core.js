@@ -1,15 +1,15 @@
-import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.12.12';
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.12.12';
-import {catalogHistory} from './planning-cache.js?v=0.12.12';
-import {foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.12.12';
-import {planningScope} from './planning-cache.js?v=0.12.12';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.12.12';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.12.12';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.12.12';
-import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.12.12';
+import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.13.0';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.13.0';
+import {catalogHistory} from './planning-cache.js?v=0.13.0';
+import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.13.0';
+import {planningScope} from './planning-cache.js?v=0.13.0';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.13.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.13.0';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.13.0';
+import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.13.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.12.12';
+export const VERSION = '0.13.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -457,6 +457,7 @@ function refreshBase(state,now=Date.now()) {
     const exploreDelay=exploratoryDelay(s,entry,now);
     if(exploreDelay&&s.history.some(h=>h.catalogKey===key&&h.reason==='explore-defer'&&day(h.at,exploreDelay)>day(now)))continue;
     if(foodData(s)&&key.startsWith('shopping:'))continue;
+     if(foodData(s)?.block&&['food-stock','shopping-list','food-thaw','batch-cook'].includes(key))continue;
     if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>(d.automatic||d.manualDue)&&['pending','deferred'].includes(d.status)))continue;
     if(key==='ai'&&workGoalExtra(s,'work-ai',now))continue;
     if(entry.superseded)continue;
@@ -517,7 +518,7 @@ export const elapsed = (s, now = Date.now()) => s.active ? Math.max(0, Math.floo
 function linkedFoodHistory(s,e){
  const ref=e.plannerRecord;if(!ref)return null;
  const matches=s.history.filter(h=>h.status==='done'&&h.at===ref.at);
- const expected=e.kind==='meal'?h=>h.catalogKey===e.meal?.split('|')[1]:e.kind==='cook'?h=>h.catalogKey==='batch-cook'||h.catalogKey==='prep-breakfast'||h.catalogKey?.startsWith('prep-lunch:')||h.catalogKey?.startsWith('prep-dinner:'):e.kind==='move'?h=>h.catalogKey==='food-thaw':()=>false;
+ const expected=e.kind==='meal'?h=>h.catalogKey===e.meal?.split('|')[e.meal?.startsWith('m')?2:1]:e.kind==='cook'?h=>h.catalogKey==='batch-cook'||h.catalogKey==='prep-breakfast'||h.catalogKey?.startsWith('prep-lunch:')||h.catalogKey?.startsWith('prep-dinner:'):e.kind==='move'?h=>h.catalogKey==='food-thaw':()=>false;
  const direct=matches.find(h=>h.id===ref.id&&expected(h));if(direct)return direct;
  // Prior versions could remap the planner ID without the food link. Repair
  // only uniquely identifiable same-time, same-kind realizations; never guess.
@@ -527,7 +528,7 @@ export function change(state,action,data={},now=Date.now()){return changeWithFor
 function changeWithForecast(state,action,data,now,beforeForecast){
   const f=foodData(state);
   if(action.startsWith('food')){
-    const event=['foodUndoMeal','foodUndoCook'].includes(action)&&f?.events.find(e=>e.id===data.id&&!e.void);
+    const event=['foodUndoMeal','foodUndoCook'].includes(action)&&foodEvents(f).find(e=>e.id===data.id&&!e.void);
     const linked=event&&linkedFoodHistory(state,event);
     const next=foodAction(structuredClone(state),action,data,now);
     if(linked)return change(next,'undoCompletion',{id:linked.id,at:linked.at,record:linked},now);
@@ -537,9 +538,9 @@ function changeWithForecast(state,action,data,now,beforeForecast){
   let base=state;
   if(action==='undoCompletion'||action==='undoShower'){
     base=structuredClone(state);
-    for(const e of foodData(base).events.filter(x=>!x.void)){
+    for(const e of foodEvents(foodData(base)).filter(x=>!x.void)){
       const h=linkedFoodHistory(state,e);if(!h||h.id!==data.id||h.at!==data.at)continue;
-      if(e.kind==='cook'&&foodData(base).events.some(x=>x.preparedFrom===e.id&&!x.void))throw Error('Corrige primero las comidas que utilizaron esta preparación.');
+      if(e.kind==='cook'&&foodEvents(foodData(base)).some(x=>!x.void&&(x.preparedFrom===e.id)))throw Error('Corrige primero las comidas que utilizaron esta preparación.');
       e.void=true;
     }
   }
@@ -548,9 +549,9 @@ function changeWithForecast(state,action,data,now,beforeForecast){
   const next=changeBase(base,action,data,now,beforeForecast);
   if(['start','startNow'].includes(action)&&next.active&&!state.active){const t=next.tasks.find(t=>t.id===next.active.id),b=foodTask(next,t,now);if(b)next.active.foodBinding=structuredClone(b);}
   if(['done','finish','record'].includes(action)&&binding&&next.history.slice(state.history.length).some(h=>h.status==='done'&&(target?.id==null||h.id===target.id))){
-    const oldCount=foodData(next).events.length;completeFoodTask(next,binding,now,f.plan);
+    const oldCount=foodEvents(foodData(next)).length;completeFoodTask(next,binding,now,f.plan);
     const h=next.history.slice(state.history.length).find(h=>h.status==='done'&&(target?.id==null||h.id===target.id));
-    for(const e of foodData(next).events.slice(oldCount)){e.plannerRecord={id:h.id,at:h.at};}
+    for(const e of foodEvents(foodData(next)).slice(oldCount)){e.plannerRecord={id:h.id,at:h.at};}
   }
   return refreshFoodState(next,now);
 }

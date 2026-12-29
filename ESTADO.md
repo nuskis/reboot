@@ -1,4 +1,5 @@
 # Estado
+**Candidata: 0.13.0**. Menú manual por bloques y lista de compras simplificada; pruebas de navegador y sincronización pendientes de puerta. Datos antiguos preservados en foodData, sin lectura de inventario.
 **Versión: 0.12.12**. Buscador en ambos selectores de inicio. Puerta [52477743679](https://github.com/nuskis/reboot/actions/runs/52477743679) superada: 340 pruebas Node y siete suites Chromium; sin cambios en datos o sincronización. Rediseño de alimentación y compras aprobado, pendiente de implementación y validación separada.
 
 **Versión: 0.12.11**. Rendimiento local; puerta de pruebas superada.

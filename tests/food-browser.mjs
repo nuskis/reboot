@@ -28,7 +28,8 @@ try{
  assert.equal((await state()).foodData[0].block.lists.valladolid.find(x=>x.product==='sample').bought,null);
  await click('Deshacer');await p.getByRole('button',{name:'Pendientes (2)',exact:true}).click();
  await p.getByLabel('Buscar producto').fill('jabón');await p.getByRole('button',{name:'Añadir',exact:true}).click();
- await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.lists.valladolid.some(x=>x.product==='soap'));\n assert.equal((await state()).foodData[0].block.lists.valladolid.find(x=>x.product==='soap').needed,null);
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.lists.valladolid.some(x=>x.product==='soap'));
+ assert.equal((await state()).foodData[0].block.lists.valladolid.find(x=>x.product==='soap').needed,null);
  await p.getByLabel('Domicilio',{exact:true}).selectOption('mataro');assert.equal(await p.getByText('No tienes productos pendientes.',{exact:true}).count(),1);
  await p.getByLabel('Domicilio',{exact:true}).selectOption('valladolid');
  const before=JSON.stringify((await state()).foodData[0].block.lists);

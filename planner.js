@@ -1,9 +1,9 @@
-import {hairWashFor,maskReady,hairConfig,SHOWER_KEYS} from './care-planning.js?v=0.12.10';
-import {domesticNeed,homePrerequisites,curtainsReady,laundryBlocksWash,laundryGap,laundryPhaseFor,laundryKey,laundryTextilesDue,kitchenAfterUse} from './home-planning.js?v=0.12.10';
-import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.10';
-import {goalBoost,workWindows,leisureGoalPending} from './goals.js?v=0.12.10';
-import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.10';
-import {MEALS,definition,area,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,frequencyLead,exploratoryDelay} from './catalog.js?v=0.12.10';
+import {hairWashFor,maskReady,hairConfig,SHOWER_KEYS} from './care-planning.js?v=0.12.11';
+import {domesticNeed,homePrerequisites,curtainsReady,laundryBlocksWash,laundryGap,laundryPhaseFor,laundryKey,laundryTextilesDue,kitchenAfterUse} from './home-planning.js?v=0.12.11';
+import {memo,catalogHistory,matchingHistory} from './planning-cache.js?v=0.12.11';
+import {goalBoost,workWindows,leisureGoalPending} from './goals.js?v=0.12.11';
+import {facialPeriod,isRoutineAnchor,blockSeconds,blockSteps,morningPhases,bathroomPending} from './routines.js?v=0.12.11';
+import {MEALS,definition,area,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,frequencyLead,exploratoryDelay} from './catalog.js?v=0.12.11';
 export const MIN=60000;
 export function day(now=Date.now(),offset=0){const d=new Date(now);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export function stamp(now,minutes){const d=new Date(now);d.setHours(0,minutes,0,0);return d.getTime()}
@@ -69,7 +69,8 @@ function houseNeedUncached(s,t,now){
   if(d?.priority!=='maintenance')return {due:true,score:0};
   if(d.homeKind){const need=domesticNeed(s,d,now,frequencyLead(d));return {...need,due:need.due||need.early||intentional(t)||t.homePrerequisite||t.homeMealRepeat||kitchenAfterUse(s,d,now)||!!d.homeCurtains};}
   const last=s.history.findLast(h=>(h.catalogKey===t.catalogKey||d.supersedes&&h.catalogKey===d.supersedes)&&h.status==='done');
-  const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!last||date>day(last.at))&&c.location===t.location).length;
+  const lastDate=last?day(last.at):null;
+  const visits=Object.entries(s.contexts??{}).filter(([date,c])=>date<=today&&(!lastDate||date>lastDate)&&c.location===t.location).length;
   const interval=t.catalogKey.startsWith('laundry:')?2:d.interval;
   const phase=1+[...t.catalogKey].reduce((n,c)=>n+c.charCodeAt(0),0)%Math.min(interval,4);
   return {due:intentional(t)||(last?visits>=interval:visits>=phase),score:Math.min(12,visits*2),visits};
@@ -587,10 +588,12 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
   const needsBathroom=bathroomPending(s,now);let projectedBathroom=s.active?.routineStep==='am-bathroom';
   const dependencySlots=new Map();
   const location=s.contexts?.[day(now)]?.location;
-  let homeUsed=s.history.filter(h=>day(h.at)===day(now)&&h.location===location&&['done','partial'].includes(h.status)&&definition(h.catalogKey)?.priority==='maintenance').reduce((n,h)=>n+durationOf(h)/60,0);
+  const today=day(now),realToday=memo(s,'real-today:'+today,()=>s.history.filter(h=>['done','partial'].includes(h.status)&&day(h.at)===today));
+  const homeToday=realToday.filter(h=>h.location===location&&definition(h.catalogKey)?.priority==='maintenance');
+  let homeUsed=homeToday.reduce((n,h)=>n+durationOf(h)/60,0);
   const returning=returnDay(s,now);
   const budget=Math.min(homeLimit(s,now),returning?(location==='valladolid'?45:20):Infinity);
-  let periodicUsed=s.history.filter(h=>day(h.at)===day(now)&&h.location===location&&['done','partial'].includes(h.status)&&definition(h.catalogKey)?.priority==='maintenance'&&definition(h.catalogKey)?.interval>1).length;
+  let periodicUsed=homeToday.filter(h=>definition(h.catalogKey)?.interval>1).length;
   
   const nightCutoff=end-30*MIN;
   const recoveryUntil=0;
@@ -806,7 +809,7 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
     return {earliest,latest};
   };
   // Walk time slots; reserve meal windows and fixed commitments, never overrun a boundary.
-  const lastActual=s.history.findLast(h=>day(h.at)===day(now)&&['done','partial'].includes(h.status)&&!h.concurrent&&!['routine-resolved','reassess'].includes(h.reason));
+  const lastActual=realToday.findLast(h=>!h.concurrent&&!['routine-resolved','reassess'].includes(h.reason));
   for(let guard=0;guard<180&&(cursor<end||fixed.length);guard++){
     const f=fixed[0];
     if(f&&f.fixedStart<=cursor){fixed.shift();const start=Math.max(cursor,f.fixedStart);if(start<f.fixedEnd){result.push({task:f,start,end:f.fixedEnd,seconds:Math.ceil((f.fixedEnd-start)/1000)});cursor=f.fixedEnd;}continue;}
@@ -889,3 +892,4 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
   }
   return {rows:result,routine};
 }
+

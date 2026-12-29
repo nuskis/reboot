@@ -1,4 +1,4 @@
-import {routineStepState,stepDefinition} from './routines.js?v=0.12.10';
+import {routineStepState,stepDefinition} from './routines.js?v=0.12.11';
 const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const PREPARATION_MODES=['none','basic','complete'];
 const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};
@@ -66,3 +66,4 @@ export function hairDue(s,key,now){
  if(!last)return true;
  const next=new Date(last.at);next.setDate(next.getDate()+n);return day(next.getTime())<=day(now);
 }
+

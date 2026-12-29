@@ -1,4 +1,8 @@
 # Cambios
+## 0.12.11 — Rendimiento local
+- Evitar previsiones redundantes al iniciar; conservar límites de compromisos, pole y dependencias.
+- Reutilizar cálculos e índices de historial en ámbitos de lectura, evitar conversiones de fecha repetidas y deduplicar elecciones aceptadas.
+- Pruebas sintéticas de cuatro acciones y cronómetro; sin cambios de esquema, datos ni protocolo de sincronización.
 ## 0.12.10 — Revisión real y continuidad
 - No hace falta: revisión independiente y frecuencia adaptativa, disponible voluntariamente sin registrar realización.
 - Afinidad entre recados compatibles, sin fusionar registros ni cambiar prioridades de compra.
@@ -242,3 +246,4 @@
 - Interfaz móvil independiente, gestión básica de actividades, temporizador sin alarma y persistencia local.
 - Acciones de ejecución, aplazamiento, exclusión y replanificación básica.
 - Pruebas unitarias de lógica y persistencia.
+

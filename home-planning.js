@@ -1,5 +1,5 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.10';
-import {catalogHistory,memo} from './planning-cache.js?v=0.12.10';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.11';
+import {catalogHistory,memo} from './planning-cache.js?v=0.12.11';
 const date=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
 export const lastDone=(s,k)=>catalogHistory(s,k).findLast(h=>h.status==='done');
@@ -33,7 +33,8 @@ export function domesticNeed(s,d,now,lead=0){
  const contexts=memo(s,'home-contexts:'+today,()=>Object.entries(s.contexts??{}).filter(([a])=>a<=today).sort(([a],[b])=>a.localeCompare(b)));
  const visits=memo(s,'home-visits:'+today+':'+d.location,()=>contexts.filter(([,c])=>c.location===d.location).map(([a])=>a));
  const first=s.homeIntroduced?.[d.location]??visits[0]??today;
- const n=d.homeClock==='calendar'?days(last?date(last.at):first,today)+(last?0:1):visits.filter(a=>last?a>date(last.at):a>=first).length;
+ const lastDate=last?date(last.at):null;
+ const n=d.homeClock==='calendar'?days(lastDate??first,today)+(last?0:1):visits.filter(a=>lastDate?a>lastDate:a>=first).length;
  const phase=1+[...d.key].reduce((v,c)=>v*31+c.charCodeAt(0)>>>0,0)%Math.max(1,Math.min(d.interval,30));
  const rating=s.homeRatings?.[d.location]?.[d.room]?.value;
  const threshold=last?reviewFrequency(s,d,now):phase, due=n>=threshold;
@@ -80,7 +81,7 @@ export function laundryTextilesDue(s,loc,now){
 export function kitchenAfterUse(s,d,now){
  const base=d?.key?.split(':')[0];if(!['counter','hob','kitchen-sink'].includes(base))return false;
  const last=homeAssessment(s,d,now)?.at??0;
- return memo(s,'cooking:'+d.location+':'+now,()=>s.history.filter(h=>h.status==='done'&&h.at<=now&&date(h.at)===date(now)&&(/^(prep-(breakfast|lunch|dinner)|batch-cook|creative-cooking|cook)(:|$)/.test(h.catalogKey??''))&&(h.location??s.contexts?.[date(h.at)]?.location)===d.location)).some(h=>h.at>last);
+ return memo(s,'cooking:'+d.location+':'+now,()=>s.history.filter(h=>h.status==='done'&&h.at<=now&&(/^(prep-(breakfast|lunch|dinner)|batch-cook|creative-cooking|cook)(:|$)/.test(h.catalogKey??''))&&date(h.at)===date(now)&&(h.location??s.contexts?.[date(h.at)]?.location)===d.location)).some(h=>h.at>last);
 }
 export function floorOrderReady(s,d,now,virtual){
  if(d?.homeGroup!=='mop')return true;
@@ -101,3 +102,4 @@ export function curtainsReady(s,d){
 export function pendingCurtains(s,location){
  return ['lounge','office'].map(room=>room+'-curtains-remove:'+location).filter(k=>{const r=lastDone(s,k),i=lastDone(s,k.replace('-remove','-install'));return r&&(!i||r.at>i.at);});
 }
+

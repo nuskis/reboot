@@ -1,4 +1,4 @@
-import {CATALOG,resourceAvailable} from './catalog.js?v=0.12.10';
+import {CATALOG,resourceAvailable} from './catalog.js?v=0.12.11';
 const iso=at=>{const d=new Date(at);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 // One unresolved due occurrence per key; a completion resets its visits.
 // Only declared stays and actual completion records determine eligibility.
@@ -26,3 +26,4 @@ export function maintenanceProgress(s,range){
  }
  return {due,done,rows};
 }
+

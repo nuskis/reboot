@@ -31,7 +31,7 @@ jobs:
         run: |
           python3 -m http.server 8765 & 
           result=0
-          for suite in ui-browser action-browser stabilization-browser food-browser home-browser redesign-browser; do
+          for suite in ui-browser action-browser stabilization-browser food-browser home-browser redesign-browser performance-browser; do
             node "tests/$suite.mjs" || result=1
           done
           exit "$result"
@@ -65,3 +65,4 @@ jobs:
       - name: Eliminar archivo local de credenciales
         if: always()
         run: rm -f "${{ runner.temp }}/reboot-fixture.json"
+

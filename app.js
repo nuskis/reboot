@@ -1,17 +1,18 @@
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.12.10';
-import {rotationReady} from './planner.js?v=0.12.10';
-import {leisureGoalPending} from './goals.js?v=0.12.10';
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.10';
-import {mountFood} from './food-ui.js?v=0.12.10';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.10';
-import {mountGoals} from './goals-ui.js?v=0.12.10';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.10';
-import {backup,equal} from './sync.js?v=0.12.10';
-import {mountCloud} from './sync-ui.js?v=0.12.10';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.10';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.10';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.10';
-import {mountNavigation} from './navigation.js?v=0.12.10';
+import {planningScope} from './planning-cache.js?v=0.12.11';
+import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.12.11';
+import {rotationReady} from './planner.js?v=0.12.11';
+import {leisureGoalPending} from './goals.js?v=0.12.11';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.11';
+import {mountFood} from './food-ui.js?v=0.12.11';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.11';
+import {mountGoals} from './goals-ui.js?v=0.12.11';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.11';
+import {backup,equal} from './sync.js?v=0.12.11';
+import {mountCloud} from './sync-ui.js?v=0.12.11';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.11';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,advanceImpact,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.11';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.11';
+import {mountNavigation} from './navigation.js?v=0.12.11';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -24,7 +25,8 @@ const trainOptions=[['','Selecciona'],['no','No entrenar'],['yes','Entrenar si e
 const trainValue=c=>c?c.train?c.trainPriority?'priority':'yes':'no':'';
 const trainLabel=c=>c.train?c.trainPriority?'Entreno prioritario':'Entreno':'Sin entreno';
 const trainData=value=>({train:['yes','priority'].includes(value),trainPriority:value==='priority'});
-const time=at=>new Date(at).toLocaleTimeString('es-ES',{hour:'2-digit',minute:'2-digit'});
+const timeFormat=new Intl.DateTimeFormat('es-ES',{hour:'2-digit',minute:'2-digit'});
+const time=at=>timeFormat.format(new Date(at));
 const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const parseTime=v=>v?Number(v.split(':')[0])*60+Number(v.split(':')[1]):null;
 const timestamp=(v,offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);const m=parseTime(v);return m==null?NaN:d.setHours(0,m,0,0)};
@@ -112,7 +114,8 @@ function bedRequest(){
   else run('bedtime');
 }
 let renderedAt=0,renderedState=null;
-function render(){
+function render(){return planningScope(state,renderScoped);}
+function renderScoped(){
   $('home-rating').hidden=!HOME_ROOMS[context(state)?.location];
   const focused=document.activeElement,focusParent=focused?.closest('#actions,#menu,#facial-steps,#pending,#commitments,#full-plan,#next');
   const focusLabel=focused?.textContent;
@@ -673,3 +676,4 @@ render();cloud.start();setInterval(tick,1000);
 
 
 if(globalThis.navigator?.serviceWorker&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+

@@ -1,4 +1,4 @@
-import {equal} from './sync.js?v=0.12.10';
+import {equal} from './sync.js?v=0.12.11';
 // Compare snapshots as they are, without claiming which absent rows were
 // added or deleted when there is no authenticated common base.
 function unique(rows,other){
@@ -20,3 +20,4 @@ export function compareVersions(local,remote){
   }
   return result;
 }
+

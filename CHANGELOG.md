@@ -1,4 +1,6 @@
 # Cambios
+## 0.13.1 — Aplazamiento en adelanto
+- Mantener la decisión explícita de aplazar una comida durante la revisión de inicio, recalcular impactos y evitar el aviso repetido.
 ## 0.13.0 — Alimentación y compras por bloques
 - Menú manual 3–4 días, variantes entrenamiento y descanso, lista estable al cambiar contexto real, cantidades opcionales, compra parcial y estados simples.
 - Un módulo, acceso desde Hoy, raciones preparadas separadas por vivienda y registros de finalización. Estado antiguo conservado; sin inventario activo ni registro nutricional.

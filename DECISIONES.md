@@ -433,3 +433,6 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 
 - Lista de compra única por domicilio con estados Pendientes / Ya tengo / Comprados, cantidades opcionales, cantidad parcial y cálculo de lo restante cuando se conoce la necesidad, deshacer marca y búsqueda de básicos habituales. Acceso directo desde la actividad de compra. Avisos de planificación únicamente en Hoy.
 - Conservar la versión 1 antigua íntegra en el mismo objeto; el estado por bloques se añade en block. No inferir conservación ni caducidad: recuento orientativo de preparaciones y descarte explícito.
+
+### 0.13.1 — Aplazar dentro de Adelantar a ahora
+- Aplazar una comida desde el aviso de adelanto la mantiene pendiente hasta la duración prevista de la actividad elegida (mínimo 5 min). Recalcular el impacto y recordar la decisión por ID solo en esa revisión; no volver a pedir resolver ese mismo conflicto, sí avisar de los nuevos. No iniciar automáticamente ni omitir la comida; revalidar al confirmar.

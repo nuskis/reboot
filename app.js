@@ -1,18 +1,18 @@
-import {planningScope} from './planning-cache.js?v=0.13.0';
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.13.0';
-import {rotationReady} from './planner.js?v=0.13.0';
-import {leisureGoalPending} from './goals.js?v=0.13.0';
-import {HOME_ROOMS} from './home-catalog.js?v=0.13.0';
-import {mountFood} from './food-ui.js?v=0.13.0';
-import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.13.0';
-import {mountGoals} from './goals-ui.js?v=0.13.0';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.13.0';
-import {backup,equal} from './sync.js?v=0.13.0';
-import {mountCloud} from './sync-ui.js?v=0.13.0';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.13.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.13.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.13.0';
-import {mountNavigation} from './navigation.js?v=0.13.0';
+import {planningScope} from './planning-cache.js?v=0.13.1';
+import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.13.1';
+import {rotationReady} from './planner.js?v=0.13.1';
+import {leisureGoalPending} from './goals.js?v=0.13.1';
+import {HOME_ROOMS} from './home-catalog.js?v=0.13.1';
+import {mountFood} from './food-ui.js?v=0.13.1';
+import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.13.1';
+import {mountGoals} from './goals-ui.js?v=0.13.1';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.13.1';
+import {backup,equal} from './sync.js?v=0.13.1';
+import {mountCloud} from './sync-ui.js?v=0.13.1';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.13.1';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.13.1';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.13.1';
+import {mountNavigation} from './navigation.js?v=0.13.1';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -390,21 +390,32 @@ function open(action,target){
     textField(choice?.name??task.name);
     if(choice&&!target.reason){
       if(real?.catalogKey==='work')textField('Bloque previsto: '+duration(choice.seconds));
-      const impact=target.impact;
+      const reviewed=target.reviewedMeals??[];
+      const reviewedIds=new Set(reviewed.map(m=>m.id));
+      const remaining=impact=>impact?{...impact,mealTasks:impact.mealTasks.filter(m=>!reviewedIds.has(m.id)),meals:[...new Set(impact.mealTasks.filter(m=>!reviewedIds.has(m.id)).map(m=>m.name))]}:null;
+      const impact=remaining(target.impact);
+      for(const meal of reviewed)textField(meal.name+(meal.action==='omit'?' · Omitida hoy.':' · Aplazada; sigue pendiente.'));
       if(impact?.meals.length)textField('El plan automático dejaría sin hueco: '+impact.meals.join(', ')+'. Siguen pendientes; tú decides si las haces después o las omites.');
       if(impact?.training)textField('El entrenamiento podría quedarse sin hueco en la previsión. No se cancela automáticamente.');
       if(impact?.workMinutes)textField('La previsión laboral perdería '+impact.workMinutes+' min. El objetivo no cambia.');
-      save(impact?'Empezar y mantener pendientes':'Empezar ahora',()=>{
+      save(impact||reviewed.length?'Empezar y mantener pendientes':'Empezar ahora',()=>{
         const data=choice;
         try{
-          const at=Date.now(),warning=previewAdvance(state,data,at);
-          if((warning.meals.length||warning.training)&&(!impact||warning.meals.some(name=>!impact.meals.includes(name))||warning.training&&!impact.training)){
-            navigate('advanceReview',{task,choice:data,impact:warning});return;
+          const at=Date.now(),fresh=previewAdvance(state,data,at),warning=remaining(fresh);
+          const displayedIds=new Set(impact?.mealTasks.map(m=>m.id)??[]);
+          if(warning.mealTasks.some(m=>!displayedIds.has(m.id))||warning.training&&!impact?.training){
+            navigate('advanceReview',{task,choice:data,impact:fresh,reviewedMeals:reviewed});return;
           }
           if(run('startNow',data)){$('dialog').close();nav.show('today');}
         }catch(e){$('dialog-error').textContent=e.message;}
       });
-      if(impact?.mealTasks)for(const meal of impact.mealTasks.filter(x=>state.tasks.some(t=>t.id===x.id)))for(const [action,label] of [['defer','Aplazar'],['omit','Omitir hoy']])$('fields').append(button(label+': '+meal.name,()=>{if(run(action,{id:meal.id}))navigate('advanceReview',{task,choice});},'outline small'));
+      if(impact?.mealTasks)for(const meal of impact.mealTasks.filter(x=>state.tasks.some(t=>t.id===x.id)))for(const [action,label] of [['defer','Aplazar'],['omit','Omitir hoy']])$('fields').append(button(label+': '+meal.name,()=>{
+        const data={id:meal.id,...(action==='defer'?{minutes:Math.max(5,Math.ceil(choice.seconds/60))}:{})};
+        if(!run(action,data))return;
+        const reviewedMeals=[...reviewed,{...meal,action}];
+        try{const fresh=previewAdvance(state,choice,Date.now());navigate('advanceReview',{task,choice,impact:fresh,reviewedMeals});}
+        catch(e){navigate('advanceReview',{task,choice,reason:e.message});}
+      },'outline small'));
     }else{
       textField(target.reason??(target.routineSteps?.length?routineStartBlockReason(state,real,target.routineSteps[0].id,now,rows):startBlockReason(state,real??task,now,rows)));
       const prerequisite=definition(task.catalogKey)?.after;

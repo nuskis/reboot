@@ -133,7 +133,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.13.0');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.13.1');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -284,6 +284,30 @@ try {
  const ms=await mealPage.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
  assert.ok(ms.active.segmentSeconds>=600&&ms.active.segmentSeconds<=3000);assert.ok(ms.tasks.some(t=>t.catalogKey==='midmorning'));assert.deepEqual(ms.history,meal.history);
  await mc.close();
+ // Compra + almuerzo: aplazar desde Adelantar a ahora no reabre el mismo conflicto.
+ process.env.TZ='Europe/Madrid';let shopSeed=change(initial(),'context',{location:'valladolid',work:true,train:false},mealAt);
+ shopSeed.tasks=shopSeed.tasks.filter(t=>['shopping:valladolid','midmorning'].includes(t.catalogKey));
+ shopSeed.excluded=CATALOG.filter(d=>!['shopping:valladolid','midmorning'].includes(d.key)).map(d=>'catalog:'+d.key);
+ const shop=shopSeed.tasks.find(t=>t.catalogKey==='shopping:valladolid');shop.ready=at(12,35);
+ shopSeed=change(shopSeed,'plan',{name:'Cita de prueba',start:at(13,15),end:at(14)},mealAt);
+ if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
+ const sc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844},isMobile:true,hasTouch:true});
+ await sc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),shopSeed);
+ const sp=await sc.newPage();sp.on('pageerror',e=>errors.push(e.message));await sp.clock.install({time:new Date(mealAt)});await sp.goto(url);
+ await sp.getByRole('button',{name:'Elegir otra actividad',exact:true}).click();
+ await sp.getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
+ await sp.getByLabel('Actividad',{exact:true}).selectOption(String(shop.id));
+ await sp.getByRole('button',{name:'Empezar ahora',exact:true}).click();
+ await sp.getByRole('button',{name:'Aplazar: Almorzar',exact:true}).click();
+ await sp.getByText('Almorzar · Aplazada; sigue pendiente.',{exact:true}).waitFor();
+ assert.equal(await sp.getByRole('button',{name:'Aplazar: Almorzar',exact:true}).count(),0);
+ await sp.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).click();
+ await sp.locator('#timer').waitFor({state:'visible'});
+ const deferredMeal=await sp.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
+ assert.equal(deferredMeal.active.id,shop.id);
+ const savedMeal=deferredMeal.tasks.find(t=>t.catalogKey==='midmorning');
+ assert(savedMeal.deferred);assert(savedMeal.ready>=mealAt+40*60000);assert.deepEqual(deferredMeal.history,shopSeed.history);
+ await sc.close();
  // The grouped facial card exposes ordered steps and keeps individual records.
  const faceAt=new Date('2026-12-26T09:05:00+01:00').getTime();
  let face=change(initial(),'context',{location:'valladolid',work:false,train:false},faceAt);

@@ -1,4 +1,4 @@
-import {memo} from './planning-cache.js?v=0.13.0';
+import {memo} from './planning-cache.js?v=0.13.1';
 // Generic, local-first food and shopping engine. Personal recipe packs are imported at runtime.
 // All food mutations share one atomic array field in schema 1 (concurrent edits conflict safely).
 const HOMES=['valladolid','mataro'], SLOTS=['prebreakfast','breakfast','lunch','dinner'];

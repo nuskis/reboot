@@ -1,4 +1,4 @@
-import {routineStepState,stepDefinition} from './routines.js?v=0.13.0';
+import {routineStepState,stepDefinition} from './routines.js?v=0.13.1';
 const day=now=>{const d=new Date(now);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 export const PREPARATION_MODES=['none','basic','complete'];
 const keys={basic:['am-outfit','am-dress'],complete:['am-outfit','am-dress','am-hair','am-makeup']};

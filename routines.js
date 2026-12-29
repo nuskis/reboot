@@ -1,4 +1,4 @@
-import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.13.0';
+import {memo,catalogHistory,routineHistory} from './planning-cache.js?v=0.13.1';
 // Approved routine steps. A block is a planning container, not a bulk completion.
 // A linked step uses its original catalogue identity; all other steps have their
 // own history keys and opt-in frequencies. No product or treatment is inferred.

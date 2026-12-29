@@ -1,5 +1,5 @@
 # Estado
-**Candidata: 0.12.12**. Buscador en ambos selectores de inicio; publicación condicionada a pruebas. Rediseño de alimentación y compras aprobado, pendiente de implementación y validación separada.
+**Versión: 0.12.12**. Buscador en ambos selectores de inicio. Puerta [52477743679](https://github.com/nuskis/reboot/actions/runs/52477743679) superada: 340 pruebas Node y siete suites Chromium; sin cambios en datos o sincronización. Rediseño de alimentación y compras aprobado, pendiente de implementación y validación separada.
 
 **Versión: 0.12.11**. Rendimiento local; puerta de pruebas superada.
 - **Validación 0.12.11:** [52452938972](https://github.com/nuskis/reboot/actions/runs/52452938972), código 827ba359525888253db1b5be20128a4e64a8129d: 340/340 Node y siete suites Chromium. Controles aislados con 0/600/7300 registros: inicio 73/63/157 ms, finalizar 63/66/93, aplazar 63/64/86, omitir 57/55/120; 4/1/2/1 previsiones, sin recálculos por segundo. Incluye reversión, recarga offline y simultaneidad. Sin acceso a datos personales ni cambios del protocolo; no se repite Supabase real. La espera de red es una intervención separada.

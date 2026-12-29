@@ -122,7 +122,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.10');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.11');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);
@@ -343,3 +343,4 @@ try {
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN controles Chromium: editar, avance parcial, aplazar, mañana, excluir, cancelar, editar/quitar compromiso, cerrar y reabrir.');
 } catch(e){if(p)console.log('Diagnóstico controles:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;}finally{await browser.close();}
+

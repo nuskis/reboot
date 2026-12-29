@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {VERSION} from '../core.js';
 import {acceptGoalBatches} from '../goals.js';
 import {chromium} from 'playwright';
 const browser=await chromium.launch(process.env.REBOOT_CHROMIUM?{executablePath:process.env.REBOOT_CHROMIUM,args:['--no-sandbox']}: {});
@@ -87,7 +88,7 @@ try {
  await p.goto(url+'legacy/');await p.getByText('Reboot 0.8.0',{exact:true}).waitFor();
  assert((await state()).history.some(h=>h.routineKey==='am-blinds'));
  await p.locator('#nav-space').click();await p.locator('#settings').click();await dlg.getByLabel('Hora habitual de levantarme (opcional)',{exact:true}).fill('07:15');await click('Guardar',dlg);await dlg.waitFor({state:'hidden'});
- await p.goto(url);await p.getByText('Reboot 0.12.10',{exact:true}).waitFor();
+ await p.goto(url);await p.getByText('Reboot '+VERSION,{exact:true}).waitFor();
  const after=await state();assert.equal(after.preferences.wake.default,435);
  assert(before.history.every(h=>after.history.some(x=>x.id===h.id&&x.status===h.status)));
  assert(after.tasks.some(t=>t.name==='Cita mañana'));assert.deepEqual(after.goalData,before.goalData);
@@ -125,3 +126,4 @@ try {
  assert.deepEqual(errors,[]);
  console.log('ACEPTACIÓN UI Chromium: acciones directas, cronómetro, aplazamiento, omisión, frecuencia, compromiso, preferencias, mañana, noche, cambio de fecha y recarga.');
 } catch(e){if(p)console.log('UI diagnóstico:',await p.locator('#activity-title').innerText().catch(()=>''),await p.locator('#dialog-title').innerText().catch(()=>''),await p.locator('#dialog-error').innerText().catch(()=>''));throw e;} finally {await browser.close();}
+

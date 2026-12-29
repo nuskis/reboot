@@ -1,18 +1,18 @@
-import {planningScope} from './planning-cache.js?v=0.12.11';
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.12.11';
-import {rotationReady} from './planner.js?v=0.12.11';
-import {leisureGoalPending} from './goals.js?v=0.12.11';
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.11';
-import {mountFood} from './food-ui.js?v=0.12.11';
-import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.11';
-import {mountGoals} from './goals-ui.js?v=0.12.11';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.11';
-import {backup,equal} from './sync.js?v=0.12.11';
-import {mountCloud} from './sync-ui.js?v=0.12.11';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.11';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.11';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.11';
-import {mountNavigation} from './navigation.js?v=0.12.11';
+import {planningScope} from './planning-cache.js?v=0.12.12';
+import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.12.12';
+import {rotationReady} from './planner.js?v=0.12.12';
+import {leisureGoalPending} from './goals.js?v=0.12.12';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.12';
+import {mountFood} from './food-ui.js?v=0.12.12';
+import {foodTaskName,foodTask,foodData} from './food.js?v=0.12.12';
+import {mountGoals} from './goals-ui.js?v=0.12.12';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.12.12';
+import {backup,equal} from './sync.js?v=0.12.12';
+import {mountCloud} from './sync-ui.js?v=0.12.12';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.12.12';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.12.12';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.12.12';
+import {mountNavigation} from './navigation.js?v=0.12.12';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
@@ -354,7 +354,7 @@ function open(action,target){
   mode=action;dialogDay=day();dialogBase=JSON.stringify(state);$('dialog-error').textContent='';const t=target||shown?.task;$('fields').replaceChildren();$('dialog-actions').replaceChildren();
   $('dialog-title').textContent=({routineChooser:'Rutinas',chooseExtra:'Combinar actividades',chooseActivity:'Empezar otra actividad',choosePending:'Elegir actividad pendiente de hoy',advanceReview:'Adelantar a ahora',restChoice:'Descansar',personalRoutine:target?.period==='night'?'Rutina de noche':'Rutina de mañana',personalRoutineSettings:'Frecuencia de rutinas',context:'Tu día',homeRating:'Estado de las estancias',homeDefer:'Aplazar actividad',addTask:'Tarea pendiente',plan:'Compromiso con horario fijo',edit:'Editar actividad',record:'Ya he hecho…',physicalPhases:'Fases iniciadas',recordWork:'Registrar trabajo realizado',recordDuration:'Registrar tiempo realizado',settings:'Preferencias del día',routineSettings:'Entrenamiento y comidas',hairSettings:'Cuidado del pelo',catalogSettings:'Disponibilidad de actividades',mealChoice:'Organizar las comidas',cancel:'¿Qué hacemos con esta actividad?',exclude:'Excluir de futuras propuestas',removePlan:'Quitar compromiso',closeDay:'Cerrar día',bedtimeInvite:'¿Preparamos mañana?',tomorrow:'Preparar mañana',tomorrowSummary:'Mañana',tomorrowExtra:'Actividad adicional de mañana',preparation:'Preparativo de hoy'})[action];
   const finish=(a,d)=>{if(run(a,d))$('dialog').close()};
-  const save=(label,fn)=>{const b=button(label,()=>{if($('form').reportValidity())fn()});$('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()}};
+  const save=(label,fn)=>{const b=button(label,()=>{if($('form').reportValidity())fn()});$('dialog-actions').append(b);$('form').onsubmit=e=>{e.preventDefault();b.click()};return b};
   $('form').onsubmit=e=>e.preventDefault();
   const navigate=(a,t)=>{$('dialog').close();open(a,t)};
   const tomorrowDate=day(Date.now(),1);
@@ -420,9 +420,25 @@ function open(action,target){
     else textField('Elige una actividad pendiente. El horario es orientativo; se respetan los compromisos y requisitos reales.');
     if(!choices.length)textField('No hay actividades que puedas iniciar ahora.');
     else{
-      const selected=selectField('Actividad',choices.map(x=>[String(x.key??x.id),x.name+' · '+duration(x.seconds)+(state.tasks.find(t=>t.id===x.id)?.reviewedOnly?' · revisada, opcional':'')+(x.sleepWarning?' · supera hora recomendada de dormir':'')]),String(choices[0].key??choices[0].id));
-      if(action==='choosePending'){const summary=document.createElement('p');summary.className='selected-pending';const update=()=>{summary.textContent=selected.selectedOptions[0]?.textContent??'';};selected.addEventListener('change',update);update();$('fields').append(summary);}
-      save('Empezar ahora',()=>{const choice=choices.find(x=>String(x.key??x.id)===selected.value);if(choice){const real=state.tasks.find(t=>t.id===choice.id)??state.tasks.find(t=>isRoutineAnchor(t.catalogKey)&&blockSteps(state,t.catalogKey,now).some(d=>d.id===choice.key));const target={task:real??{id:choice.id,name:choice.name},...(choice.key?{routineSteps:[{id:choice.key}]}:{})};$('dialog').close();requestAdvance(target,choice);}});
+      const search=field('Buscar actividad','search');search.required=false;search.placeholder='Escribe el nombre…';search.autocomplete='off';
+      const options=choices.map(x=>[String(x.key??x.id),x.name+' · '+duration(x.seconds)+(state.tasks.find(t=>t.id===x.id)?.reviewedOnly?' · revisada, opcional':'')+(x.sleepWarning?' · supera hora recomendada de dormir':'')]);
+      const selected=selectField('Actividad',options,options[0][0]);
+      const status=document.createElement('p');status.className='muted';status.setAttribute('role','status');status.hidden=true;$('fields').append(status);
+      const summary=action==='choosePending'?document.createElement('p'):null;
+      const update=()=>{if(summary){summary.textContent=selected.selectedOptions[0]?.textContent??'';summary.hidden=!selected.value;}};
+      if(summary){summary.className='selected-pending';selected.addEventListener('change',update);update();$('fields').append(summary);}
+      const start=save('Empezar ahora',()=>{const choice=choices.find(x=>String(x.key??x.id)===selected.value);if(choice){const real=state.tasks.find(t=>t.id===choice.id)??state.tasks.find(t=>isRoutineAnchor(t.catalogKey)&&blockSteps(state,t.catalogKey,now).some(d=>d.id===choice.key));const target={task:real??{id:choice.id,name:choice.name},...(choice.key?{routineSteps:[{id:choice.key}]}:{})};$('dialog').close();requestAdvance(target,choice);}});
+      const normalize=x=>x.normalize('NFD').replace(/\p{M}/gu,'').toLocaleLowerCase('es');
+      const indexed=options.map(([id,label],i)=>({id,label,name:normalize(choices[i].name)}));
+      search.addEventListener('input',()=>{
+        const terms=normalize(search.value).trim().split(/\s+/).filter(Boolean),previous=selected.value;
+        const matches=indexed.filter(x=>terms.every(term=>x.name.includes(term)));
+        selected.replaceChildren(...matches.map(x=>new Option(x.label,x.id)));
+        if(matches.some(x=>x.id===previous))selected.value=previous;
+        selected.disabled=!matches.length;start.disabled=!matches.length||blocked;
+        status.hidden=matches.length>0;status.textContent=matches.length?'':'No hay actividades que coincidan.';
+        update();
+      });
     }
     if(action==='choosePending'){
       const availableIds=new Set(choices.filter(x=>x.id!=null).map(x=>x.id));

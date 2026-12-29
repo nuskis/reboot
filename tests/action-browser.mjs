@@ -63,8 +63,19 @@ try {
  // Reload a separate synthetic copy of the idle state and choose another task.
  await idlePage.goto(url);await idlePage.waitForFunction(()=>document.querySelector('#activity-title').textContent==='Tiempo libre');
  await idlePage.getByRole('button',{name:'Elegir actividad',exact:true}).click();
- await idlePage.locator('#dialog').getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
+ const searchDialog=idlePage.locator('#dialog');
+ const search=searchDialog.getByRole('searchbox',{name:'Buscar actividad'});
+ await search.fill('sin coincidencia 123');
+ assert.equal(await searchDialog.getByRole('button',{name:'Empezar ahora',exact:true}).isEnabled(),false);
+ await searchDialog.getByText('No hay actividades que coincidan.').waitFor();
+ await search.fill('SINTETICA pendiente');
+ assert.equal(await searchDialog.getByLabel('Actividad',{exact:true}).inputValue(),String(other.id));
+ await search.fill('');
+ assert.equal(await searchDialog.getByRole('button',{name:'Empezar ahora',exact:true}).isEnabled(),true);
+ await searchDialog.getByRole('button',{name:'Elegir actividad pendiente de hoy',exact:true}).click();
  await idlePage.getByRole('heading',{name:'Elegir actividad pendiente de hoy',exact:true}).waitFor();
+ await search.fill('sintetica');
+ assert.equal(await searchDialog.getByLabel('Actividad',{exact:true}).locator('option').count(),1);
  await idlePage.locator('#dialog').getByLabel('Actividad',{exact:true}).selectOption(String(other.id));
  await idlePage.locator('#dialog').getByRole('button',{name:'Empezar ahora',exact:true}).click();
  await idlePage.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,other.id);
@@ -122,7 +133,7 @@ try {
  await bp.locator('#full-plan li.row').filter({hasText:'Desayuno ligero antes de entrenar'}).getByRole('button',{name:'Adelantar a ahora',exact:true}).click();
  await bp.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,light.task.id);
  await bp.locator('#timer').waitFor({state:'visible'});
- const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.11');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
+ const breakfastPlan=()=>bp.evaluate(async()=>{const {schedule}=await import('/core.js?v=0.12.12');return schedule(JSON.parse(localStorage.getItem('reboot:state:v1')),Date.now()).filter(r=>['training','breakfast','prebreakfast'].includes(r.task.catalogKey)).map(r=>[r.task.catalogKey,r.start,r.end]);});
  let br=await breakfastPlan();assert.deepEqual(br.map(r=>r[0]),['prebreakfast','training','breakfast']);assert.equal(br[1][1],gymStart);
  await bp.clock.fastForward(120000);await bp.locator('#actions').getByRole('button',{name:'Terminar',exact:true}).click();
  await bp.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).active===null);

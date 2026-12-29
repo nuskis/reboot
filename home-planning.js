@@ -1,5 +1,5 @@
-import {HOME_ROOMS} from './home-catalog.js?v=0.12.11';
-import {catalogHistory,memo} from './planning-cache.js?v=0.12.11';
+import {HOME_ROOMS} from './home-catalog.js?v=0.12.12';
+import {catalogHistory,memo} from './planning-cache.js?v=0.12.12';
 const date=t=>{const d=new Date(t);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
 const days=(a,b)=>Math.max(0,Math.round((Date.parse(b)-Date.parse(a))/86400000));
 export const lastDone=(s,k)=>catalogHistory(s,k).findLast(h=>h.status==='done');

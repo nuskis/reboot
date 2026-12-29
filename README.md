@@ -175,3 +175,6 @@ Desde 0.12.4, la elección de ropa aplazada conserva su posición recomendada an
 
 ### Rendimiento 0.12.11
 Medición local reproducible: `TZ=Europe/Madrid node tests/action-benchmark.mjs` (0/600/7300 registros sintéticos, mediana de cinco, cálculo sin DOM ni red). `node tests/performance-browser.mjs` con servidor en 8765 mide controles reales, cuenta previsiones y comprueba que el cronómetro no recalcula cada segundo. No es una medición en dispositivo físico. Se mantiene la exclusión mutua de sincronización para proteger datos.
+
+### Buscar actividad
+En Empezar otra actividad y Elegir actividad pendiente de hoy, escribe parte del nombre para reducir las opciones. Borra el texto para recuperar todas; se mantienen las comprobaciones al confirmar.

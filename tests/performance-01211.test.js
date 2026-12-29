@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {initial,change,day,schedule,startChoices,notices,advanceImpact,previewAdvance} from '../core.js';
-import {planningScope} from '../planning-cache.js?v=0.12.11';
+import {planningScope} from '../planning-cache.js?v=0.12.12';
 import {CATALOG} from '../catalog.js';
 const n=new Date(2026,11,27,15).getTime(),min=60000;
 test('la previsión y las elecciones comparten un ámbito de lectura sin alterar su resultado',()=>{

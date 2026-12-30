@@ -1,4 +1,4 @@
-# Reboot 0.13.3
+# Reboot 0.14.0
 ## Planificación 0.13.3
 Los compromisos vencidos se revisan directamente en Hoy y Pendientes; la confirmación usa la fecha del compromiso y, para trabajo/inglés, minutos reales. Si falta trabajo pendiente, se ofrece revisar o recuperar la propuesta sin alterar el objetivo. Serie y película se ofrecen en huecos automáticos útiles, con elección manual y avance parcial.
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
@@ -186,3 +186,8 @@ En Empezar otra actividad y Elegir actividad pendiente de hoy, escribe parte del
 En Mi espacio → Alimentación y compras, prepara manualmente un bloque de 3 o 4 días, indicando fechas de entrenamiento, vivienda, raciones y recetas. Hoy adapta únicamente comidas pendientes si cambia el entrenamiento; la lista de compra queda fija. Marcar Ya tengo, Comprado o cantidad parcial sin inventario; añadir básicos manualmente o desde habituales. La compra se abre también desde Hoy. Las raciones son un recuento, no una garantía de conservación. Se conserva el recetario y el estado anterior en el objeto original (sin utilizar sus existencias), nuevo bloque aditivo, mismo esquema de sincronización. Actualizar los dos dispositivos.
 
 Al aplazar una comida en el aviso de adelanto, se mantiene pendiente y se aplaza hasta el final previsto de la actividad elegida. Confirma el inicio una vez; solo se muestran conflictos nuevos.
+
+## Economía (base 0.14.0)
+Desde Mi espacio, crear PIN de 6–12 cifras (no usar PIN bancario). Bloquea la interfaz al salir, recargar o pulsar Bloquear; ocultación de importes en el módulo. El PIN se guarda como verificador PBKDF2 con sal, no en claro; no cifra localStorage, IndexedDB, copias ni el estado de Supabase. La protección de cuenta se mantiene; el PIN no protege frente a acceso técnico al navegador. Las descargas con Economía requieren PIN y contienen datos sin cifrar: guardarlas de forma privada. No se añade mecanismo automático de restablecimiento de PIN.
+Añadir una cuenta bancaria o de ahorro con fecha e importe inicial, antes de registrar movimientos de esa fecha. Actualizar saldo real por fecha (reemplaza observación de la misma fecha). Los movimientos se introducen manualmente, con importe positivo y tipo, fecha, categoría fija y concepto opcional; una transferencia registra origen/destino en una sola operación. No se crean ajustes por descuadre. Diferencia = saldo observado menos saldo contable hasta esa fecha. El resumen suma diferencias absolutas de las últimas observaciones; el histórico muestra las anteriores. Saldos reales no cambian al corregir movimientos. El bloque financiero se sincroniza como unidad, sin mezclar ediciones económicas simultáneas incompatibles. No se publica información personal.
+Presupuestos, deuda, proyecciones, actividades y configuración personal se implementarán en siguientes bloques.

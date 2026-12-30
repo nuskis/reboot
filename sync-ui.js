@@ -1,7 +1,8 @@
-import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.13.3';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.13.3';
-import {compareVersions} from './sync-compare.js?v=0.13.3';
-import {read} from './core.js?v=0.13.3';
+import {backupPins,verifyPin} from './economy.js?v=0.14.0';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.14.0';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.14.0';
+import {compareVersions} from './sync-compare.js?v=0.14.0';
+import {read} from './core.js?v=0.14.0';
 
 export function mountCloud({storage,archive=storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);
@@ -105,6 +106,14 @@ export function mountCloud({storage,archive=storage,blocked,onState,onVerified,c
         }
         result.backups??=[];return result;
       });
+      for(const pin of backupPins(data)){
+        const entered=await new Promise(resolve=>{
+          const dialog=$('economy-export-dialog'),input=$('economy-export-pin'),form=$('economy-export-form');let value=null;
+          input.value='';form.onsubmit=e=>{e.preventDefault();value=input.value;dialog.close()};$('economy-export-cancel').onclick=()=>dialog.close();
+          dialog.onclose=()=>{input.value='';resolve(value)};dialog.showModal();
+        });
+        if(entered===null||!await verifyPin(entered,pin))throw Error('Exportación económica no autorizada.');
+      }
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=globalThis.URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='reboot-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>globalThis.URL.revokeObjectURL(url),1000);
     }catch(e){$('cloud-message').textContent='No se pudo descargar: '+e.message}

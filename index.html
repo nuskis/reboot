@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="es">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101820"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.13.3"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#101820"><title>Reboot</title><link rel="stylesheet" href="./style.css?v=0.14.0"></head>
 <body>
 <main>
 <header><a class="brand" href="./" aria-label="Reboot, inicio"><span class="power" aria-hidden="true">⏻</span> reboot<span class="accent">_</span></a><time id="now" class="local-time"></time><div id="today-tools" class="header-tools"><button id="add-menu-toggle" class="icon" aria-label="Añadir" aria-expanded="false" aria-controls="add-menu">+</button><button id="today-menu-toggle" class="icon" aria-label="Menú de Hoy" aria-expanded="false" aria-controls="today-menu">•••</button></div></header>
@@ -52,6 +52,7 @@
 <button id="show-shopping" hidden class="space-tile outline"><span aria-hidden="true">▤</span>Compra<small id="stat-shopping"></small></button>
 </div></section>
 <section class="space-area"><h2>Seguimiento</h2><div class="space-grid">
+<button id="show-economy" class="space-tile outline"><span aria-hidden="true">€</span>Economía</button>
 <button id="show-goals" class="space-tile outline"><span aria-hidden="true">◎</span>Objetivos<small id="stat-goals"></small></button>
 <button id="show-history" class="space-tile outline"><span aria-hidden="true">◷</span>Historial<small id="stat-history"></small></button>
 </div></section>
@@ -63,6 +64,7 @@
 <div id="goals-overview"></div><div id="goals-filters" class="goal-filters" hidden><label>Área<select id="goal-area"></select></label><label>Periodo<select id="goal-period"></select></label><label>Estado<select id="goal-status"></select></label></div><div id="goal-list"></div><div id="goal-detail" hidden></div></section>
 <section id="view-food" hidden aria-label="Alimentación"><div class="subheading"><button id="food-back" class="outline small">‹ Mi espacio</button><h2>Alimentación y compras</h2></div><div id="food-content"></div></section>
 <section id="view-shopping" hidden aria-label="Compra"><div class="subheading"><button id="shopping-back" class="outline small">‹ Mi espacio</button><h2>Compra</h2></div><div id="shopping-content"></div></section>
+<section id="view-economy" hidden aria-label="Economía"><div class="subheading"><button id="economy-back" class="outline small">‹ Mi espacio</button><h2>Economía</h2></div><div id="economy-content"></div></section>
 <section id="view-history" hidden aria-label="Historial"><div class="subheading"><button id="history-back" class="outline small">‹ Mi espacio</button><h2>Historial</h2></div><div class="day-sections"><details id="history-section" open><summary>Registros</summary><div id="history"></div></details></div></section>
 <section id="view-account" hidden aria-label="Cuenta y sincronización"><div class="subheading"><button id="account-back" class="outline small">‹ Mi espacio</button><h2>Cuenta y sincronización</h2></div>
 <button id="cloud-top" class="outline small sync-top">Conectar dispositivos</button>
@@ -73,10 +75,11 @@
 <div id="cloud-conflict" class="warning" hidden><p id="cloud-conflict-text"></p><details id="cloud-differences"><summary>Comparar versiones</summary><div id="cloud-difference-list"></div></details><div class="quick-actions"><button id="cloud-use-remote" class="outline small">Usar versión compartida</button><button id="cloud-use-local" class="outline small">Usar versión de este dispositivo</button></div><p class="muted">Antes de elegir se guardará una copia de ambas versiones. Los cambios compatibles se combinan; estas versiones requieren una decisión expresa.</p></div>
 <button id="cloud-backup" class="outline small">Descargar copia de seguridad</button>
 <p id="cloud-message" class="notice" role="status"></p></details></section>
-<footer>Reboot 0.13.3</footer>
+<footer>Reboot 0.14.0</footer>
 <nav class="bottom-nav" aria-label="Navegación principal"><button id="nav-today" aria-current="page"><span aria-hidden="true">⌂</span>Hoy</button><button id="nav-space"><span aria-hidden="true">▦</span>Mi espacio</button></nav>
 </main>
 <dialog id="dialog"><form id="form"><h2 id="dialog-title"></h2><div id="fields"></div><p id="dialog-error" role="alert" class="notice"></p><div id="dialog-actions"></div><button type="button" class="outline" id="close">Volver</button></form></dialog>
-<script type="module" src="./app.js?v=0.13.3"></script>
+<dialog id="economy-export-dialog"><form id="economy-export-form"><h2>Autorizar copia económica</h2><p class="muted">La copia incluye datos económicos sin cifrar. Guárdala en un lugar privado.</p><label>PIN de Economía<input id="economy-export-pin" type="password" inputmode="numeric" autocomplete="off" required></label><div class="quick-actions"><button type="submit">Autorizar</button><button type="button" class="outline" id="economy-export-cancel">Cancelar</button></div></form></dialog>
+<script type="module" src="./app.js?v=0.14.0"></script>
 </body></html>
 

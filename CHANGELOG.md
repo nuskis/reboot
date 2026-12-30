@@ -1,4 +1,8 @@
 # Cambios
+## 0.14.0 — Base de Economía
+- Cuentas bancarias y de ahorro, saldo inicial, saldos reales fechados, movimientos editables y conciliación sin ajustes ficticios. Transferencia única de dos cuentas; importes en céntimos.
+- PIN de interfaz (no cifrado), ocultar importes y bloqueo al salir. Copias económicas solo con autorización PIN; sincronización de Economía como bloque atómico.
+- Presupuestos, deudas, previsiones, estadísticas avanzadas y actividades quedan para el siguiente bloque. No se cargan datos personales ni importador histórico.
 ## 0.13.3 — Compromisos y planificación laboral
 - Acceso directo a compromisos vencidos desde Hoy y Pendientes; confirmar realizado/no realizado conserva fecha, minutos reales y snapshot, sin duplicar registros. Cerrar el día no los descarta.
 - Saldo laboral coherente con historial, aviso aunque falte la tarea y recuperación explícita de una propuesta omitida; evitar alternancias largas cuando el trabajo sigue siendo viable.

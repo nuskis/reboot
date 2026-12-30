@@ -1,7 +1,7 @@
 // Three-way merge of snapshots with a known common ancestor. Never guess a
 // resolution when identities, a timer, or a real decision are ambiguous.
-import {definition,intentional} from './catalog.js?v=0.13.3';
-import {isRoutineAnchor} from './routines.js?v=0.13.3';
+import {definition,intentional} from './catalog.js?v=0.14.0';
+import {isRoutineAnchor} from './routines.js?v=0.14.0';
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 const fail=()=>{throw Error('Cambios incompatibles')};
@@ -119,9 +119,11 @@ export function mergeConcurrent(base,local,remote,report=()=>{}){
   if(plans.some((t,i)=>i&&plans[i-1].fixedEnd>t.fixedStart))return null;
   if(plans.some((t,i)=>t.sport==='pole'&&plans.slice(0,i).some(p=>p.sport==='pole'&&p.date===t.date)))return null;
   const auto=tasks.filter(t=>t.catalogKey&&!t.tripId&&!t.prepareFor);if(new Set(auto.map(t=>t.catalogKey)).size!==auto.length)return null;
-  const rest=s=>without(s,'nextId','tasks','history','active','excluded');
+  const rest=s=>without(s,'nextId','tasks','history','active','excluded','economyData');
+  const economyData=atomic(base.economyData,l.economyData,remote.economyData);
   if(!equal(l.excluded,base.excluded)&&(rh.length||rs.removed.length)||!equal(remote.excluded,base.excluded)&&(lh.length||ls.removed.length))return null;
   const result={...field(rest(base),rest(l),rest(remote)),nextId:next,tasks,active,excluded:[...new Set([...remote.excluded,...l.excluded])],history:[...retained,...mergedHistory.sort((a,b)=>a.at-b.at)]};
+  if(economyData!==undefined)result.economyData=economyData;
   const changedClosed=!equal(result.closed,base.closed);
   if(changedClosed&&(!equal(local.closed,base.closed)&&(rh.length||rs.removed.length)||!equal(remote.closed,base.closed)&&(lh.length||ls.removed.length)))return null;
   return result;

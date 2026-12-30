@@ -113,3 +113,6 @@ button:focus-visible,summary:focus-visible,a:focus-visible,input:focus-visible,s
 #fields .blocked-choice>span:first-child{color:var(--text);font-weight:600}
 
 #fields .selected-pending{white-space:normal;overflow-wrap:anywhere;text-align:left;color:var(--text);margin:0;font-size:14px}
+
+/* Economía: reuse mobile panels, never expose amounts in Mi espacio. */
+#economy-content{display:grid;gap:8px;min-width:0}#economy-content .quick-actions{margin-top:0}#economy-content .food-panel{margin:0}#economy-content .economy-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}#economy-content .economy-row:last-child{border-bottom:0}#economy-content .economy-row>div{min-width:0}#economy-content .economy-row>strong{font-variant-numeric:tabular-nums;white-space:nowrap}#economy-content .economy-row p{margin:4px 0 0}#economy-content form input,#economy-content form select{min-width:0}#economy-content form label button{justify-self:end}

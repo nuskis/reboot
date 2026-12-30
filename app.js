@@ -1,25 +1,27 @@
-import {planningScope} from './planning-cache.js?v=0.13.3';
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.13.3';
-import {rotationReady} from './planner.js?v=0.13.3';
-import {leisureGoalPending} from './goals.js?v=0.13.3';
-import {HOME_ROOMS} from './home-catalog.js?v=0.13.3';
-import {mountFood} from './food-ui.js?v=0.13.3';
-import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.13.3';
-import {mountGoals} from './goals-ui.js?v=0.13.3';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.13.3';
-import {createArchive} from './sync-storage.js?v=0.13.3';
-import {backup,equal} from './sync.js?v=0.13.3';
-import {mountCloud} from './sync-ui.js?v=0.13.3';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.13.3';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow,overdueCommitments,worked} from './core.js?v=0.13.3';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.13.3';
-import {mountNavigation} from './navigation.js?v=0.13.3';
+import {planningScope} from './planning-cache.js?v=0.14.0';
+import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.14.0';
+import {rotationReady} from './planner.js?v=0.14.0';
+import {leisureGoalPending} from './goals.js?v=0.14.0';
+import {HOME_ROOMS} from './home-catalog.js?v=0.14.0';
+import {mountFood} from './food-ui.js?v=0.14.0';
+import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.14.0';
+import {mountGoals} from './goals-ui.js?v=0.14.0';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.14.0';
+import {createArchive} from './sync-storage.js?v=0.14.0';
+import {backup,equal} from './sync.js?v=0.14.0';
+import {mountCloud} from './sync-ui.js?v=0.14.0';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.14.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow,overdueCommitments,worked} from './core.js?v=0.14.0';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.14.0';
+import {mountEconomy} from './economy-ui.js?v=0.14.0';
+import {economyAction} from './economy.js?v=0.14.0';
+import {mountNavigation} from './navigation.js?v=0.14.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
-let goalsUI=null,foodUI=null,pendingDayPrompt=false;
+let goalsUI=null,foodUI=null,economyUI=null,pendingDayPrompt=false;
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
 const workActionNeeded=(s,now=Date.now())=>context(s,now)?.work&&!s.closed?.[day(now)]&&!s.active&&workGoal(s,now)>worked(s,now)+forecast.filter(r=>r.task.catalogKey==='work'||r.task.sport==='work').reduce((n,r)=>n+r.seconds,0);
-const nav=mountNavigation($,view=>{$('warnings').hidden=view!=='today';$('resolve-warnings').hidden=view!=='today'||!overdueCommitments(state??initial()).length;$('work-warning-action').hidden=view!=='today'||!workActionNeeded(state??initial())||forecast.some(r=>r.task.catalogKey==='work');foodUI?.render(true);if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();if(view==='space')renderSpace();}});
+const nav=mountNavigation($,view=>{$('warnings').hidden=view!=='today';$('resolve-warnings').hidden=view!=='today'||!overdueCommitments(state??initial()).length;$('work-warning-action').hidden=view!=='today'||!workActionNeeded(state??initial())||forecast.some(r=>r.task.catalogKey==='work');foodUI?.render(true);economyUI?.render(true);if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();if(view==='space')renderSpace();}});
 const archive=typeof window.location==='undefined'?localStorage:createArchive(localStorage);
 try{if(archive.prepare){if(globalThis.navigator?.locks)await navigator.locks.request('reboot-sync-v1',()=>archive.prepare());else await archive.prepare()}}catch(e){$('notice').textContent=e.message}
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
@@ -337,7 +339,7 @@ function renderScoped(){
   $('prepare-tomorrow').textContent=tomorrowContext(state,now)?'Mañana · preparado':'Preparar mañana';
 
   if(nav.current()==='space')renderSpace();
-  goalsUI?.render();foodUI?.hero(t,now);foodUI?.render();
+  goalsUI?.render();foodUI?.hero(t,now);foodUI?.render();economyUI?.render();
   for(const id of ['add','add-task','add-trip','record','settings','end-day','prepare-tomorrow','night-prompt'])$(id).disabled=blocked;
   renderedAt=now;renderedState=state;
   if(focusParent&&!focused.isConnected&&!$('dialog').open){
@@ -739,10 +741,22 @@ function tick(){
   const boundary=state.active?state.active.started+(state.active.segmentSeconds||state.tasks.find(t=>t.id===state.active.id)?.seconds||0)*1000:shown?.end??forecast[0]?.start;
   if(renderedState!==state||Math.floor(now/60000)!==Math.floor(renderedAt/60000)||boundary>renderedAt&&boundary<=now)render();
 }
-cloud=mountCloud({storage:localStorage,archive,blocked:()=>blocked,canPull:()=>!$('dialog').open&&!foodUI?.hasDraft(),onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
+cloud=mountCloud({storage:localStorage,archive,blocked:()=>blocked,canPull:()=>!$('dialog').open&&!foodUI?.hasDraft()&&!economyUI?.hasDraft(),onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('show-account').onclick=()=>cloud.reveal();
 $('dialog').addEventListener('close',()=>cloud?.queue());
 goalsUI=mountGoals($,()=>state,open,button);foodUI=mountFood($,()=>state,run,button,nav);
+async function commitEconomy(action,data,expected){
+  if(blocked)throw Error('No se puede guardar en este navegador.');
+  const apply=()=>{
+    const latest=read(localStorage);
+    if(!equal(latest.economyData,expected))throw Error('Economía ha cambiado en otro dispositivo. Vuelve a abrir el formulario.');
+    const next={...latest,economyData:economyAction(latest.economyData,action,data)};
+    write(localStorage,next);state=next;cloud?.queue();
+  };
+  if(globalThis.navigator?.locks)return navigator.locks.request('reboot-sync-v1',apply);
+  apply();
+}
+economyUI=mountEconomy($,()=>state,commitEconomy,nav,()=>day());
 render();cloud.start();setInterval(tick,1000);
 
 

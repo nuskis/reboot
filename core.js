@@ -1,15 +1,15 @@
-import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.13.3';
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.13.3';
-import {catalogHistory} from './planning-cache.js?v=0.13.3';
-import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.13.3';
-import {planningScope} from './planning-cache.js?v=0.13.3';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.13.3';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.13.3';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.13.3';
-import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.13.3';
+import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.14.0';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.14.0';
+import {catalogHistory} from './planning-cache.js?v=0.14.0';
+import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.14.0';
+import {planningScope} from './planning-cache.js?v=0.14.0';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.14.0';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.14.0';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.14.0';
+import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.14.0';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.13.3';
+export const VERSION = '0.14.0';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');

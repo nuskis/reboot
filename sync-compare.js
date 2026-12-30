@@ -1,4 +1,4 @@
-import {equal} from './sync.js?v=0.13.3';
+import {equal} from './sync.js?v=0.14.0';
 // Compare snapshots as they are, without claiming which absent rows were
 // added or deleted when there is no authenticated common base.
 function unique(rows,other){
@@ -11,7 +11,7 @@ export function compareVersions(local,remote){
   const date=at=>Number.isFinite(at)?new Date(at).toLocaleString('es-ES'):'sin hora';
   const lines=(label,rows)=>[label+' ('+rows.length+'):',...rows.map(h=>'• '+h.name+' · '+h.status+' · '+date(h.at))];
   const a=unique(local.history,remote.history),b=unique(remote.history,local.history);
-  const fields=[['tasks','Plan y pendientes'],['preferences','Preferencias'],['contexts','Contexto'],['active','Cronómetro'],['excluded','Exclusiones'],['closed','Cierre de día'],['goalData','Objetivos y progreso'],['foodData','Alimentación, compra e inventario']];
+  const fields=[['tasks','Plan y pendientes'],['preferences','Preferencias'],['contexts','Contexto'],['active','Cronómetro'],['excluded','Exclusiones'],['closed','Cierre de día'],['goalData','Objetivos y progreso'],['foodData','Alimentación, compra e inventario'],['economyData','Economía (contenido privado)']];
   const result=[...lines('Solo en este dispositivo o con datos distintos',a),...lines('Solo en la versión compartida o con datos distintos',b)];
   for(const [k,label] of fields)if(!equal(local[k],remote[k])){
     result.push(label+': diferente');

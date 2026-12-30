@@ -93,3 +93,5 @@
 - 0.12.10: una revisión doméstica nunca equivale a realización; distinguir disponibilidad manual de deuda. Las aficiones continuables conservan progreso parcial voluntario, no los saldos de trabajo ni los hábitos diarios.
 
 - 0.13.2: mantener estado actual y sesión en sus claves; material de recuperación IndexedDB, migración transaccional y copias discrepantes protegidas. Nunca eliminar originales hasta confirmar el destino, ni enviar un CAS sin persistir el envío en vuelo. Probar cuota real, fallo de migración, recarga, deduplicación y dos dispositivos antes de modificar esta persistencia.
+
+- Economía: operaciones en céntimos, saldo observado independiente de movimientos; transferencia única, no inventar ajustes ni compensar descuadres entre cuentas. Bloque atómico en sincronización; PIN de interfaz sin afirmar cifrado; exportación requiere PIN. Probar con dos navegadores y cuenta sintética, datos privados nunca en GitHub.

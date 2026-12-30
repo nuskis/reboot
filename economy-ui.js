@@ -4,7 +4,8 @@ export function mountEconomy($,get,commit,nav,today){
  let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,busy=false,attempts=0,waitUntil=0;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  const btn=(text,fn,cls='outline small')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b};
- const field=(label,node)=>{const l=el('label',label);l.append(node);return l};
+ let fieldId=0;
+ const field=(label,node)=>{const group=el('div',null,'economy-field'),l=el('label',label);node.id='economy-field-'+(++fieldId);l.htmlFor=node.id;group.append(l,node);return group};
  const input=(type,value='',opts={})=>{const n=el('input');n.type=type;n.value=value;Object.assign(n,opts);return n};
  const select=(options,value)=>{const n=el('select');for(const [v,t] of options){const o=el('option',t);o.value=v;n.append(o)}if(value!=null)n.value=value;return n};
  const display=n=>hidden?'••••':eur(n);

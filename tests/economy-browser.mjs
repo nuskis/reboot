@@ -77,7 +77,7 @@ try{
  const incomePlot=dashboard.locator('.food-panel').filter({has:a.getByRole('heading',{name:'Ingresos y gastos mensuales',exact:true})});
  assert.equal(await incomePlot.locator('.economy-plot-bar').count(),4,'two grouped columns per historical/current month');assert.equal(await incomePlot.locator('.economy-axis-zero').count(),1);
  assert.equal(await incomePlot.locator('details.economy-chart-details').first().getAttribute('open'),null);
- await incomePlot.getByText('Ver importes mensuales',{exact:true}).click();await incomePlot.getByText(/456,78/).waitFor();await incomePlot.getByText('Ver importes mensuales',{exact:true}).click();
+ await incomePlot.getByText('Ver importes mensuales',{exact:true}).click();await incomePlot.getByRole('cell',{name:/456,78/}).waitFor();await incomePlot.getByText('Ver importes mensuales',{exact:true}).click();
  assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'chart viewport overflow');
  await click(a,'Cargar histórico');await fill(a,'Histórico JSON',JSON.stringify(archive));await save(a);assert.deepEqual((await state(a)).economyData,afterHistory);
  await click(a,'Ocultar importes');assert(!/123,45|456,78|321,00|12,00/.test(await dashboard.innerText()));await click(a,'Mostrar importes');

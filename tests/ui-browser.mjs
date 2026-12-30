@@ -30,7 +30,7 @@ try {
  assert.equal(await p.locator('#next li').count(),2);assert.equal(await p.locator('#cloud-alert').isVisible(),false);
  const beforeNav=await state();
  await p.locator('#nav-space').click();assert.equal(await p.locator('#view-today').isVisible(),false);
- assert.equal(await p.locator('.space-tile').count(),9);assert(await p.locator('#show-food').isVisible());assert.equal(await p.locator('#show-shopping').isVisible(),false);assert(await p.locator('#show-economy').isVisible());assert.equal(await p.locator('#view-space').getByText('Economía',{exact:true}).count(),1);
+ assert.equal(await p.locator('.space-tile').count(),9);assert(await p.locator('#show-food').isVisible());assert.equal(await p.locator('#show-shopping').isVisible(),false);assert(await p.locator('#show-economy').isVisible());assert.equal(await p.locator('#view-space #show-economy').count(),1);assert.match(await p.locator('#show-economy').innerText(),/Economía/);
  await today();assert.deepEqual(await state(),beforeNav);
  await plus('add-task');await field('Actividad').fill('Pendiente sintético');await field('Duración en minutos').fill('15');await click('Guardar tarea',dlg);await dlg.waitFor({state:'hidden'});
  assert((await state()).tasks.some(t=>t.name==='Pendiente sintético'));

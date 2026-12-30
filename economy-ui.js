@@ -50,7 +50,7 @@ export function mountEconomy($,get,commit,nav,today){
  function balanceForm(accounts){
    drawForm('Actualizar saldos',f=>{
      const date=input('date',today(),{required:true,max:today()});f.append(field('Fecha del saldo',date));const entries=accounts.map(a=>{
-       const n=input('text','',{inputMode:'decimal',placeholder:moneyValue(accountStatus(current(),a).actual)});const l=field(a.name+' · saldo real (€)',n);l.append(btn('Sin cambios',()=>{n.value=moneyValue(accountStatus(current(),a).actual)}));f.append(l);return {a,n};
+       const n=input('text','',{inputMode:'decimal',placeholder:moneyValue(accountStatus(current(),a).actual)});f.append(field(a.name+' · saldo real (€)',n),btn('Sin cambios: '+a.name,()=>{n.value=moneyValue(accountStatus(current(),a).actual)}));return {a,n};
      });f.append(el('p','Deja en blanco las cuentas que no revises. Si el saldo no ha cambiado, puedes confirmarlo igualmente.','muted'));return {date,entries};
    },async x=>save('observe',{date:x.date.value,balances:x.entries.filter(z=>z.n.value.trim()!=='').map(z=>({id:z.a.id,amount:cents(z.n.value)}))},()=>{screen=accounts.length===1?'detail':'accounts';selected=accounts.length===1?accounts[0].id:null}));
  }

@@ -13,7 +13,7 @@ try{
  const a=await ctx.newPage(),errors=[];a.on('pageerror',e=>errors.push(e.message));
  const state=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
  const signed=p=>p.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Sincronizado',{}, {timeout:30000});
- const launch=async p=>{await p.clock.install({time:new Date('2027-01-01T10:00:00+01:00')});await p.goto(url);await p.locator('#activity-title').waitFor();
+ const launch=async p=>{await p.clock.install({time:new Date('2026-12-26T10:00:00+01:00')});await p.goto(url);await p.locator('#activity-title').waitFor();
    if(fixture){
      assert(fixture.email.endsWith('@example.invalid'));
      if(await p.locator('#dialog').isVisible())await p.locator('#dialog').getByRole('button',{name:'Conectar dispositivos',exact:true}).click();

@@ -1,7 +1,7 @@
 // Goals are optional private data, not catalog entries. All calculations are pure.
-import {maintenanceProgress} from './goal-maintenance.js?v=0.14.5';
-import {definition} from './catalog.js?v=0.14.5';
-import {memo} from './planning-cache.js?v=0.14.5';
+import {maintenanceProgress} from './goal-maintenance.js?v=0.14.6';
+import {definition} from './catalog.js?v=0.14.6';
+import {memo} from './planning-cache.js?v=0.14.6';
 export const AREAS={health:'Salud y deporte',wellbeing:'Bienestar emocional',care:'Imagen y autocuidado',finance:'Economía',home:'Hogar',learning:'Aprendizaje',career:'Desarrollo profesional',relationships:'Relaciones',leisure:'Ocio',experiences:'Experiencias y viajes',other:'Otros'};
 export const STATUSES={pending:'Pendiente',active:'Activo',paused:'Pausado',achieved:'Conseguido',abandoned:'Abandonado',failed:'No conseguido'};
 export const PERIODS={once:'Único',day:'Diario',week:'Semanal',month:'Mensual',year:'Anual'};

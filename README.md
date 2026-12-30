@@ -201,3 +201,5 @@ Los accesos están arriba; el panel principal solo presenta valores y gráficas.
 En Economía, el efectivo disponible tras obligaciones reserva los pagos previstos no vinculados a un movimiento real hasta la siguiente nómina fechada (inclusive), también entre meses. Sin fecha de nómina, se indica un horizonte de 30 días. Incluye pagos anteriores aún sin confirmar; el importe depende de saldos actualizados y de la vinculación de los pagos reales. Los presupuestos y el remanente siguen siendo mensuales.
 
 Economía > Gestión > Cargar histórico: JSON versión 1 con meses, fecha de corte, saldos de cuentas corrientes identificadas, ingresos, gastos e importe sin clasificar, en céntimos. Solo anterior a las aperturas; no genera movimientos, ni cambia el aprendizaje del presupuesto. No repetir meses con datos diferentes.
+
+Las gráficas económicas usan un eje de meses común, línea para evolución de saldos y columnas con base cero para flujos. Los importes exactos están en un desplegable y los datos sin observación no se conectan ni se muestran como cero.

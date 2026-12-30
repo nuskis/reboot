@@ -1,9 +1,9 @@
-import {acceptGoalBatches} from './goals.js?v=0.14.5';
-import {KEY,initial,read,refresh} from './core.js?v=0.14.5';
-import {mergeConcurrent} from './sync-merge.js?v=0.14.5';
-import {definition} from './catalog.js?v=0.14.5';
+import {acceptGoalBatches} from './goals.js?v=0.14.6';
+import {KEY,initial,read,refresh} from './core.js?v=0.14.6';
+import {mergeConcurrent} from './sync-merge.js?v=0.14.6';
+import {definition} from './catalog.js?v=0.14.6';
 
-import {META,BACKUPS,CONFIRMED} from './sync-storage.js?v=0.14.5';
+import {META,BACKUPS,CONFIRMED} from './sync-storage.js?v=0.14.6';
 export {META,BACKUPS,CONFIRMED};
 export const SESSION='reboot:session:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');

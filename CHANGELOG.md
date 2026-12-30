@@ -1,4 +1,6 @@
 # Cambios
+## 0.14.6 — Gráficas temporales de Economía
+- Líneas cronológicas de saldos, deudas y patrimonio; columnas comparativas de ingresos, gastos y presupuesto; capacidad de ahorro con eje cero y déficit separado. Importes exactos en desplegable, sin ceros para datos desconocidos. Sin cambios en datos.
 ## 0.14.5 — Histórico económico de extractos
 - Carga privada de agregados mensuales anteriores a la apertura; sin movimientos retroactivos ni modificación de presupuesto o conciliación. Gráficas con cobertura explícita y datos no disponibles omitidos. Importación atómica e idempotente.
 ## 0.14.4 — Disponibilidad entre nóminas

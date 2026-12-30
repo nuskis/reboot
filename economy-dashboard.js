@@ -1,4 +1,4 @@
-import {planning,monthOf,shiftMonth,monthlyPlan,budgetFor,actualMonth,debtStatus} from './economy-planning.js?v=0.14.5';
+import {planning,monthOf,shiftMonth,monthlyPlan,budgetFor,actualMonth,debtStatus} from './economy-planning.js?v=0.14.6';
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const asOf=(r,d)=>r.date<=d?(r.observations??[]).filter(o=>o.date<=d).at(-1)?.amount??r.opening:null;
 const lastOfMonth=m=>shiftMonth(m,1)+'-01';
@@ -38,4 +38,22 @@ export function annualProjection(e,today,months=12){
   points.push({month,income:p.received+p.forecastIncome,expense:p.spent+p.forecastExpense,remaining:delta,projected:complete?balance:null,complete});
  }
  return {points,complete,closing:points.at(-1)?.projected??null,capacity:complete?sum(points.map(x=>x.income-x.expense)):null};
+}
+
+// Shared chronological scale. Nulls remain gaps, never zeros; signed bars use
+// a real zero baseline and line ranges expose changes without fabricating data.
+export function chartLayout(records,series,kind='line'){
+ const actual=records.filter(r=>series.some(s=>Number.isFinite(r[s.key]))).sort((a,b)=>a.month.localeCompare(b.month));
+ if(!actual.length)return null;
+ const first=actual[0].month,last=actual.at(-1).month,points=[];
+ for(let m=first;m<=last;m=shiftMonth(m,1))points.push(records.find(r=>r.month===m)??{month:m});
+ const active=series.filter(s=>points.some(r=>Number.isFinite(r[s.key])));
+ const values=points.flatMap(r=>active.map(s=>r[s.key]).filter(Number.isFinite));
+ let lo=Math.min(...values),hi=Math.max(...values);
+ if(kind==='bar'){lo=Math.min(0,lo);hi=Math.max(0,hi);}
+ if(lo===hi){const pad=Math.max(100,Math.abs(lo)*.1);lo-=kind==='bar'&&lo===0?0:pad;hi+=pad;}
+ const raw=Math.max(1,(hi-lo)/4),mag=10**Math.floor(Math.log10(raw)),step=[1,2,2.5,5,10].find(v=>v*mag>=raw)*mag;
+ lo=Math.floor(lo/step)*step;hi=Math.ceil(hi/step)*step;
+ const ticks=Array.from({length:Math.round((hi-lo)/step)+1},(_,i)=>lo+i*step);
+ return {points,series:active,lo,hi,ticks};
 }

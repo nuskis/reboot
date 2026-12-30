@@ -74,3 +74,15 @@ test('private historical aggregate is idempotent and only affects charts; unknow
  assert.throws(()=>act(original,'importHistory',{version:1,months:[{...oct,balances:[{id:'s',amount:1}]}]},t),/corriente/);
  assert.throws(()=>act(e,'editAccount',{...acc,date:'2026-10-01'},t),/solaparía/);
 });
+
+test('temporal chart fills missing months as gaps, keeps negative deficits and uses a zero baseline for bars',async()=>{
+ const {chartLayout}=await import('../economy-dashboard.js');
+ const rows=[{month:'2026-10',saldo:100000,capacity:-30000},{month:'2026-12',saldo:101000,capacity:45000}];
+ const line=chartLayout(rows,[{key:'saldo'}]);
+ assert.deepEqual(line.points.map(p=>p.saldo),[100000,undefined,101000]);
+ assert(line.lo<=100000&&line.hi>=101000&&line.lo>0,'line scale exposes actual change');
+ const bar=chartLayout(rows,[{key:'capacity'}],'bar');
+ assert(bar.lo<=-30000&&bar.hi>=45000&&bar.ticks.includes(0));
+ assert.equal(chartLayout([{month:'2026-10',saldo:null}],[{key:'saldo'}]),null);
+ const single=chartLayout([{month:'2026-10',saldo:0}],[{key:'saldo'}]);assert(single.hi>single.lo);
+});

@@ -1,8 +1,8 @@
-import {backupPins,verifyPin} from './economy.js?v=0.14.5';
-import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.14.5';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.14.5';
-import {compareVersions} from './sync-compare.js?v=0.14.5';
-import {read} from './core.js?v=0.14.5';
+import {backupPins,verifyPin} from './economy.js?v=0.14.6';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.14.6';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.14.6';
+import {compareVersions} from './sync-compare.js?v=0.14.6';
+import {read} from './core.js?v=0.14.6';
 
 export function mountCloud({storage,archive=storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);

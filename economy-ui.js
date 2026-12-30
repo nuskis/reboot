@@ -1,6 +1,6 @@
-import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.5';
-import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,availableUntilPayday,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.5';
-import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.5';
+import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.6';
+import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,availableUntilPayday,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.6';
+import {financialAt,historySeries,annualProjection,chartLayout} from './economy-dashboard.js?v=0.14.6';
 export function mountEconomy($,get,commit,nav,today){
  const root=$('economy-content'),eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
  let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,lastDate=null,busy=false,attempts=0,waitUntil=0;
@@ -135,22 +135,55 @@ export function mountEconomy($,get,commit,nav,today){
    if(!hidden)p.append(btn('Actualizar valor de vivienda',()=>propertyForm(e),'food-primary'));
    if(property?.observations.length){const h=el('details');h.append(el('summary','Histórico de valoraciones'));for(const o of property.observations.slice().reverse())h.append(row(o.date,display(o.amount)));p.append(h)}
  }
- // Native CSS bars; numerical labels are available without hover and all
- // quantities are removed from the DOM when privacy mode is active.
- function chart(title,points,series,note){
+ // Compact temporal charts. Numeric values remain available in a disclosure,
+ // and privacy mode does not mount any graph or financial data in the DOM.
+ function chart(title,points,series,note,type='line'){
    const p=panel(title);if(hidden){p.append(el('p','Importes ocultos','muted'));return;}
-   points=points.filter(x=>series.some(y=>x[y.key]!=null));if(!points.length){p.append(el('p','Todavía no hay datos.','muted'));return;}
-   const max=Math.max(1,...points.flatMap(x=>series.map(y=>Math.abs(x[y.key]??0))));
-   for(const x of points){
-     const item=el('div',null,'economy-chart-item');item.append(el('strong',x.month,'economy-chart-month'));
-     for(const y of series){const value=x[y.key];if(value==null)continue;const line=el('div',null,'economy-chart-line');const label=el('span',y.name,'muted'),track=el('div',null,'economy-chart-track'),bar=el('div',null,'economy-chart-bar '+y.color+(value<0?' negative':''));bar.style.width=(Math.abs(value)/max*100)+'%';track.append(bar);line.append(label,track,el('span',eur(value),'economy-chart-number'));item.append(line);}
-     p.append(item);
-   }if(note)p.append(el('p',note,'muted'));
+   const l=chartLayout(points,series,type);if(!l){p.append(el('p','Todavía no hay datos.','muted'));return;}
+   const {points:months,series:active,lo,hi,ticks}=l,ns='http://www.w3.org/2000/svg';
+   const svg=(tag,attrs={},label)=>{const node=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))node.setAttribute(k,String(v));if(label!=null)node.textContent=label;return node};
+   const width=320,height=174,left=52,right=10,top=10,bottom=145,step=(width-left-right)/months.length;
+   const X=i=>left+step*(i+.5),Y=v=>bottom-(v-lo)/(hi-lo)*(bottom-top);
+   const colors={income:'#65d1c7',expense:'#f19887',saving:'#a4b8f5'};
+   const hue=s=>colors[s.color]??colors.income,fmt=new Intl.NumberFormat('es-ES',{maximumFractionDigits:2}),labels=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+   const graph=svg('svg',{viewBox:'0 0 '+width+' '+height,role:'img','aria-label':title+' · '+months[0].month+' a '+months.at(-1).month,class:'economy-plot'});
+   for(const v of ticks){const y=Y(v);graph.append(svg('line',{x1:left,y1:y,x2:width-right,y2:y,class:v===0?'economy-axis-zero':'economy-axis-grid'}),svg('text',{x:left-5,y:y+3,'text-anchor':'end',class:'economy-axis-label'},fmt.format(v/100)));}
+   graph.append(svg('text',{x:3,y:9,class:'economy-axis-label'},'€'));
+   const labelsCount=Math.min(6,months.length),labelIndices=new Set(Array.from({length:labelsCount},(_,i)=>labelsCount===1?0:Math.round(i*(months.length-1)/(labelsCount-1))));
+   for(const [i,m] of months.entries())if(labelIndices.has(i)){
+     const mm=Number(m.month.slice(5,7)),year=m.month.slice(2,4);
+     graph.append(svg('text',{x:X(i),y:bottom+15,'text-anchor':'middle',class:'economy-axis-label'},labels[mm-1]+(mm===1?' '+year:'')));
+   }
+   if(type==='bar'){
+     const group=Math.min(36,step*.76),barW=group/active.length;
+     for(const [i,m] of months.entries())for(const [j,s] of active.entries()){
+       const v=m[s.key];if(!Number.isFinite(v))continue;
+       const y=Y(v),zero=Y(0),bar=svg('rect',{x:X(i)-group/2+j*barW+1,y:Math.min(y,zero),width:Math.max(1,barW-2),height:Math.abs(zero-y),rx:1.5,fill:v<0?colors.expense:hue(s),class:'economy-plot-bar'});
+       bar.append(svg('title',{},m.month+' · '+s.name+': '+eur(v)));graph.append(bar);
+     }
+   }else{
+     for(const s of active){
+       let segment=[];
+       const finish=()=>{if(segment.length>1)graph.append(svg('polyline',{points:segment.map(v=>v.join(',')).join(' '),fill:'none',stroke:hue(s),'stroke-width':2.5,'stroke-linecap':'round','stroke-linejoin':'round',class:'economy-plot-trend'}));segment=[]};
+       for(const [i,m] of months.entries()){const v=m[s.key];if(!Number.isFinite(v)){finish();continue;}segment.push([X(i),Y(v)]);}finish();
+       for(const [i,m] of months.entries()){const v=m[s.key];if(!Number.isFinite(v))continue;const dot=svg('circle',{cx:X(i),cy:Y(v),r:3,fill:hue(s),class:'economy-plot-point'});dot.append(svg('title',{},m.month+' · '+s.name+': '+eur(v)));graph.append(dot);}
+     }
+   }
+   p.append(graph);
+   const legend=el('div',null,'economy-legend');
+   for(const s of active){const item=el('span',null,'economy-legend-item'),swatch=el('i');swatch.style.background=hue(s);item.append(swatch,el('span',s.name));legend.append(item);}
+   if(type==='bar'&&active.length===1&&lo<0){const item=el('span',null,'economy-legend-item'),swatch=el('i');swatch.style.background=colors.expense;item.append(swatch,el('span','Déficit'));legend.append(item);}
+   p.append(legend);
+   if(type==='line'&&active.every(s=>months.filter(m=>Number.isFinite(m[s.key])).length<2))p.append(el('p','Solo hay un dato por serie. Aún no se puede ver una tendencia.','muted'));
+   const detail=el('details',null,'economy-chart-details');detail.append(el('summary','Ver importes mensuales'));
+   const table=el('table',null,'economy-chart-table'),thead=el('thead'),header=el('tr');header.append(el('th','Mes'));for(const s of active)header.append(el('th',s.name));thead.append(header);table.append(thead);
+   const tbody=el('tbody');for(const m of months){const tr=el('tr');const th=el('th',m.month,'economy-chart-month');th.scope='row';tr.append(th);for(const s of active)tr.append(el('td',Number.isFinite(m[s.key])?eur(m[s.key]):'—'));tbody.append(tr);}table.append(tbody);const wrap=el('div',null,'economy-chart-table-wrap');wrap.append(table);detail.append(wrap);p.append(detail);
+   if(note)p.append(el('p',note,'muted'));
  }
  function forecastScreen(e){
     const annual=annualProjection(e,today()),long=annualProjection(e,today(),60),p=panel('Previsión de los próximos 12 meses');
     p.append(row('Saldo bancario previsto al cierre',annual.closing==null?'Sin presupuesto':display(annual.closing)),row('Capacidad de ahorro estimada',annual.capacity==null?'Sin presupuesto':display(annual.capacity)),row('Escenario de saldo a 5 años',long.closing==null?'Sin presupuesto':display(long.closing)),el('p','Escenario de referencia con presupuestos y pagos previstos constantes; no contempla inflación ni ingresos no registrados.','muted'),el('p','Estimación, no genera movimientos. No incluye ingresos no previstos ni modifica tus saldos. No incluye una amortización anticipada.','muted'));
-    chart('Ingresos y gastos previstos',annual.points,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}]);
+    chart('Ingresos y gastos previstos',annual.points,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}],'','bar');
     chart('Saldo bancario proyectado',annual.points,[{key:'projected',name:'Saldo',color:'income'}]);
  }
  function setupForm(){
@@ -181,13 +214,13 @@ export function mountEconomy($,get,commit,nav,today){
    if(!series.length){panel('Evolución económica').append(el('p','Las gráficas aparecerán al registrar los primeros datos.','muted'));return;}
    const archive=e.historicalMonths??[],hasHistory=archive.length>0;
    chart('Evolución de saldo y ahorro',series,[...(hasHistory?[{key:'current',name:'Corrientes con extracto',color:'expense'}]:[]),{key:'total',name:'Saldo total',color:'income'},{key:'savings',name:'Ahorro total',color:'saving'}],hasHistory?'Histórico: solo las cuentas corrientes con extracto. Saldo y ahorro totales desde la apertura.':'Último saldo confirmado de cada cuenta.');
-   chart('Ingresos y gastos mensuales',series,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}],hasHistory?'Extractos hasta '+archive.at(-1).through+'; después, movimientos registrados. Histórico estimado, sin traspasos propios, refinanciaciones ni importes sin identificar.':'');
-   if(hasHistory&&!hidden){const last=root.lastElementChild;for(const x of series.filter(v=>v.uncertain))last.append(el('p',x.month+' · importe sin clasificar: '+display(x.uncertain),'muted'));}
+   chart('Ingresos y gastos mensuales',series,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}],hasHistory?'Extractos hasta '+archive.at(-1).through+'; después, movimientos registrados. Histórico estimado, sin traspasos propios, refinanciaciones ni importes sin identificar.':'','bar');
+   if(hasHistory&&!hidden&&series.some(v=>v.uncertain)){const last=root.lastElementChild,detail=el('details',null,'economy-chart-details');detail.append(el('summary','Importes sin clasificar'));for(const x of series.filter(v=>v.uncertain))detail.append(el('p',x.month+' · importe sin clasificar: '+display(x.uncertain),'muted'));last.append(detail);}
 
    chart('Evolución de deuda',series,[{key:'debt',name:'Deuda',color:'expense'}],'Últimos capitales confirmados.');
    chart('Evolución del patrimonio',series.filter(x=>x.patrimony!=null),[{key:'patrimony',name:'Patrimonio',color:'income'}]);
-   chart('Presupuesto frente a gasto real',series.filter(x=>x.budget!=null),[{key:'budget',name:'Presupuesto',color:'saving'},{key:'expense',name:'Gasto real',color:'expense'}]);
-   chart('Capacidad de ahorro mensual',series,[{key:'capacity',name:'Ingresos menos gastos',color:'income'}],hasHistory?'Ingresos menos gastos del histórico estimado y movimientos registrados; no equivale al ahorro real.':'Movimientos registrados; el mes actual puede estar incompleto.');
+   chart('Presupuesto frente a gasto real',series.filter(x=>x.budget!=null),[{key:'budget',name:'Presupuesto',color:'saving'},{key:'expense',name:'Gasto real',color:'expense'}],'','bar');
+   chart('Capacidad de ahorro mensual',series,[{key:'capacity',name:'Ingresos menos gastos',color:'income'}],hasHistory?'Ingresos menos gastos del histórico estimado y movimientos registrados; no equivale al ahorro real.':'Movimientos registrados; el mes actual puede estar incompleto.','bar');
  }
  function render(force=false){
    if(nav.current()!=='economy'){if(unlocked||form)lock();return}

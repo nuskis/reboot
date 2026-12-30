@@ -1,4 +1,6 @@
 # Cambios
+## 0.14.5 — Histórico económico de extractos
+- Carga privada de agregados mensuales anteriores a la apertura; sin movimientos retroactivos ni modificación de presupuesto o conciliación. Gráficas con cobertura explícita y datos no disponibles omitidos. Importación atómica e idempotente.
 ## 0.14.4 — Disponibilidad entre nóminas
 - Reserva de obligaciones hasta la próxima nómina confirmable o 30 días si no hay fecha, incluso entre meses y con vencimientos sin confirmar. Importe pendiente visible; no cambia el presupuesto ni el almacenamiento.
 ## 0.14.3 — Economía compacta

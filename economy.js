@@ -1,4 +1,4 @@
-import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.4';
+import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.5';
 // Amounts are integer EUR cents. Observations never change the ledger.
 export const EXPENSES=['Vivienda','Alimentación','Transporte','Salud','Deporte','Imagen personal','Mascotas','Formación','Ocio','Viajes','Regalos','Deudas','Gastos financieros','Otros'];
 export const INCOMES=['Nómina','Bizum recibido','Reembolso','Intereses','Otros ingresos'];
@@ -51,6 +51,30 @@ export function economyAction(existing,action,data,today=new Date().toISOString(
    return next;
  }
 
+ if(action==='importHistory'){
+   requireValue(existing.accounts.length>0&&data?.version===1&&Array.isArray(data.months)&&data.months.length>0&&data.months.length<=60,'Histórico no válido.');
+   const first=existing.accounts.map(a=>a.date).sort()[0],next=structuredClone(existing),past=next.historicalMonths??=[];
+   const seen=new Set();
+   for(const r of data.months){
+     requireValue(r&&typeof r.month==='string'&&dateOK(r.month+'-01')&&dateOK(r.through)&&r.through.slice(0,7)===r.month&&r.through<first&&r.through<=today&&!seen.has(r.month),'Los meses deben ser anteriores a la apertura, sin repeticiones.');
+     const last=new Date(Date.UTC(Number(r.month.slice(0,4)),Number(r.month.slice(5,7)),0)).toISOString().slice(0,10);
+     const boundary=new Date(Date.parse(first+'T00:00:00Z')-86400000).toISOString().slice(0,10);
+     requireValue(r.through===(last<boundary?last:boundary),'La fecha de corte no cubre el periodo anterior completo.');
+     seen.add(r.month);
+     requireValue([r.income,r.expense,r.uncertain].every(n=>amountOK(n)&&n>=0)&&Array.isArray(r.balances)&&r.balances.length>0&&r.balances.length<=existing.accounts.length,'Importes históricos no válidos.');
+     const ids=new Set();
+     const balances=r.balances.map(b=>{
+       requireValue(b&&existing.accounts.some(a=>a.id===b.id&&a.type==='current')&&!ids.has(b.id)&&amountOK(b.amount),'Saldo histórico o cuenta corriente no válidos.');
+       ids.add(b.id);return {id:b.id,amount:b.amount};
+     }).sort((a,b)=>a.id.localeCompare(b.id));
+     requireValue(!past.length||JSON.stringify(past[0].balances.map(b=>b.id))===JSON.stringify(balances.map(b=>b.id)),'Mantén las mismas cuentas en el histórico para comparar saldos.');
+     const record={month:r.month,through:r.through,balances,income:r.income,expense:r.expense,uncertain:r.uncertain};
+     const old=past.find(x=>x.month===record.month);
+     requireValue(!old||['month','through','income','expense','uncertain'].every(k=>old[k]===record[k])&&old.balances.length===balances.length&&balances.every(b=>old.balances.some(x=>x.id===b.id&&x.amount===b.amount)),'El histórico ya contiene este mes con otros datos. No se sobrescribe.');
+     if(!old)past.push(record);
+   }
+   next.historicalMonths.sort((a,b)=>a.month.localeCompare(b.month));return next;
+ }
  const e=structuredClone(existing),account=id=>{const a=e.accounts.find(x=>x.id===id);requireValue(a,'Cuenta no encontrada.');return a};
  freezeBudgets(e,today);
  if(['budget','payment','endPayment','debt','debtBalance','property'].includes(action))return planningAction(e,action,data,today,EXPENSES,INCOMES);
@@ -59,11 +83,14 @@ export function economyAction(existing,action,data,today=new Date().toISOString(
    requireValue(nameOK(name)&&['current','saving'].includes(type)&&amountOK(opening)&&dateOK(date),'Revisa el nombre, tipo, saldo y fecha de apertura.');
    requireValue(typeof id==='string'&&id.length>0,'Identificador inválido.');
    if(action==='account'){
+     requireValue(!e.historicalMonths?.some(h=>h.through>=date),'La fecha solaparía el histórico importado.');
      requireValue(!e.accounts.some(x=>x.id===id),'La cuenta ya existe.');
      requireValue(!e.accounts.some(x=>x.name.toLocaleLowerCase('es')===name.trim().toLocaleLowerCase('es')),'Ya existe una cuenta con ese nombre.');
      e.accounts.push({id,name:name.trim(),type,opening,date,observations:[]});
    }else{
      const a=account(id);
+     requireValue(!e.historicalMonths?.some(h=>h.through>=date),'La fecha solaparía el histórico importado.');
+     requireValue(type==='current'||!e.historicalMonths?.some(h=>h.balances.some(b=>b.id===id)),'La cuenta forma parte del histórico corriente.');
      requireValue(!e.accounts.some(x=>x.id!==id&&x.name.toLocaleLowerCase('es')===name.trim().toLocaleLowerCase('es')),'Ya existe una cuenta con ese nombre.');
      requireValue(!e.movements.some(m=>(m.account===id||m.to===id)&&m.date<date)&&!a.observations.some(o=>o.date<date),'La fecha dejaría movimientos o saldos fuera de la cuenta.');
      Object.assign(a,{name:name.trim(),type,opening,date});

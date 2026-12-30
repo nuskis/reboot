@@ -50,3 +50,27 @@ test('planner creates four economic activities without old monthly duplicate or 
  assert(!result.tasks.some(t=>t.catalogKey==='finance-month'));
  assert.deepEqual(s.history,result.history);
 });
+
+test('private historical aggregate is idempotent and only affects charts; unknown balances and debt stay unknown',()=>{
+ const t='2027-01-15';
+ let e=act(blank(),'account',{...acc,date:t},t);
+ e=act(e,'account',{...acc,id:'s',name:'Ahorro',type:'saving',opening:50000,date:t},t);
+ e=act(e,'budget',budget,t);
+ e=act(e,'movement',{id:'m',type:'expense',account:'a',category:'Alimentación',date:t,amount:1000},t);
+ const original=structuredClone(e);
+ const oct={month:'2026-10',through:'2026-10-31',balances:[{id:'a',amount:14000}],income:70000,expense:50000,uncertain:100};
+ const jan={month:'2027-01',through:'2027-01-14',balances:[{id:'a',amount:16000}],income:80000,expense:20000,uncertain:0};
+ const payload={version:1,months:[oct,jan]};
+ e=act(e,'importHistory',payload,t);
+ assert.deepEqual({...e,historicalMonths:undefined},{...original,historicalMonths:undefined});
+ assert.deepEqual(act(e,'importHistory',payload,t),e);
+ const points=historySeries(e,t,6);assert.equal(points.length,2);
+ assert.deepEqual([points[0].current,points[0].total,points[0].savings,points[0].debt,points[0].patrimony,points[0].income,points[0].capacity],[14000,null,null,null,null,70000,20000]);
+ assert.equal(points[1].current,200000);assert.equal(points[1].expense,21000);assert.equal(points[1].income,80000);
+ assert.deepEqual(monthlyPlan(e,'2027-01',t),monthlyPlan(original,'2027-01',t));
+ assert.throws(()=>act(e,'importHistory',{version:1,months:[{...oct,income:1}]},t),/sobrescribe/);
+ assert.throws(()=>act(original,'importHistory',{version:1,months:[oct,{...jan,through:t}]},t),/anteriores/);
+ assert.throws(()=>act(original,'importHistory',{version:1,months:[{...oct,through:'2026-10-30'}]},t),/periodo/);
+ assert.throws(()=>act(original,'importHistory',{version:1,months:[{...oct,balances:[{id:'s',amount:1}]}]},t),/corriente/);
+ assert.throws(()=>act(e,'editAccount',{...acc,date:'2026-10-01'},t),/solaparía/);
+});

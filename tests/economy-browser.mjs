@@ -66,6 +66,14 @@ try{
  await click(a,'Patrimonio');await click(a,'Actualizar valor de vivienda');await fill(a,'Valor de mercado estimado (€)','25000');await fill(a,'Precio de compra (€), opcional','18000');await save(a);
  await click(a,'‹ Resumen');await dashboard.getByText('Evolución del patrimonio',{exact:true}).waitFor();assert(await dashboard.locator('.economy-chart-bar').count()>0);assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'dashboard mobile overflow');
  await click(a,'Ocultar importes');assert.equal(await dashboard.locator('.economy-chart-bar').count(),0);assert(!/25.000|25000|18.000/.test(await dashboard.innerText()));await click(a,'Mostrar importes');
+ const beforeHistory=(await state(a)).economyData;
+ const archive={version:1,months:[{month:'2026-11',through:'2026-11-30',balances:[{id:beforeHistory.accounts[0].id,amount:12345}],income:45678,expense:32100,uncertain:1200}]};
+ await click(a,'Cargar histórico');await fill(a,'Histórico JSON',JSON.stringify(archive));await save(a);
+ const afterHistory=(await state(a)).economyData;assert.deepEqual({...afterHistory,historicalMonths:undefined},{...beforeHistory,historicalMonths:undefined});
+ await dashboard.getByText('Corrientes con extracto',{exact:true}).first().waitFor();
+ assert(await dashboard.getByText('2026-11',{exact:true}).count()>0);await dashboard.getByText(/2026-11 · importe sin clasificar: 12,00/).waitFor();
+ await click(a,'Cargar histórico');await fill(a,'Histórico JSON',JSON.stringify(archive));await save(a);assert.deepEqual((await state(a)).economyData,afterHistory);
+ await click(a,'Ocultar importes');assert(!/123,45|456,78|321,00|12,00/.test(await dashboard.innerText()));await click(a,'Mostrar importes');
  await click(a,'Previsión anual');await dashboard.getByText('Previsión de los próximos 12 meses',{exact:true}).waitFor();assert(await dashboard.locator('.economy-chart-month').count()>=12);await click(a,'‹ Resumen');
  if(fixture){
    await signed(a);const desktop=await browser.newContext({viewport:{width:1280,height:800},timezoneId:'Europe/Madrid'});const b=await desktop.newPage();b.on('pageerror',e=>errors.push(e.message));await launch(b);await open(b);await unlock(b);
@@ -76,7 +84,7 @@ try{
    assert.deepEqual((await state(b)).economyData,(await state(a)).economyData);
    const api=createApi(URL,PUBLIC_KEY),s=await api.login(fixture.email,fixture.password);assert(equal((await api.get(s)).state.economyData,(await state(a)).economyData));await api.logout(s.access_token);
  }
- await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,3);assert.equal((await state(a)).economyData.planning.debts[0].observations[0].amount,990000);assert.equal((await state(a)).economyData.planning.property.observations[0].amount,2500000);
+ await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,3);assert.equal((await state(a)).economyData.planning.debts[0].observations[0].amount,990000);assert.equal((await state(a)).economyData.planning.property.observations[0].amount,2500000);assert.equal((await state(a)).economyData.historicalMonths[0].income,45678);
  await a.locator('#economy-back').click();await a.locator('#show-account').click();await a.locator('#cloud-backup').click();await a.locator('#economy-export-dialog').waitFor();await a.locator('#economy-export-cancel').click();await a.waitForFunction(()=>document.querySelector('#cloud-message').textContent.includes('Exportación económica no autorizada.'));
  await a.locator('#cloud-backup').click();await a.locator('#economy-export-pin').fill('123456');const download=a.waitForEvent('download');await a.locator('#economy-export-form').getByRole('button',{name:'Autorizar',exact:true}).click();assert.match((await download).suggestedFilename(),/^reboot-copia-/);
  assert.deepEqual(errors,[]);console.log('Economía: PIN, ocultación, conciliación, transferencia, corrección, recarga y exportación'+(fixture?', dos dispositivos y Supabase real':' local')+' verificados.');

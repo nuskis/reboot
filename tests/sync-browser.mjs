@@ -108,14 +108,14 @@ try {
  await a.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
  await a.locator('#cloud-alert').click();assert.match(await a.locator('#cloud-conflict-text').innerText(),/preferencias modificadas/);
  assert.equal((await state(a)).preferences.workMinutes['2026-12-26'],310);assert.equal((await state(b)).preferences.workMinutes['2026-12-26'],320);
- assert(await a.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.workMinutes['2026-12-26']===310&&x.remote.preferences.workMinutes['2026-12-26']===320)));
+ assert(await a.evaluate(async()=>{const {createArchive,BACKUPS}=await import('/sync-storage.js?v=0.13.2');return JSON.parse(await createArchive(localStorage).getItem(BACKUPS)).some(x=>x.reason==='conflicto detectado'&&x.local.preferences.workMinutes['2026-12-26']===310&&x.remote.preferences.workMinutes['2026-12-26']===320)}));
  await a.locator('#cloud-use-remote').click();await signed(a);
  assert.equal((await state(a)).preferences.workMinutes['2026-12-26'],320);
  await a.reload();await signed(a);assert.equal((await state(a)).history.filter(h=>h.routineKey==='am-blinds').length,1);
 
  // Same confirmed ancestor is recovered after metadata disappears on one browser.
  await mobile.setOffline(true);
- await a.evaluate(()=>localStorage.removeItem('reboot:sync:v1'));
+ await a.evaluate(async()=>{const {createArchive,META}=await import('/sync-storage.js?v=0.13.2');await createArchive(localStorage).removeItem(META)});
  await history(a);
  await a.locator('#history .row').filter({hasText:'Leer'}).getByRole('button',{name:'Deshacer registro',exact:true}).click();
  await awaitState(a,()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='reading'));
@@ -161,7 +161,7 @@ try {
  // Genuine no-ancestor scenario: never infer a deletion from a shorter history.
  const beforeConflict=await api.get(fixture);
  await desktop.setOffline(true);
- await b.evaluate(()=>{localStorage.removeItem('reboot:sync:v1');localStorage.removeItem('reboot:confirmed:v1');const s=JSON.parse(localStorage.getItem('reboot:state:v1'));s.history=s.history.filter(h=>h.catalogKey!=='shower');localStorage.setItem('reboot:state:v1',JSON.stringify(s));});
+ await b.evaluate(async()=>{const {createArchive,META,CONFIRMED}=await import('/sync-storage.js?v=0.13.2');const archive=createArchive(localStorage);await archive.removeItem(META);await archive.removeItem(CONFIRMED);const s=JSON.parse(localStorage.getItem('reboot:state:v1'));s.history=s.history.filter(h=>h.catalogKey!=='shower');localStorage.setItem('reboot:state:v1',JSON.stringify(s));});
  await desktop.setOffline(false);await refresh(b);
  await b.waitForFunction(()=>document.querySelector('#cloud-top').textContent==='Revisar sincronización');
  assert(await b.locator('#cloud-alert').isVisible());

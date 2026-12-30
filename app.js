@@ -1,23 +1,26 @@
-import {planningScope} from './planning-cache.js?v=0.13.1';
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.13.1';
-import {rotationReady} from './planner.js?v=0.13.1';
-import {leisureGoalPending} from './goals.js?v=0.13.1';
-import {HOME_ROOMS} from './home-catalog.js?v=0.13.1';
-import {mountFood} from './food-ui.js?v=0.13.1';
-import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.13.1';
-import {mountGoals} from './goals-ui.js?v=0.13.1';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.13.1';
-import {backup,equal} from './sync.js?v=0.13.1';
-import {mountCloud} from './sync-ui.js?v=0.13.1';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.13.1';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.13.1';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.13.1';
-import {mountNavigation} from './navigation.js?v=0.13.1';
+import {planningScope} from './planning-cache.js?v=0.13.2';
+import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.13.2';
+import {rotationReady} from './planner.js?v=0.13.2';
+import {leisureGoalPending} from './goals.js?v=0.13.2';
+import {HOME_ROOMS} from './home-catalog.js?v=0.13.2';
+import {mountFood} from './food-ui.js?v=0.13.2';
+import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.13.2';
+import {mountGoals} from './goals-ui.js?v=0.13.2';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.13.2';
+import {createArchive} from './sync-storage.js?v=0.13.2';
+import {backup,equal} from './sync.js?v=0.13.2';
+import {mountCloud} from './sync-ui.js?v=0.13.2';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.13.2';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow} from './core.js?v=0.13.2';
+import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.13.2';
+import {mountNavigation} from './navigation.js?v=0.13.2';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,pendingDayPrompt=false;
 const nav=mountNavigation($,view=>{$('warnings').hidden=view!=='today';foodUI?.render(true);if(goalsUI){goalsUI.render(true);if(view==='today'&&pendingDayPrompt)promptDay();if(view==='space')renderSpace();}});
 let state,blocked=false,menuOpen=false,shown=null,forecast=[],mode=null,dialogDay=null,dialogBase=null,lastHistory=null,lastExcluded=null,lastHistoryContext=null,historyLimits={};
+const archive=typeof window.location==='undefined'?localStorage:createArchive(localStorage);
+try{if(archive.prepare){if(globalThis.navigator?.locks)await navigator.locks.request('reboot-sync-v1',()=>archive.prepare());else await archive.prepare()}}catch(e){$('notice').textContent=e.message}
 try{state=read(localStorage)}catch{state=initial();blocked=true;$('notice').textContent='No se pueden leer los datos. No se sobrescribirán.'}
 const fmt=seconds=>{const n=Math.max(0,Math.floor(seconds));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const duration=s=>Math.max(1,Math.ceil(s/60))+' min';
@@ -30,8 +33,8 @@ const time=at=>timeFormat.format(new Date(at));
 const hhmm=m=>m==null?'':String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
 const parseTime=v=>v?Number(v.split(':')[0])*60+Number(v.split(':')[1]):null;
 const timestamp=(v,offset=0)=>{const d=new Date();d.setDate(d.getDate()+offset);const m=parseTime(v);return m==null?NaN:d.setHours(0,m,0,0)};
-const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.disabled=blocked;b.addEventListener('click',()=>{const snapshot=state;const invoke=()=>{if(snapshot!==state&&JSON.stringify(snapshot)!==JSON.stringify(state)){ $('notice').textContent='El estado ha cambiado. Revisa la actividad actual.';return;}fn()};if(globalThis.navigator?.locks)navigator.locks.request('reboot-sync-v1',invoke).catch(e=>{$('notice').textContent=e.message});else invoke()});return b};
-function run(action,data={}){
+const button=(text,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.className=cls;b.disabled=blocked;b.addEventListener('click',()=>{const snapshot=state;const invoke=()=>{if(snapshot!==state&&JSON.stringify(snapshot)!==JSON.stringify(state)){ $('notice').textContent='El estado ha cambiado. Revisa la actividad actual.';return;}return fn()};if(globalThis.navigator?.locks)navigator.locks.request('reboot-sync-v1',invoke).catch(e=>{$('notice').textContent=e.message});else invoke()});return b};
+function run(action,data={},protectedRaw=null){
   if(blocked)return false;
   try{
     const latest=read(localStorage);if($('dialog').open&&dialogBase&&JSON.stringify(latest)!==dialogBase)throw Error('Los datos han cambiado en otra pestaña. Cierra y vuelve a abrir este formulario para aplicar tu decisión.');if(JSON.stringify(latest)!==JSON.stringify(state)){state=latest;menuOpen=false;render();throw Error('El estado ha cambiado en otro dispositivo. Revisa la actividad actual.')}
@@ -39,7 +42,13 @@ function run(action,data={}){
     if(targetActions.includes(action)&&data.id==null&&shown)data={...data,id:shown.task.id};
     if(action==='start'||action==='startNow'||action==='chooseRest'||action==='routineStep'&&data.operation==='start')data={...data,executionId:crypto.randomUUID()};
     if(action.startsWith('goal')&&action!=='goalPreference')data={...data,event:crypto.randomUUID()};
-    let next=change(latest,action,data);if(foodData(next)&&!foodData(next).block&&!next.active?.foodBinding)next=change(next,'foodBlockInit');if(['undoCompletion','foodUndoMeal','foodUndoCook','foodUndoBuy','foodPurchaseEdit'].includes(action))backup(localStorage,'corrección de historial',latest);write(localStorage,next);state=next;if($('dialog').open)dialogBase=JSON.stringify(next);menuOpen=false;$('dialog-error').textContent='';
+    const correction=['undoCompletion','foodUndoMeal','foodUndoCook','foodUndoBuy','foodPurchaseEdit'].includes(action);
+    if(correction&&protectedRaw===null){
+      const raw=JSON.stringify(latest);
+      return backup(archive,'corrección de historial',latest).then(()=>run(action,data,raw)).catch(e=>{ $('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;});
+    }
+    if(correction&&JSON.stringify(latest)!==protectedRaw)throw Error('Los datos han cambiado; revisa el registro antes de corregirlo.');
+    let next=change(latest,action,data);if(foodData(next)&&!foodData(next).block&&!next.active?.foodBinding)next=change(next,'foodBlockInit');write(localStorage,next);state=next;if($('dialog').open)dialogBase=JSON.stringify(next);menuOpen=false;$('dialog-error').textContent='';
     $('notice').textContent=(action==='routineStep'?({done:'Paso realizado.',defer:'Paso aplazado.',omit:'Paso omitido hoy.'})[data.operation]:null)||({homeReview:'Revisada: no hacía falta.',partial:'Avance guardado.',defer:'Aplazada; sigue pendiente.',tomorrow:'Trasladada a mañana.',exclude:'Actividad excluida.',finish:'Registro guardado.',done:'Actividad completada.',record:'Actividad registrada.',phaseAction:data.operation==='resolve'?'Fase resuelta.':data.operation==='defer'?'Fase aplazada.':'Omitida hoy; fase aún sin resolver.',undoCompletion:'Registro corregido. Día actualizado.',foodUndoMeal:'Registro corregido.',foodUndoCook:'Preparación corregida.',foodUndoBuy:'Compra deshecha.',plan:'Plan guardado.',closeDay:'Día cerrado.',bedtime:'Hora de acostarte registrada. Día cerrado.'})[action]||'';
     if(action==='undoCompletion'){const h=data.record;if(h&&!h.routineKey&&!h.catalogKey&&!next.tasks.some(t=>t.id===h.id))$('notice').textContent='Registro corregido. El plan original no se ha recuperado.';}
     cloud?.queue();render();
@@ -49,7 +58,7 @@ function run(action,data={}){
       if(rooms.length)open('homeRating',{rooms});
     }
     return true;
-  }catch(e){$('notice').textContent=e.message;if($('dialog').open)$('dialog-error').textContent=e.message;return false;}
+  }catch(e){const message=e.name==='QuotaExceededError'?'No hay espacio para guardar este cambio. No borres datos: descarga una copia desde Sincronización.':e.message;$('notice').textContent=message;if($('dialog').open)$('dialog-error').textContent=message;return false;}
 }
 function sync(){
   if(blocked)return;
@@ -700,7 +709,7 @@ function tick(){
   const boundary=state.active?state.active.started+(state.active.segmentSeconds||state.tasks.find(t=>t.id===state.active.id)?.seconds||0)*1000:shown?.end??forecast[0]?.start;
   if(renderedState!==state||Math.floor(now/60000)!==Math.floor(renderedAt/60000)||boundary>renderedAt&&boundary<=now)render();
 }
-cloud=mountCloud({storage:localStorage,blocked:()=>blocked,canPull:()=>!$('dialog').open&&!foodUI?.hasDraft(),onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
+cloud=mountCloud({storage:localStorage,archive,blocked:()=>blocked,canPull:()=>!$('dialog').open&&!foodUI?.hasDraft(),onReveal:()=>nav.show('account'),onState:adoptStored,onVerified:adoptStored,onReady:()=>{sync();render();promptDay()}});
 $('show-account').onclick=()=>cloud.reveal();
 $('dialog').addEventListener('close',()=>cloud?.queue());
 goalsUI=mountGoals($,()=>state,open,button);foodUI=mountFood($,()=>state,run,button,nav);

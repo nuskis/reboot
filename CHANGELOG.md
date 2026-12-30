@@ -1,4 +1,7 @@
 # Cambios
+## 0.13.2 — Recuperación de cuota local
+- Copias, ancestro confirmado y envío pendiente en IndexedDB; migración transaccional sin borrar originales antes de confirmar. Estado y sesión mantienen sus claves.
+- Copias idénticas deduplicadas, exportación con metadatos/flight y copias antiguas en caso de discrepancia; rechazo seguro ante fallo de escritura. Sin cambios de esquema ni protocolo remoto.
 ## 0.13.1 — Aplazamiento en adelanto
 - Mantener la decisión explícita de aplazar una comida durante la revisión de inicio, recalcular impactos y evitar el aviso repetido.
 ## 0.13.0 — Alimentación y compras por bloques

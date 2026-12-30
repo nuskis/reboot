@@ -1,9 +1,9 @@
-import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.13.1';
-import {URL,PUBLIC_KEY} from './sync-config.js?v=0.13.1';
-import {compareVersions} from './sync-compare.js?v=0.13.1';
-import {read} from './core.js?v=0.13.1';
+import {createApi,createSync,BACKUPS,SESSION,META,CONFIRMED,equal} from './sync.js?v=0.13.2';
+import {URL,PUBLIC_KEY} from './sync-config.js?v=0.13.2';
+import {compareVersions} from './sync-compare.js?v=0.13.2';
+import {read} from './core.js?v=0.13.2';
 
-export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
+export function mountCloud({storage,archive=storage,blocked,onState,onVerified,canPull,onReady=()=>{},onReveal=()=>{}}){
   const $=id=>document.getElementById(id);
   const api=createApi(URL,PUBLIC_KEY);
   const lock=fn=>globalThis.navigator?.locks?navigator.locks.request('reboot-sync-v1',fn):fn();
@@ -19,7 +19,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
     const alert=$('cloud-alert');
     if(message==='Sincronizado'||message.startsWith('Sin cuenta'))failures=0;
     else if(message.startsWith('Sin sincronizar')&&!/obsoleta|sesión ha cambiado/.test(message))failures++;
-    alert.hidden=!conflict&&!(message.startsWith('Sin sincronizar')&&(failures>=3||/caducada|otra cuenta|no reconocid|inválida|guardar/i.test(message)));
+    alert.hidden=!conflict&&!(message.startsWith('Sin sincronizar')&&(failures>=3||/caducada|otra cuenta|no reconocid|inválida|guardar|copias de recuperación|quota/i.test(message)));
     alert.textContent=conflict?'Revisar sincronización · dos versiones':message;
 
     if(message==='Sincronizado'){
@@ -52,7 +52,7 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
     }
     refreshAccount();
   };
-  const engine=createSync(storage,api,{onState,onVerified,generation:()=>epoch,canCheck:()=>!authBusy&&visible()&&connected(),onStatus:report,lock,canPull});
+  const engine=createSync(storage,api,{archive,onState,onVerified,generation:()=>epoch,canCheck:()=>!authBusy&&visible()&&connected(),onStatus:report,lock,canPull});
   function refreshAccount(){
     let s=null;try{s=engine.session()}catch{$('cloud-message').textContent='Sesión local no reconocida.'}
     $('cloud-login').hidden=!!s;
@@ -92,9 +92,19 @@ export function mountCloud({storage,blocked,onState,onVerified,canPull,onReady=(
   $('cloud-use-remote').onclick=()=>cycle('cloud');
   $('cloud-use-local').onclick=()=>cycle('local');
   $('cloud-logout').onclick=async()=>{if(authBusy)return;authBusy=true;epoch++;invalidate('Cerrando sesión…');try{await engine.logout();$('cloud-message').textContent='Sesión cerrada. Los datos de este navegador siguen guardados.'}catch(e){$('cloud-message').textContent=e.message}finally{authBusy=false;refreshAccount()}};
-  $('cloud-backup').onclick=()=>{
+  $('cloud-backup').onclick=async()=>{
     try{
-      const data={current:read(storage),confirmed:JSON.parse(storage.getItem(CONFIRMED)??'null'),backups:JSON.parse(storage.getItem(BACKUPS)??'[]'),conflict:engine.conflict()};
+      const data=await lock(async()=>{
+        const result={current:read(storage),conflict:engine.conflict()};
+        // Even when migration cannot complete, export both versions and the
+        // original in-flight request. Never include the session or tokens.
+        const parse=raw=>{try{return JSON.parse(raw??'null')}catch{return raw}};
+        for(const [key,name] of [[META,'metadata'],[CONFIRMED,'confirmed'],[BACKUPS,'backups']]){
+          try{result[name]=parse(await (archive.readRaw?archive.readRaw(key):archive.getItem(key)))}catch(e){result.archiveError=e.message}
+          if(archive!==storage&&storage.getItem(key)!==null){result.legacy??={};result.legacy[name]=parse(storage.getItem(key))}
+        }
+        result.backups??=[];return result;
+      });
       const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),url=globalThis.URL.createObjectURL(blob),a=document.createElement('a');
       a.href=url;a.download='reboot-copia-'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>globalThis.URL.revokeObjectURL(url),1000);
     }catch(e){$('cloud-message').textContent='No se pudo descargar: '+e.message}

@@ -77,6 +77,28 @@ try {
  await awaitState(b,()=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.outside).some(Boolean));
  await food(b);await b.getByRole('button',{name:'Comer en casa',exact:true}).click();await signed(b);await refresh(a);
  await awaitState(a,()=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.outside).every(v=>!v));
+ // 0.13.2: move existing recovery keys back to their pre-upgrade layout
+ // on the isolated device, leave an offline UI edit, and exhaust local quota.
+ if(process.env.GITHUB_REF==='refs/heads/candidate/0.13.2'){
+   await mobile.setOffline(true);
+   await food(a);await a.getByRole('button',{name:'Comer fuera',exact:true}).click();
+   await awaitState(a,()=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.outside).some(Boolean));
+   const pending=await state(a);
+   await a.evaluate(async()=>navigator.locks.request('reboot-sync-v1',async()=>{
+     const {createArchive,META,CONFIRMED,BACKUPS}=await import('/sync-storage.js?v=0.13.2');
+     const archive=createArchive(localStorage);
+     for(const key of [META,CONFIRMED,BACKUPS]){const raw=await archive.getItem(key);await archive.removeItem(key);if(raw!==null)localStorage.setItem(key,raw)}
+     let len=0;for(let size=262144;size>=1024;size/=2){while(true){try{localStorage.setItem('synthetic-filler','x'.repeat(len+size));len+=size}catch{break}}}
+     let quota=false;try{localStorage.setItem(META,localStorage.getItem(META)+'x'.repeat(65536))}catch(e){quota=e.name==='QuotaExceededError'}
+     if(!quota)throw Error('No se reprodujo la cuota real');
+   }));
+   await mobile.setOffline(false);await a.reload();await signed(a);await refresh(b);await signed(b);
+   await awaitState(b,()=>Object.values(JSON.parse(localStorage.getItem('reboot:state:v1')).foodData[0].block.outside).some(Boolean));
+   for(const p of [a,b])assert.deepEqual((await state(p)).foodData,pending.foodData);
+   assert(await a.evaluate(async()=>{const {createArchive,META,CONFIRMED,BACKUPS}=await import('/sync-storage.js?v=0.13.2');const ar=createArchive(localStorage);return [META,CONFIRMED,BACKUPS].every(k=>localStorage.getItem(k)===null)&&!!await ar.getItem(META)&&!!await ar.getItem(CONFIRMED)&&!!await ar.getItem(BACKUPS)}));
+   await a.evaluate(()=>localStorage.removeItem('synthetic-filler'));
+   console.log('Cuota real y migración de copia previa en dispositivo offline; convergencia con segundo navegador y Supabase.');
+ }
  const sa=await state(a),sb=await state(b);assert.deepEqual(sa.foodData,sb.foodData);assert.deepEqual(sa.homeRatings,sb.homeRatings);
  const remote=await api.login(f.email,f.password);assert.deepEqual((await api.get(remote)).state.foodData,sa.foodData);await api.logout(remote.access_token);
  assert.deepEqual(errors,[]);console.log('Dos navegadores: importación, compra, corrección remota, registro y reversión convergen con Supabase real.');

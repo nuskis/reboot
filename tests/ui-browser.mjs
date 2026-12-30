@@ -66,7 +66,7 @@ try {
  await click('Deshacer registro',p.locator('#history .row').filter({hasText:'Ducharse'}));
  await p.waitForFunction(()=>!JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.catalogKey==='shower'&&h.status==='done'));
  assert((await state()).tasks.some(t=>t.catalogKey==='shower'));
- assert(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:backups:v1')).some(b=>b.reason==='corrección de historial')));
+ assert(await p.evaluate(async()=>{const {createArchive,BACKUPS}=await import('/sync-storage.js?v=0.13.2');return JSON.parse(await createArchive(localStorage).getItem(BACKUPS)).some(b=>b.reason==='corrección de historial')}));
 
  await dayMenu('prepare-tomorrow');const tomorrow=dlg.locator('select');await tomorrow.nth(0).selectOption('mataro');await tomorrow.nth(1).selectOption('no');await tomorrow.nth(2).selectOption('yes');
  await p.locator('#dialog-actions').getByRole('button').first().click();await p.waitForFunction(()=>document.querySelector('#dialog-title').textContent==='Mañana');

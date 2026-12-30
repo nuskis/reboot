@@ -436,3 +436,6 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 
 ### 0.13.1 — Aplazar dentro de Adelantar a ahora
 - Aplazar una comida desde el aviso de adelanto la mantiene pendiente hasta la duración prevista de la actividad elegida (mínimo 5 min). Recalcular el impacto y recordar la decisión por ID solo en esa revisión; no volver a pedir resolver ese mismo conflicto, sí avisar de los nuevos. No iniciar automáticamente ni omitir la comida; revalidar al confirmar.
+
+## 0.13.2 — Cuota local
+- Trasladar solo el material de recuperación de sincronización a IndexedDB sin cambiar el estado funcional, la sesión, el esquema remoto ni las reglas de conflicto. Migración transaccional, preservar copias discrepantes y deduplicar pares idénticos. No truncar historial ni copias.

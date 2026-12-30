@@ -1,10 +1,13 @@
-import {acceptGoalBatches} from './goals.js?v=0.13.1';
-import {KEY,initial,read,refresh} from './core.js?v=0.13.1';
-import {mergeConcurrent} from './sync-merge.js?v=0.13.1';
-import {definition} from './catalog.js?v=0.13.1';
+import {acceptGoalBatches} from './goals.js?v=0.13.2';
+import {KEY,initial,read,refresh} from './core.js?v=0.13.2';
+import {mergeConcurrent} from './sync-merge.js?v=0.13.2';
+import {definition} from './catalog.js?v=0.13.2';
 
-export const META='reboot:sync:v1', SESSION='reboot:session:v1', BACKUPS='reboot:backups:v1', CONFIRMED='reboot:confirmed:v1';
+import {META,BACKUPS,CONFIRMED} from './sync-storage.js?v=0.13.2';
+export {META,BACKUPS,CONFIRMED};
+export const SESSION='reboot:session:v1';
 const parse=(storage,key)=>JSON.parse(storage.getItem(key)??'null');
+const parseArchive=async(storage,key)=>JSON.parse(await storage.getItem(key)??'null');
 const canonical=x=>Array.isArray(x)?x.map(canonical):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,canonical(x[k])])):x;
 export const equal=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 export const valid=s=>s&&s.schema===1&&Number.isInteger(s.nextId)&&Array.isArray(s.tasks)&&Array.isArray(s.history)&&Array.isArray(s.excluded);
@@ -43,13 +46,17 @@ export function decision(local,meta,remote){
   if(refreshOnly(remote.state,meta.base))return 'push';
   return 'conflict';
 }
-export function backup(storage,reason,local,remote=null){
-  const entries=parse(storage,BACKUPS)||[];
-  // Never discard existing backups silently; if space runs out, abort the operation.
-  if(!entries.some(x=>equal(x.local,local)&&equal(x.remote,remote))) {
+export async function backup(storage,reason,local,remote=null){
+  const append=raw=>{
+    const entries=JSON.parse(raw??'[]');
+    // Keep all recovery points; identical pairs are stored only once.
+    if(entries.some(x=>equal(x.local,local)&&equal(x.remote,remote)))return raw;
     entries.push({at:Date.now(),reason,local,remote});
-    storage.setItem(BACKUPS,JSON.stringify(entries));
-  }
+    return JSON.stringify(entries);
+  };
+  if(storage.updateItem)return storage.updateItem(BACKUPS,append);
+  const raw=await storage.getItem(BACKUPS),next=append(raw);
+  if(next!==raw)await storage.setItem(BACKUPS,next);
 }
 export function createApi(url,key,fetcher=fetch){
   const request=async(path,{token,method='GET',body,prefer}={})=>{
@@ -77,9 +84,9 @@ export function createApi(url,key,fetcher=fetch){
     update:async(s,revision,state,receipts)=>unpack((await request(path+filter(s.user.id)+'&revision=eq.'+revision,{method:'PATCH',token:s.access_token,prefer:'return=representation',body:{state:pack(state,receipts),revision:revision+1,updated_at:new Date().toISOString()}}))[0])
   };
 }
-export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generation=()=>0,canCheck=()=>true,onStatus=()=>{},lock=fn=>fn(),canPull=()=>true}={}){
+export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generation=()=>0,canCheck=()=>true,onStatus=()=>{},lock=fn=>fn(),canPull=()=>true,archive=storage}={}){
   let busy=false, conflict=null, pending=false, pendingChoice=null, lastInbox=null;
-  const session=()=>parse(storage,SESSION),meta=()=>parse(storage,META);
+  const session=()=>parse(storage,SESSION),meta=()=>parseArchive(archive,META);
   function setSession(s){
     if(!s?.user?.id||!s.access_token||!s.refresh_token)throw Error('Sesión no válida.');
     const next={user:{id:s.user.id,email:s.user.email},access_token:s.access_token,refresh_token:s.refresh_token,expires_at:s.expires_at??Math.floor(Date.now()/1000)+(s.expires_in??3600)};
@@ -93,49 +100,51 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
   }
   // Separate, owner-bound confirmed snapshot: recover a missing/partial
   // metadata entry without guessing an ancestor from two unrelated histories.
-  function remember(m){
+  async function remember(m){
     if(!m?.owner||!m.device||!Number.isSafeInteger(m.revision)||!valid(m.base))return;
     const saved={owner:m.owner,device:m.device,revision:m.revision,base:m.base};
-    try{const prior=parse(storage,CONFIRMED);if(!equal(prior,saved))storage.setItem(CONFIRMED,JSON.stringify(saved))}catch{/* optional redundancy; primary META remains authoritative */}
+    try{const prior=await parseArchive(archive,CONFIRMED);if(!equal(prior,saved))await archive.setItem(CONFIRMED,JSON.stringify(saved))}catch{/* optional redundancy; primary META remains authoritative */}
   }
-  function recover(s,m){
-    let saved;try{saved=parse(storage,CONFIRMED)}catch{return m}
+  async function recover(s,m){
+    let saved;try{saved=await parseArchive(archive,CONFIRMED)}catch{return m}
     if(!saved||!valid(saved.base)||!Number.isSafeInteger(saved.revision)||!saved.device)return m;
     checkOwner(s,saved);
     if(m?.flight||m?.revision&&valid(m.base))return m;
     if(m?.device&&m.device!==saved.device)return m;
-    storage.setItem(META,JSON.stringify(saved));return saved;
+    await archive.setItem(META,JSON.stringify(saved));return saved;
   }
-  function ack(owner,remote){
+  async function ack(owner,remote){
     if(!remote||!valid(remote.state)||!Number.isSafeInteger(remote.revision))throw Error('Respuesta de sincronización inválida.');
-    const confirmed={owner,revision:remote.revision,base:remote.state,device:meta()?.device??crypto.randomUUID()};
-    storage.setItem(META,JSON.stringify(confirmed));remember(confirmed);
+    const confirmed={owner,revision:remote.revision,base:remote.state,device:(await meta())?.device??crypto.randomUUID()};
+    await archive.setItem(META,JSON.stringify(confirmed));await remember(confirmed);
   }
-  function pull(owner,local,remote){
+  async function pull(owner,local,remote){
     // Backup before overwriting, including a divergent first device snapshot.
-    if(!meta()?.revision||!equal(local,meta()?.base))backup(storage,'antes de descargar',local,remote.state);
-    storage.setItem(KEY,JSON.stringify(remote.state));ack(owner,remote);onState();
+    if(!(await meta())?.revision||!equal(local,(await meta())?.base))await backup(archive,'antes de descargar',local,remote.state);
+    if(!equal(read(storage),local)||!canPull())throw Error('Los datos locales han cambiado; se volverá a comprobar.');
+    storage.setItem(KEY,JSON.stringify(remote.state));await ack(owner,remote);onState();
   }
   function checkOwner(s,m){
     if(m?.owner&&m.owner!==s.user.id)throw Error('Este navegador está vinculado a otra cuenta de Reboot. Usa esa cuenta para proteger sus datos.');
   }
   async function verified(epoch,s){
     if(epoch!==generation()){onStatus('Comprobación pendiente al recuperar la página');return false}
-    const current=read(storage),base=meta()?.base;
+    const base=(await meta())?.base,current=read(storage);
+    if(epoch!==generation()){onStatus('Comprobación pendiente al recuperar la página');return false}
     if(!equal(current,base)){onStatus('Cambios pendientes de sincronizar');return true}
     // Import only after a confirmed common base; never bypass a conflicting
     // snapshot or replace existing goals. A second CAS cycle persists the batch.
     if(api.getGoalBatches&&canPull()&&(!lastInbox||lastInbox.owner!==s.user.id||Date.now()<lastInbox.at||Date.now()-lastInbox.at>=60000)){
       const batches=await api.getGoalBatches(s);
-      if(epoch!==generation()||session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token||!equal(read(storage),base)||!equal(meta()?.base,base)){pending=true;return false;}
+      if(!equal((await meta())?.base,base)||epoch!==generation()||session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token||!equal(read(storage),base)){pending=true;return false;}
       if(!canPull())return false;
       const next=acceptGoalBatches(current,batches);
       lastInbox={owner:s.user.id,at:Date.now()};
-      if(next!==current){backup(storage,'antes de incorporar objetivos',current);storage.setItem(KEY,JSON.stringify(next));onState();pending=true;onStatus('Objetivos recibidos · guardando cambios');return false;}
+      if(next!==current){await backup(archive,'antes de incorporar objetivos',current);if(!equal(read(storage),current)||!canPull()){pending=true;return false}storage.setItem(KEY,JSON.stringify(next));onState();pending=true;onStatus('Objetivos recibidos · guardando cambios');return false;}
     }
     // Acknowledgement is not enough: a suspended page can have stale memory
     // even when its persisted snapshot matches the server exactly.
-    if(onVerified(current)===false||!equal(read(storage),base)){
+    if(epoch!==generation()||onVerified(current)===false||!equal(read(storage),base)){
       onStatus('Actualización pendiente de mostrar');return false;
     }
     onStatus('Sincronizado');return true;
@@ -147,20 +156,21 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
     try{return await lock(async()=>{
       if(!canCheck())return false;
       const epoch=generation();
+      await archive.prepare?.();
       let s=await currentSession();if(!s){onStatus('Sin cuenta · datos locales');return false}
-      let m=meta();checkOwner(s,m);m=recover(s,m);remember(m);
+      let m=await meta();checkOwner(s,m);m=await recover(s,m);await remember(m);
       let remote;
-      const assertCurrent=()=>{
+      const assertCurrent=async()=>{
         if(session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token)throw Error('La sesión ha cambiado; se volverá a comprobar.');
-        if(epoch!==generation()||!equal(meta(),m)){pending=true;throw Error('Comprobación obsoleta; se volverá a comprobar.')}
+        if(!equal(await meta(),m)||epoch!==generation()||session()?.user?.id!==s.user.id||session()?.access_token!==s.access_token){pending=true;throw Error('Comprobación obsoleta; se volverá a comprobar.')}
       };
       const download=async()=>{
         // Only a clean, known base can use the inexpensive revision probe.
         if(!choice&&!conflict&&m?.revision&&!m.flight&&api.getRevision&&equal(read(storage),m.base)){
-          const revision=await api.getRevision(s);assertCurrent();
+          const revision=await api.getRevision(s);await assertCurrent();
           if(revision===m.revision&&equal(read(storage),m.base))return {unchanged:true};
         }
-        remote=await api.get(s);assertCurrent();
+        remote=await api.get(s);await assertCurrent();
         if(remote&&m?.revision&&remote.revision<m.revision)throw Error('Respuesta remota anterior a la revisión confirmada.');
         return {unchanged:false};
       };
@@ -168,28 +178,29 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       try{result=await download()}catch(e){if(e.status!==401)throw e;s=await currentSession(true);if(!s)throw Error('Sesión caducada.');checkOwner(s,m);result=await download()}
       if(result.unchanged)return await verified(epoch,s);
       let local=read(storage);
-      if(!m){backup(storage,'primera conexión',local);m={owner:s.user.id,device:crypto.randomUUID()};storage.setItem(META,JSON.stringify(m))}
+      if(!m){await backup(archive,'primera conexión',local);m={owner:s.user.id,device:crypto.randomUUID()};await archive.setItem(META,JSON.stringify(m))}
       // A response may be lost after the database committed it. Recover the
       // acknowledged base from the durable in-flight snapshot before merging.
       if(m.flight&&remote&&(remote.receipts?.[m.device]===m.flight.id||equal(remote.state,m.flight.state))){
-        ack(s.user.id,{revision:m.flight.revision,state:m.flight.state});m=meta();
+        await ack(s.user.id,{revision:m.flight.revision,state:m.flight.state});m=await meta();
       }
       let d=decision(local,m,remote);
       // A browser reset can remove the app key independently of its metadata.
       // An absent snapshot is not an explicit request to erase cloud progress.
       if(remote&&valid(m.base)&&!equal(m.base,initial())&&equal(local,initial())){
-        backup(storage,'recuperación de almacenamiento vacío',m.base,remote.state);d='pull';
+        await backup(archive,'recuperación de almacenamiento vacío',m.base,remote.state);d='pull';
       }
       let reason=!remote?'No se encuentra la versión compartida.':(!m.revision||!valid(m.base))?'No hay una versión común conocida de ambos dispositivos.':'Hay cambios incompatibles que no se pueden combinar sin riesgo.';
       if(!choice&&d==='conflict'&&remote&&m.revision&&valid(m.base)){
         const merged=mergeConcurrent(m.base,local,remote.state,message=>{reason=message});
         if(merged){
           if(!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla');return false}
-          backup(storage,'antes de combinar cambios',local,remote.state);
+          await backup(archive,'antes de combinar cambios',local,remote.state);
           // Persist the merged state before the request. If interrupted, the
           // old or new common base can be recovered without losing local data.
+          if(!equal(read(storage),local)||!canPull()){pending=true;return false}
           storage.setItem(KEY,JSON.stringify(merged));
-          ack(s.user.id,remote);m=meta();local=merged;
+          await ack(s.user.id,remote);m=await meta();local=merged;
           onState();local=read(storage);
           d=equal(local,remote.state)?'ack':'push';
         }
@@ -197,22 +208,24 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
       if(choice){
         // A choice applies only to the exact versions shown; a newer edit requires new review.
         if(!expected||!equal(expected.local,local)||!equal(expected.remote,remote)){choice=null}
-        else {backup(storage,'resolución de conflicto',local,remote?.state??null);d=choice==='cloud'&&remote?'pull':choice==='local'?(remote?'push':'create'):d}
+        else {await backup(archive,'resolución de conflicto',local,remote?.state??null);d=choice==='cloud'&&remote?'pull':choice==='local'?(remote?'push':'create'):d}
       }
-      if(d==='conflict'){backup(storage,'conflicto detectado',local,remote?.state??null);conflict={local,remote,reason,base:m.base??null};onStatus('Hay dos versiones distintas. Revisa los cambios antes de elegir.',conflict);return false}
+      if(d==='conflict'){await backup(archive,'conflicto detectado',local,remote?.state??null);conflict={local,remote,reason,base:m.base??null};onStatus('Hay dos versiones distintas. Revisa los cambios antes de elegir.',conflict);return false}
       if(d==='pull'&&!canPull()){onStatus('Actualización disponible · cierra el formulario para recibirla',conflict);return false}
       conflict=null;
-      if(d==='pull')pull(s.user.id,local,remote);
-      else if(d==='ack')ack(s.user.id,remote);
+      if(d==='pull')await pull(s.user.id,local,remote);
+      else if(d==='ack')await ack(s.user.id,remote);
       else {
-        if(d==='push'&&remote.revision!==m.revision)backup(storage,'recalculo remoto previo',local,remote.state);
+        if(d==='push'&&remote.revision!==m.revision)await backup(archive,'recalculo remoto previo',local,remote.state);
+        if(!equal(read(storage),local)){pending=true;return false}
         const device=m.device??crypto.randomUUID(),id=crypto.randomUUID();
         const receipts={...(remote?.receipts??{}),[device]:id};
-        storage.setItem(META,JSON.stringify({...m,device,flight:{id,state:local,revision:(remote?.revision??0)+1}}));
+        await archive.setItem(META,JSON.stringify({...m,device,flight:{id,state:local,revision:(remote?.revision??0)+1}}));
+        if(session()?.user?.id!==s.user.id||epoch!==generation()){pending=true;return false}
         const saved=d==='create'?await api.create(s,local,receipts):await api.update(s,remote.revision,local,receipts);
         if(!saved){onStatus('Otro dispositivo ha actualizado los datos. Se comprobará de nuevo.');return false}
-        if(session()?.user?.id!==s.user.id||meta()?.flight?.id!==id)throw Error('La sesión o el envío ha cambiado; se volverá a comprobar.');
-        ack(s.user.id,saved);
+        if(session()?.user?.id!==s.user.id||(await meta())?.flight?.id!==id)throw Error('La sesión o el envío ha cambiado; se volverá a comprobar.');
+        await ack(s.user.id,saved);
         // Changes made during the request remain local and will be sent in the next cycle.
       }
       return await verified(epoch,s);
@@ -222,9 +235,9 @@ export function createSync(storage,api,{onState=()=>{},onVerified=()=>{},generat
     async login(email,password,signup=false){
       if(busy)throw Error('Espera a que termine la sincronización.');
       busy=true;
-      try{return await lock(async()=>{const result=await (signup?api.signup(email,password):api.login(email,password));
+      try{return await lock(async()=>{await archive.prepare?.();const result=await (signup?api.signup(email,password):api.login(email,password));
         if(!result.access_token)return false;
-        checkOwner(result,meta());let saved;try{saved=parse(storage,CONFIRMED)}catch{}checkOwner(result,saved);setSession(result);return true;
+        checkOwner(result,await meta());let saved;try{saved=await parseArchive(archive,CONFIRMED)}catch{}checkOwner(result,saved);setSession(result);return true;
       })}finally{busy=false}
     },
     async logout(){

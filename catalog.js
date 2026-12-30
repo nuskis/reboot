@@ -1,4 +1,4 @@
-import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.14.1';
+import {domesticEntries,HOME_ROOMS} from './home-catalog.js?v=0.14.2';
 export {HOME_ROOMS};
 // Catálogo genérico: sin nombres, datos personales ni información de otras aplicaciones.
 const general = [
@@ -6,7 +6,7 @@ const general = [
   ['walk','Caminar',25,1], ['care','Arreglarse',20,1],
   ['reading','Leer',25,1], ['english','Practicar inglés',30,1],
   ['catalan','Practicar catalán',20,2], ['meal','Planificar comidas',15,3],
-  ['finance','Revisar gastos y presupuesto semanal',20,7], ['ai','Aprender IA aplicada',30,4],
+  ['finance','Revisión económica semanal',15,7], ['ai','Aprender IA aplicada',30,4],
   ['coding','Desarrollar aplicaciones',30,7], ['history','Aprender historia y cultura',30,7],
   ['pole','Practicar pole dance',60,3,'train'], ['friends','Contactar con amistades',15,7],
   ['solo','Tiempo a solas',30,2], ['rest','Descansar',15,1],
@@ -184,7 +184,7 @@ Object.assign(CATALOG.find(d=>d.key==='games'),{minutes:45,divisible:false,resou
 for(const key of ['puzzle','miniatures'])Object.assign(CATALOG.find(d=>d.key===key),{minutes:45,divisible:false});
 for(const key of ['music','reading','series'])CATALOG.find(d=>d.key===key).portable=true;
 for(const [key,name,minutes,interval] of [
- ['finance-movements','Revisar saldos y movimientos',5,1],['finance-month','Revisar ahorro, deuda y suscripciones',25,30],
+ ['finance-movements','Actualizar cuentas',5,1],['finance-month','Revisar ahorro, deuda y suscripciones',25,30],['finance-subscriptions','Revisión de suscripciones',10,30],['finance-debt','Revisión de préstamos e hipoteca',10,30],
  ['goals-review','Revisar objetivos personales',15,7],['documents','Organizar documentación personal',20,14],
  ['digital','Ordenar archivos o fotos',20,14],['gifts','Preparar regalos o detalles (si hay alguno)',20,14],
  ['personal-project','Avanzar en un proyecto personal',30,7],
@@ -233,6 +233,8 @@ for(const [key,name] of [['morning-wash','Rutina de mañana · higiene básica']
 CATALOG.push({key:'coffee',name:'Ritual del café',minutes:11,interval:1,priority:'basic',effort:0,divisible:false,nightAllowed:false,hours:[360,780],dailyOnly:true,routineBlock:true});
 for(const location of HOMES)CATALOG.push({key:'close-window:'+location,name:'Cerrar ventanas',minutes:1,interval:1,priority:'dependency',effort:0,divisible:false,nightAllowed:true,location,hours:[360,1440],after:'air:'+location,gap:5,dependent:true});
 Object.assign(CATALOG.find(d=>d.key==='finance-movements'),{hours:[1080,1320],nightAllowed:true});
+CATALOG.find(d=>d.key==='finance-month').superseded=true;
+for(const key of ['finance-subscriptions','finance-debt'])Object.assign(CATALOG.find(d=>d.key===key),{supersedes:'finance-month',economyMonthly:true});
 for(const k of ['body-care','face-care','piercing-care']){const d=CATALOG.find(x=>x.key===k);if(d){d.onDemand=true;d.superseded=true;}}
 CATALOG.push({key:"goal-reminder",name:"Actualizar progreso",minutes:2,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,hours:[540,1200],onDemand:true});
 CATALOG.push({key:"work-walk",name:"Caminadora durante el trabajo",minutes:10,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,onDemand:true,hours:[480,1140],concurrent:true},{key:"work-ai",name:"Formación de IA durante el trabajo",minutes:20,interval:1,priority:"personal",effort:0,divisible:false,nightAllowed:false,onDemand:true,hours:[480,1140],concurrent:true});

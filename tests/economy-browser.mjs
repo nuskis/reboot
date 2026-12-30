@@ -55,6 +55,14 @@ try{
  assert.equal((await state(a)).economyData.movements.length,3);
  await click(a,'‹ Resumen');await click(a,'Pagos y suscripciones');await a.locator('#economy-content').getByText(/Movimiento vinculado · importe real 50,00/).waitFor();await click(a,'Ocultar importes');assert(!/50,00|9900|9.900/.test(await a.locator('#economy-content').innerText()));await click(a,'Mostrar importes');await click(a,'‹ Resumen');
  assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
+
+ const dashboard=a.locator('#economy-content');
+ assert.equal(await dashboard.locator('.food-panel button').count(),0,'no management buttons in dashboard panels');
+ assert.equal(await dashboard.locator('.economy-toolbar button').count(),8);
+ await click(a,'Patrimonio');await click(a,'Actualizar valor de vivienda');await fill(a,'Valor de mercado estimado (€)','25000');await fill(a,'Precio de compra (€), opcional','18000');await save(a);
+ await click(a,'‹ Resumen');await dashboard.getByText('Evolución del patrimonio',{exact:true}).waitFor();assert(await dashboard.locator('.economy-chart-bar').count()>0);assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'dashboard mobile overflow');
+ await click(a,'Ocultar importes');assert.equal(await dashboard.locator('.economy-chart-bar').count(),0);assert(!/25.000|25000|18.000/.test(await dashboard.innerText()));await click(a,'Mostrar importes');
+ await click(a,'Previsión anual');await dashboard.getByText('Previsión de los próximos 12 meses',{exact:true}).waitFor();assert(await dashboard.locator('.economy-chart-month').count()>=12);await click(a,'‹ Resumen');
  if(fixture){
    await signed(a);const desktop=await browser.newContext({viewport:{width:1280,height:800},timezoneId:'Europe/Madrid'});const b=await desktop.newPage();b.on('pageerror',e=>errors.push(e.message));await launch(b);await open(b);await unlock(b);
    assert.deepEqual((await state(b)).economyData,(await state(a)).economyData);
@@ -64,7 +72,7 @@ try{
    assert.deepEqual((await state(b)).economyData,(await state(a)).economyData);
    const api=createApi(URL,PUBLIC_KEY),s=await api.login(fixture.email,fixture.password);assert(equal((await api.get(s)).state.economyData,(await state(a)).economyData));await api.logout(s.access_token);
  }
- await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,3);assert.equal((await state(a)).economyData.planning.debts[0].observations[0].amount,990000);
+ await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,3);assert.equal((await state(a)).economyData.planning.debts[0].observations[0].amount,990000);assert.equal((await state(a)).economyData.planning.property.observations[0].amount,2500000);
  await a.locator('#economy-back').click();await a.locator('#show-account').click();await a.locator('#cloud-backup').click();await a.locator('#economy-export-dialog').waitFor();await a.locator('#economy-export-cancel').click();await a.waitForFunction(()=>document.querySelector('#cloud-message').textContent.includes('Exportación económica no autorizada.'));
  await a.locator('#cloud-backup').click();await a.locator('#economy-export-pin').fill('123456');const download=a.waitForEvent('download');await a.locator('#economy-export-form').getByRole('button',{name:'Autorizar',exact:true}).click();assert.match((await download).suggestedFilename(),/^reboot-copia-/);
  assert.deepEqual(errors,[]);console.log('Economía: PIN, ocultación, conciliación, transferencia, corrección, recarga y exportación'+(fixture?', dos dispositivos y Supabase real':' local')+' verificados.');

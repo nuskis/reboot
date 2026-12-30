@@ -13,23 +13,23 @@ const normalized=s=>s.trim().toLocaleLowerCase('es').replace(/\s+/g,' ');
 const nameOK=s=>typeof s==='string'&&s.trim().length>0&&s.length<=100;
 // Only historical complete months after all opening dates; skip months with
 // no transactions rather than treating an incomplete record as zero.
-function estimate(e,m,base){
+function estimate(e,m,base,asOf=m){
  if(m===base.month)return {categories:{...base.categories},income:base.income,source:'Inicial'};
  const first=e.accounts.reduce((a,x)=>x.date>a?x.date:a,'0000-01-01');
- const previous=Array.from({length:3},(_,i)=>shiftMonth(m,-1-i)).filter(x=>x+'-01'>=first&&x>=base.month&&e.movements.some(v=>monthOf(v.date)===x&&v.type!=='transfer'));
+ const previous=Array.from({length:3},(_,i)=>shiftMonth(m<asOf?m:asOf,-1-i)).filter(x=>x+'-01'>=first&&x>=base.month&&x<asOf&&e.movements.some(v=>monthOf(v.date)===x&&v.type!=='transfer'));
  if(previous.length<2)return {categories:{...base.categories},income:base.income,source:'Inicial'};
  const records=previous.map(x=>actualMonth({...e,movements:e.movements.filter(v=>!planning(e).payments.some(p=>p.id===v.plannedId&&p.frequency==='once'))},x)),avg=xs=>Math.round(xs.reduce((a,b)=>a+b,0)/xs.length);
  // Never automatically raise the approved limits due to overspending.
  const categories={};for(const [k,v] of Object.entries(base.categories))categories[k]=Math.min(v,avg(records.map(x=>x.expense[k]??0)));
  return {categories,income:avg(records.map(x=>x.received)),source:'Estimación de hasta 3 meses con registros'};
 }
-export function budgetFor(e,m){const p=planning(e);if(Object.hasOwn(p.closed,m))return p.closed[m];const base=p.budgets.filter(x=>x.month<=m).sort((a,b)=>b.month.localeCompare(a.month))[0];return base?estimate(e,m,base):null}
+export function budgetFor(e,m,asOf=m){const p=planning(e);if(Object.hasOwn(p.closed,m))return p.closed[m];const base=p.budgets.filter(x=>x.month<=m).sort((a,b)=>b.month.localeCompare(a.month))[0];return base?estimate(e,m,base,asOf):null}
 export function freezeBudgets(e,today){if(!e.planning?.budgets.length)return;const m=monthOf(today),p=e.planning;let i=p.budgets.map(b=>b.month).sort()[0];while(i<m){if(!Object.hasOwn(p.closed,i))p.closed[i]=budgetFor(e,i);i=shiftMonth(i,1)}}
 export function dueDate(p,m){const last=new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).getUTCDate();return m+'-'+String(Math.min(last,p.day)).padStart(2,'0')}
 export function paymentOccurs(p,m){return p.start<=m&&(!p.end||m<=p.end)&&(p.frequency==='monthly'||p.start===m)}
 export function paymentStatus(e,p,m){const linked=e.movements.find(x=>x.plannedId===p.id&&monthOf(x.date)===m);return {date:dueDate(p,m),paid:!!linked,actual:linked?.amount??null,remaining:linked?0:p.amount}}
 export function monthlyPlan(e,m,today){
- const a=actualMonth(e,m),b=budgetFor(e,m),payments=planning(e).payments.filter(p=>paymentOccurs(p,m)).map(p=>({...p,...paymentStatus(e,p,m)}));
+ const a=actualMonth(e,m),b=budgetFor(e,m,monthOf(today)),payments=planning(e).payments.filter(p=>paymentOccurs(p,m)).map(p=>({...p,...paymentStatus(e,p,m)}));
  const pendingExpense={},extraExpense={},extraPaid={},extraIncome=payments.filter(x=>x.type==='income'&&x.frequency==='once').reduce((s,x)=>s+x.remaining,0),extraIncomePaid=payments.filter(x=>x.type==='income'&&x.frequency==='once').reduce((s,x)=>s+(x.actual??0),0),pendingIncome=payments.filter(x=>x.type==='income'&&x.frequency!=='once').reduce((s,x)=>s+x.remaining,0);
  for(const p of payments.filter(x=>x.type==='expense')){const map=p.frequency==='once'?extraExpense:pendingExpense;map[p.category]=(map[p.category]??0)+p.remaining;if(p.frequency==='once')extraPaid[p.category]=(extraPaid[p.category]??0)+(p.actual??0);}
  const rest=b?sum(b.categories)-a.spent:null;
@@ -66,7 +66,7 @@ export const debtTotal=e=>planning(e).debts.reduce((s,d)=>s+debtStatus(d).balanc
 export function planningAction(e,action,d,today,categories,incomes){
  const p=e.planning??=planning(e);const current=monthOf(today);
  if(action==='budget'){
-  fail(monthOK(d.month)&&d.month===current&&money(d.income)&&d.categories&&categories.every(k=>money(d.categories[k]??0))&&Object.keys(d.categories).every(k=>categories.includes(k)),'Presupuesto inválido o de un mes cerrado.');
+  fail(monthOK(d.month)&&d.month>=current&&d.month<=shiftMonth(current,120)&&money(d.income)&&d.categories&&categories.every(k=>money(d.categories[k]??0))&&Object.keys(d.categories).every(k=>categories.includes(k)),'Presupuesto inválido, de un mes cerrado o demasiado lejano.');
   p.budgets=p.budgets.filter(x=>x.month!==d.month);p.budgets.push({month:d.month,income:d.income,categories:Object.fromEntries(categories.map(k=>[k,d.categories[k]??0]))});
  }else if(action==='payment'){
   fail(nameOK(d.name)&&typeof d.id==='string'&&d.id&&['expense','income'].includes(d.type)&&e.accounts.some(a=>a.id===d.account)&&money(d.amount)&&d.amount>0&&Number.isInteger(d.day)&&d.day>=1&&d.day<=31&&monthOK(d.start)&&d.start>=current&&['monthly','once'].includes(d.frequency),'Revisa los datos del pago previsto.');
@@ -75,7 +75,8 @@ export function planningAction(e,action,d,today,categories,incomes){
   const old=p.payments.find(x=>x.id===d.id);
   if(old){fail(old.start>=current&&!e.movements.some(m=>m.plannedId===old.id),'No se puede reescribir un pago con historial. Finalízalo y crea otro.');}
   fail(!p.payments.some(x=>x.id!==d.id&&x.type===d.type&&x.account===d.account&&x.category===d.category&&normalized(x.name)===normalized(d.name)&&(!x.end||x.end>=d.start)&&(x.frequency==='monthly'||x.start===d.start)),'Ya existe una previsión equivalente.');
-  const record={id:d.id,name:d.name.trim(),type:d.type,account:d.account,category:d.category,amount:d.amount,day:d.day,start:d.start,frequency:d.frequency};
+  fail(!d.end||d.frequency==='monthly'&&monthOK(d.end)&&d.end>=d.start,'Mes de finalización incorrecto.');
+  const record={id:d.id,name:d.name.trim(),type:d.type,account:d.account,category:d.category,amount:d.amount,day:d.day,start:d.start,frequency:d.frequency,...(d.end?{end:d.end}:{})};
   p.payments=p.payments.filter(x=>x.id!==d.id);p.payments.push(record);
  }else if(action==='endPayment'){
   const x=p.payments.find(v=>v.id===d.id);fail(x,'Previsión no encontrada.');
@@ -83,13 +84,19 @@ export function planningAction(e,action,d,today,categories,incomes){
   const end=e.movements.some(v=>v.plannedId===x.id&&monthOf(v.date)===current)?current:shiftMonth(current,-1);
   if(end<x.start){fail(!e.movements.some(v=>v.plannedId===x.id),'Hay movimientos vinculados.');if(p.debts.some(v=>v.paymentId===x.id))x.end=end;else p.payments=p.payments.filter(v=>v.id!==x.id)}
   else x.end=end;
+ }else if(action==='property'){
+  fail(money(d.amount)&&dateOK(d.date)&&d.date<=today&&(d.purchase==null||money(d.purchase)),'Valor de la vivienda o fecha no válido.');
+  const property=p.property??={observations:[]};if(d.purchase!=null)property.purchase=d.purchase;
+  property.observations=property.observations.filter(o=>o.date!==d.date);property.observations.push({date:d.date,amount:d.amount});property.observations.sort((a,b)=>a.date.localeCompare(b.date));
  }else if(action==='debt'){
   fail(nameOK(d.name)&&typeof d.id==='string'&&d.id&&['mortgage','loan'].includes(d.type)&&money(d.opening)&&dateOK(d.date)&&d.date<=today&&(d.payment==null||money(d.payment)&&d.payment>0)&&(d.rate==null||Number.isInteger(d.rate)&&d.rate>=0&&d.rate<=10000),'Revisa los datos de la deuda.');
+  fail((d.original==null||money(d.original)&&d.original>=d.opening)&&(d.maturity==null||dateOK(d.maturity))&&(d.earlyFee==null||typeof d.earlyFee==='boolean'),'Condiciones de deuda inválidas.');
+  const contract={...(d.original!=null?{original:d.original}:{}),...(d.maturity?{maturity:d.maturity}:{}),...(d.earlyFee!=null?{earlyFee:d.earlyFee}:{})};
   const old=p.debts.find(x=>x.id===d.id);fail(!p.debts.some(x=>x.id!==d.id&&normalized(x.name)===normalized(d.name)),'Ya existe una deuda con ese nombre.');
   const linked=d.paymentId?p.payments.find(x=>x.id===d.paymentId&&x.type==='expense'&&x.category==='Deudas'):null;
   fail(!d.paymentId||linked&&!p.debts.some(x=>x.id!==d.id&&x.paymentId===d.paymentId),'Selecciona una cuota de deuda no vinculada a otra deuda.');
-  if(old){fail(old.date===d.date&&old.opening===d.opening,'El capital inicial no se modifica; confirma el capital pendiente.');Object.assign(old,{name:d.name.trim(),type:d.type,payment:d.payment??null,rate:d.rate??null,paymentId:linked?.id??null})}
-  else p.debts.push({id:d.id,name:d.name.trim(),type:d.type,opening:d.opening,date:d.date,observations:[],payment:d.payment??null,rate:d.rate??null,paymentId:linked?.id??null});
+  if(old){fail(old.date===d.date&&old.opening===d.opening,'El capital inicial no se modifica; confirma el capital pendiente.');Object.assign(old,{name:d.name.trim(),type:d.type,payment:d.payment??null,rate:d.rate??null,paymentId:linked?.id??null,...contract})}
+  else p.debts.push({id:d.id,name:d.name.trim(),type:d.type,opening:d.opening,date:d.date,observations:[],payment:d.payment??null,rate:d.rate??null,paymentId:linked?.id??null,...contract});
  }else if(action==='debtBalance'){
   const x=p.debts.find(v=>v.id===d.id);fail(x&&money(d.amount)&&dateOK(d.date)&&d.date>=x.date&&d.date<=today,'Capital o fecha no válido.');
   x.observations=x.observations.filter(v=>v.date!==d.date);x.observations.push({date:d.date,amount:d.amount});x.observations.sort((a,b)=>a.date.localeCompare(b.date));

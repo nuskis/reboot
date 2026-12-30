@@ -1,4 +1,9 @@
 # Cambios
+## 0.14.2 — Cuadro de mando de Economía
+- Acciones agrupadas arriba, indicadores y seis gráficas del historial abajo; ocultación elimina también las gráficas.
+- Patrimonio con valor manual de vivienda e historial; posición financiera neta separada. Previsión de 12 meses y escenario a cinco años, sin simular movimientos.
+- Presupuestos futuros, pagos con último mes y datos contractuales opcionales de deuda. Configuración inicial JSON atómica en módulo vacío, sin importación histórica ni datos privados en GitHub.
+- Actividades de actualización diaria, revisión semanal y dos revisiones mensuales, preservando historial y elecciones explícitas.
 ## 0.14.1 — Presupuestos, previsiones y deuda
 - Presupuesto mensual por categoría con límites explícitos y estimaciones de hasta tres meses registrados, sin aumentos automáticos; límites de meses cerrados inmutables ante correcciones.
 - Previsiones mensuales y extraordinarias de gastos e ingresos, detección de posibles recurrentes y vinculación explícita de movimientos reales; nunca crear apuntes automáticamente.

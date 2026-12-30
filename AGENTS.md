@@ -97,3 +97,5 @@
 - Economía: operaciones en céntimos, saldo observado independiente de movimientos; transferencia única, no inventar ajustes ni compensar descuadres entre cuentas. Bloque atómico en sincronización; PIN de interfaz sin afirmar cifrado; exportación requiere PIN. Probar con dos navegadores y cuenta sintética, datos privados nunca en GitHub.
 
 - 0.14.1: mantener previsiones separadas de apuntes reales, vinculación única por ocurrencia, presupuesto cerrado congelado y deuda confirmada manualmente. No inferir capital, cuotas ni TIN; probar correcciones, transferencias, gastos extraordinarios y sincronización.
+
+- 0.14.2: historial económico por fecha de confirmación, no inventar observaciones ni usar futuras para un mes anterior. Gráficas sin importes cuando están ocultos; previsión separada de historial y configuración inicial atómica solo en módulo vacío. Conservar historia de revisión financiera y no duplicar actividades.

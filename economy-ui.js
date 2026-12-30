@@ -1,8 +1,9 @@
-import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.1';
-import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.1';
+import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.2';
+import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.2';
+import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.2';
 export function mountEconomy($,get,commit,nav,today){
  const root=$('economy-content'),eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
- let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,busy=false,attempts=0,waitUntil=0;
+ let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,lastDate=null,busy=false,attempts=0,waitUntil=0;
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n};
  const btn=(text,fn,cls='outline small')=>{const b=el('button',text,cls);b.type='button';b.onclick=fn;return b};
  let fieldId=0;
@@ -78,8 +79,8 @@ export function mountEconomy($,get,commit,nav,today){
      if(!hidden){const acts=el('div',null,'quick-actions');acts.append(btn('Editar',()=>movementForm(e,a,m)),btn('Eliminar',()=>{drawForm('Eliminar movimiento',f=>{f.append(el('p','Se recalcularán las diferencias de los saldos confirmados.'));return null},()=>save('deleteMovement',{id:m.id}));}));p.append(acts)}
    }
  }
- function budgetForm(e){
-   const month=monthOf(today()),b=budgetFor(e,month);
+ function budgetForm(e,month=monthOf(today())){
+   const b=budgetFor(e,month,monthOf(today()));
    drawForm('Presupuesto mensual',f=>{
      const income=input('text',moneyValue(b?.income),{inputMode:'decimal',required:true});f.append(field('Ingresos mensuales estimados (€)',income),el('p','Límites de referencia por categoría. Los meses siguientes se estimarán a partir de los movimientos registrados sin aumentar los límites autorizados.','muted'));
      const categories=EXPENSES.map(k=>{const n=input('text',moneyValue(b?.categories[k]),{inputMode:'decimal',placeholder:'0'});f.append(field(k+' (€)',n));return [k,n]});return {income,categories};
@@ -87,16 +88,16 @@ export function mountEconomy($,get,commit,nav,today){
  }
  function paymentForm(e,p){
    drawForm('Previsión de pago o ingreso',f=>{
-     const name=input('text',p?.name??'',{required:true,maxLength:100}),type=select([['expense','Gasto'],['income','Ingreso']],p?.type),account=select(e.accounts.map(a=>[a.id,a.name]),p?.account),category=select([],null),amount=input('text',moneyValue(p?.amount),{required:true,inputMode:'decimal'}),day=input('number',p?.day??1,{min:1,max:31,required:true}),start=input('month',p?.start??monthOf(today()),{min:monthOf(today()),required:true}),frequency=select([['monthly','Mensual'],['once','Extraordinario (una vez)']],p?.frequency);
+     const name=input('text',p?.name??'',{required:true,maxLength:100}),type=select([['expense','Gasto'],['income','Ingreso']],p?.type),account=select(e.accounts.map(a=>[a.id,a.name]),p?.account),category=select([],null),amount=input('text',moneyValue(p?.amount),{required:true,inputMode:'decimal'}),day=input('number',p?.day??1,{min:1,max:31,required:true}),start=input('month',p?.start??monthOf(today()),{min:monthOf(today()),required:true}),frequency=select([['monthly','Mensual'],['once','Extraordinario (una vez)']],p?.frequency),end=input('month',p?.end??'');
      const refresh=cat=>{category.replaceChildren();for(const k of type.value==='expense'?EXPENSES:INCOMES){const o=el('option',k);o.value=k;category.append(o)}if(cat)category.value=cat};type.onchange=()=>refresh();refresh(p?.category);
-     f.append(field('Concepto',name),field('Tipo',type),field('Cuenta',account),field('Categoría',category),field('Importe previsto (€)',amount),field('Día del mes',day),field('Primer mes',start),field('Frecuencia',frequency),el('p','Solo previsión. No crea movimientos. Confirma su pago vinculando el movimiento real.','muted'));return {name,type,account,category,amount,day,start,frequency};
-   },x=>save('payment',{id:p?.id??crypto.randomUUID(),name:x.name.value,type:x.type.value,account:x.account.value,category:x.category.value,amount:cents(x.amount.value),day:Number(x.day.value),start:x.start.value,frequency:x.frequency.value}));
+     f.append(field('Concepto',name),field('Tipo',type),field('Cuenta',account),field('Categoría',category),field('Importe previsto (€)',amount),field('Día del mes',day),field('Primer mes',start),field('Frecuencia',frequency),field('Último mes (opcional)',end),el('p','Solo previsión. No crea movimientos. Confirma su pago vinculando el movimiento real.','muted'));return {name,type,account,category,amount,day,start,frequency,end};
+   },x=>save('payment',{id:p?.id??crypto.randomUUID(),name:x.name.value,type:x.type.value,account:x.account.value,category:x.category.value,amount:cents(x.amount.value),day:Number(x.day.value),start:x.start.value,frequency:x.frequency.value,end:x.end.value||null}));
  }
  function debtForm(e,d){
    drawForm(d?'Editar deuda':'Añadir hipoteca o préstamo',f=>{
-     const name=input('text',d?.name??'',{required:true,maxLength:100}),type=select([['mortgage','Hipoteca'],['loan','Préstamo personal']],d?.type),date=input('date',d?.date??today(),{required:true,max:today(),disabled:!!d}),opening=input('text',moneyValue(d?.opening),{inputMode:'decimal',required:true,disabled:!!d}),payment=input('text',moneyValue(d?.payment),{inputMode:'decimal'}),rate=input('text',d?.rate==null?'':moneyValue(d.rate),{inputMode:'decimal'}),link=select([['','Sin vincular'],...planning(e).payments.filter(p=>p.type==='expense'&&p.category==='Deudas').map(p=>[p.id,p.name])],d?.paymentId);
-     f.append(field('Nombre',name),field('Tipo de deuda',type),field('Fecha del capital inicial',date),field('Capital pendiente inicial (€)',opening),field('Cuota mensual (€), opcional',payment),field('TIN anual (%), opcional',rate),field('Cuota prevista vinculada',link),el('p','Confirma el capital pendiente cada mes. La cuota solo se suma a la previsión si está vinculada a un gasto previsto; no se duplica.','muted'));return {name,type,date,opening,payment,rate,link};
-   },x=>save('debt',{id:d?.id??crypto.randomUUID(),name:x.name.value,type:x.type.value,date:x.date.value,opening:cents(x.opening.value),payment:x.payment.value.trim()?cents(x.payment.value):null,rate:x.rate.value.trim()?cents(x.rate.value):null,paymentId:x.link.value}));
+     const name=input('text',d?.name??'',{required:true,maxLength:100}),type=select([['mortgage','Hipoteca'],['loan','Préstamo personal']],d?.type),date=input('date',d?.date??today(),{required:true,max:today(),disabled:!!d}),opening=input('text',moneyValue(d?.opening),{inputMode:'decimal',required:true,disabled:!!d}),payment=input('text',moneyValue(d?.payment),{inputMode:'decimal'}),rate=input('text',d?.rate==null?'':moneyValue(d.rate),{inputMode:'decimal'}),link=select([['','Sin vincular'],...planning(e).payments.filter(p=>p.type==='expense'&&p.category==='Deudas').map(p=>[p.id,p.name])],d?.paymentId),original=input('text',moneyValue(d?.original),{inputMode:'decimal'}),maturity=input('date',d?.maturity??''),earlyFee=select([['','Sin confirmar'],['no','No'],['yes','Sí']],d?.earlyFee==null?'':d.earlyFee?'yes':'no');
+     f.append(field('Nombre',name),field('Tipo de deuda',type),field('Fecha del capital inicial',date),field('Capital pendiente inicial (€)',opening),field('Cuota mensual (€), opcional',payment),field('TIN anual (%), opcional',rate),field('Cuota prevista vinculada',link),field('Capital contratado (€), opcional',original),field('Vencimiento contractual (opcional)',maturity),field('Comisión de amortización anticipada',earlyFee),el('p','Confirma el capital pendiente cada mes. La cuota solo se suma a la previsión si está vinculada a un gasto previsto; no se duplica.','muted'));return {name,type,date,opening,payment,rate,link,original,maturity,earlyFee};
+   },x=>save('debt',{id:d?.id??crypto.randomUUID(),name:x.name.value,type:x.type.value,date:x.date.value,opening:cents(x.opening.value),payment:x.payment.value.trim()?cents(x.payment.value):null,rate:x.rate.value.trim()?cents(x.rate.value):null,paymentId:x.link.value,original:x.original.value.trim()?cents(x.original.value):null,maturity:x.maturity.value||null,earlyFee:x.earlyFee.value?x.earlyFee.value==='yes':null}));
  }
  function debtBalanceForm(d){
    drawForm('Confirmar capital pendiente',f=>{const date=input('date',today(),{max:today(),required:true}),amount=input('text','',{inputMode:'decimal',required:true});f.append(field('Fecha de confirmación',date),field('Capital pendiente (€)',amount));return {date,amount};},x=>save('debtBalance',{id:d.id,date:x.date.value,amount:cents(x.amount.value)}));
@@ -106,7 +107,7 @@ export function mountEconomy($,get,commit,nav,today){
    const actions=el('div',null,'quick-actions');actions.append(btn('Mes anterior',()=>go('budgets',shiftMonth(m,-1))),btn('Mes siguiente',()=>go('budgets',shiftMonth(m,1))));p.append(actions);
    if(x.budget){p.append(row('Presupuesto total',display(Object.values(x.budget.categories).reduce((a,b)=>a+b,0))),row('Gasto real',display(x.spent)),row('Presupuesto restante',display(x.remaining)),row('Ingresos reales',display(x.received)),row('Ingresos previstos',display(x.forecastIncome+x.received)),el('p',x.budget.source,'muted'));for(const k of EXPENSES){const limit=x.budget.categories[k]??0,actual=x.expense[k]??0;if(limit||actual)p.append(row(k,display(limit-actual),'Gasto: '+display(actual)+' · Límite: '+display(limit)))}}
    else p.append(el('p','Sin presupuesto configurado para este mes.','muted'),row('Gasto real',display(x.spent)),row('Ingresos reales',display(x.received)));
-   if(!hidden&&m===monthOf(today()))p.append(btn(x.budget?'Editar límites de referencia':'Configurar presupuesto',()=>budgetForm(e),'food-primary'));
+   if(!hidden&&m>=monthOf(today()))p.append(btn(x.budget?'Editar límites de referencia':'Configurar presupuesto',()=>budgetForm(e,m),'food-primary'));
    if(m===monthOf(today())){const f=panel('Previsión de cierre');f.append(row('Gastos pendientes estimados',display(x.forecastExpense)),row('Ingresos pendientes estimados',display(x.forecastIncome)),row('Remanente previsto en cuentas bancarias',display(x.projected)),row('Capacidad de ahorro estimada',display(x.capacity)),el('p','Estimación sobre los últimos saldos confirmados, sin incluir cuentas de ahorro. Los movimientos pendientes de conciliar pueden cambiarla.','muted'));}
  }
  function paymentsScreen(e){
@@ -119,27 +120,72 @@ export function mountEconomy($,get,commit,nav,today){
  }
  function debtsScreen(e){
    const p=panel('Deuda total pendiente');p.append(row('Capital confirmado',display(debtTotal(e))));if(!hidden)p.append(btn('Añadir hipoteca o préstamo',()=>debtForm(e),'food-primary'));
-   for(const d of planning(e).debts){const x=debtStatus(d),estimate=debtProjection(d),a=panel(d.name);a.append(row(d.type==='mortgage'?'Hipoteca':'Préstamo personal',display(x.balance),x.date),el('p',monthOf(x.date)===monthOf(today())?'Capital de este mes':'Pendiente de revisión mensual','muted'));if(d.payment!=null)a.append(row('Cuota mensual',display(d.payment)));if(d.rate!=null)a.append(row('TIN anual',hidden?'••••':moneyValue(d.rate)+' %'));if(estimate)a.append(row('Plazo estimado',hidden?'••••':estimate.months+' meses'),row('Intereses estimados',display(estimate.interest)),el('p','Simulación de tipo fijo, cuota constante y sin comisiones.','muted'));else a.append(el('p','No hay condiciones suficientes para estimar la amortización.','muted'));if(d.payment!=null&&!planning(e).payments.some(p=>p.id===d.paymentId&&paymentOccurs(p,monthOf(today()))))a.append(el('p','Cuota no vinculada a la previsión mensual.','muted'));if(!hidden)a.append(btn('Confirmar capital pendiente',()=>debtBalanceForm(d)),btn('Editar deuda',()=>debtForm(e,d)));if(d.observations.length){const h=el('details');h.append(el('summary','Histórico de capital'));for(const v of d.observations.slice().reverse())h.append(row(v.date,display(v.amount)));a.append(h)}}
+   for(const d of planning(e).debts){const x=debtStatus(d),estimate=debtProjection(d),a=panel(d.name);a.append(row(d.type==='mortgage'?'Hipoteca':'Préstamo personal',display(x.balance),x.date),el('p',monthOf(x.date)===monthOf(today())?'Capital de este mes':'Pendiente de revisión mensual','muted'));if(d.original!=null)a.append(row('Capital contratado',display(d.original)));if(d.maturity)a.append(row('Vencimiento contractual',d.maturity));if(d.earlyFee!=null)a.append(row('Comisión de amortización anticipada',d.earlyFee?'Sí':'No'));if(d.payment!=null)a.append(row('Cuota mensual',display(d.payment)));if(d.rate!=null)a.append(row('TIN anual',hidden?'••••':moneyValue(d.rate)+' %'));if(estimate)a.append(row('Plazo estimado',hidden?'••••':estimate.months+' meses'),row('Intereses estimados',display(estimate.interest)),el('p','Simulación de tipo fijo, cuota constante y sin comisiones.','muted'));else a.append(el('p','No hay condiciones suficientes para estimar la amortización.','muted'));if(d.payment!=null&&!planning(e).payments.some(p=>p.id===d.paymentId&&paymentOccurs(p,monthOf(today()))))a.append(el('p','Cuota no vinculada a la previsión mensual.','muted'));if(!hidden)a.append(btn('Confirmar capital pendiente',()=>debtBalanceForm(d)),btn('Editar deuda',()=>debtForm(e,d)));if(d.observations.length){const h=el('details');h.append(el('summary','Histórico de capital'));for(const v of d.observations.slice().reverse())h.append(row(v.date,display(v.amount)));a.append(h)}}
+ }
+ function propertyForm(e){
+   const property=planning(e).property;
+   drawForm('Valor de la vivienda',f=>{
+     const date=input('date',today(),{required:true,max:today()}),amount=input('text',moneyValue(property?.observations.at(-1)?.amount),{required:true,inputMode:'decimal'}),purchase=input('text',moneyValue(property?.purchase),{inputMode:'decimal'});
+     f.append(field('Fecha de valoración',date),field('Valor de mercado estimado (€)',amount),field('Precio de compra (€), opcional',purchase),el('p','Estimación manual, no tasación. Los valores anteriores se conservan.','muted'));return {date,amount,purchase};
+   },x=>save('property',{date:x.date.value,amount:cents(x.amount.value),purchase:x.purchase.value.trim()?cents(x.purchase.value):null}));
+ }
+ function assetsScreen(e){
+   const x=financialAt(e,today()),p=panel('Patrimonio');p.append(row('Saldo de cuentas',display(x.total)),row('Deuda pendiente',display(x.debt)),row('Posición financiera neta',display(x.financial)),row('Vivienda estimada',x.property==null?'Sin valoración':display(x.property)),row('Patrimonio neto estimado',x.patrimony==null?'Sin valoración':display(x.patrimony)));
+   const property=planning(e).property;if(property?.purchase!=null)p.append(row('Precio de compra',display(property.purchase)));
+   if(!hidden)p.append(btn('Actualizar valor de vivienda',()=>propertyForm(e),'food-primary'));
+   if(property?.observations.length){const h=el('details');h.append(el('summary','Histórico de valoraciones'));for(const o of property.observations.slice().reverse())h.append(row(o.date,display(o.amount)));p.append(h)}
+ }
+ // Native CSS bars; numerical labels are available without hover and all
+ // quantities are removed from the DOM when privacy mode is active.
+ function chart(title,points,series,note){
+   const p=panel(title);if(hidden){p.append(el('p','Importes ocultos','muted'));return;}
+   if(!points.length){p.append(el('p','Todavía no hay datos.','muted'));return;}
+   const max=Math.max(1,...points.flatMap(x=>series.map(y=>Math.abs(x[y.key]??0))));
+   for(const x of points){
+     const item=el('div',null,'economy-chart-item');item.append(el('strong',x.month,'economy-chart-month'));
+     for(const y of series){const value=x[y.key];if(value==null)continue;const line=el('div',null,'economy-chart-line');const label=el('span',y.name,'muted'),track=el('div',null,'economy-chart-track'),bar=el('div',null,'economy-chart-bar '+y.color+(value<0?' negative':''));bar.style.width=(Math.abs(value)/max*100)+'%';track.append(bar);line.append(label,track,el('span',eur(value),'economy-chart-number'));item.append(line);}
+     p.append(item);
+   }if(note)p.append(el('p',note,'muted'));
+ }
+ function forecastScreen(e){
+    const annual=annualProjection(e,today()),long=annualProjection(e,today(),60),p=panel('Previsión de los próximos 12 meses');
+    p.append(row('Saldo bancario previsto al cierre',annual.closing==null?'Sin presupuesto':display(annual.closing)),row('Capacidad de ahorro estimada',annual.capacity==null?'Sin presupuesto':display(annual.capacity)),row('Escenario de saldo a 5 años',long.closing==null?'Sin presupuesto':display(long.closing)),el('p','Escenario de referencia con presupuestos y pagos previstos constantes; no contempla inflación ni ingresos no registrados.','muted'),el('p','Estimación, no genera movimientos. No incluye ingresos no previstos ni modifica tus saldos. No incluye una amortización anticipada.','muted'));
+    chart('Ingresos y gastos previstos',annual.points,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}]);
+    chart('Saldo bancario proyectado',annual.points,[{key:'projected',name:'Saldo',color:'income'}]);
+ }
+ function setupForm(){
+   drawForm('Configuración inicial',f=>{const json=el('textarea');json.rows=5;json.required=true;json.maxLength=65536;f.append(field('Configuración JSON',json),el('p','Solo se admite una configuración inicial sin movimientos históricos. No sobrescribe cuentas ni presupuestos existentes.','muted'));return {json};},x=>{let payload;try{payload=JSON.parse(x.json.value)}catch{throw Error('El texto no es un JSON válido.')}return save('setup',payload);});
+ }
+ function dashboard(e){
+   const x=totals(e),b=monthlyPlan(e,monthOf(today()),today()),f=financialAt(e,today());
+   const controls=el('div',null,'economy-toolbar');
+   if(!hidden)controls.append(btn(e.accounts.length?'Actualizar saldos':'Añadir primera cuenta',()=>e.accounts.length?balanceForm(e.accounts):accountForm(),'food-primary'));
+   if(!hidden&&!e.accounts.length&&!e.movements.length&&!e.planning?.budgets?.length&&!e.planning?.payments?.length&&!e.planning?.debts?.length&&!e.planning?.property)controls.append(btn('Configuración inicial',setupForm));
+   controls.append(btn('Cuentas',()=>go('accounts')),btn('Movimientos',()=>go('movements')),btn('Presupuestos',()=>go('budgets')),btn('Pagos y suscripciones',()=>go('payments')),btn('Hipoteca y préstamos',()=>go('debts')),btn('Patrimonio',()=>go('assets')),btn('Previsión anual',()=>go('forecast')));
+   root.append(controls);
+   const p=panel('Resumen económico');p.append(row('Dinero disponible tras obligaciones',display(b.available),'Saldo bancario confirmado menos obligaciones pendientes'),row('Saldo total',display(x.total)),row('Ahorro total',display(x.savings)),row('Remanente previsto',b.budget?display(b.projected):'Sin presupuesto'),row('Deuda total pendiente',display(f.debt)),row('Presupuesto restante',b.remaining==null?'Sin presupuesto':display(b.remaining)),row('Diferencias pendientes de conciliar',display(x.difference)),row('Posición financiera neta',display(f.financial)),row('Patrimonio neto estimado',f.patrimony==null?'Sin valoración':display(f.patrimony)));
+   if(!e.accounts.length)p.append(el('p','Añade una cuenta para empezar.','muted'));
+   const series=historySeries(e,today(),6);
+   chart('Evolución de saldo y ahorro',series,[{key:'total',name:'Saldo',color:'income'},{key:'savings',name:'Ahorro',color:'saving'}],'Último saldo confirmado de cada cuenta.');
+   chart('Ingresos y gastos mensuales',series,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}]);
+   chart('Evolución de deuda',series,[{key:'debt',name:'Deuda',color:'expense'}],'Últimos capitales confirmados.');
+   chart('Evolución del patrimonio',series.filter(x=>x.patrimony!=null),[{key:'patrimony',name:'Patrimonio',color:'income'}]);
+   chart('Presupuesto frente a gasto real',series.filter(x=>x.budget!=null),[{key:'budget',name:'Presupuesto',color:'saving'},{key:'expense',name:'Gasto real',color:'expense'}]);
+   chart('Capacidad de ahorro mensual',series,[{key:'capacity',name:'Ingresos menos gastos',color:'income'}],'Movimientos registrados; el mes actual puede estar incompleto.');
  }
  function render(force=false){
    if(nav.current()!=='economy'){if(unlocked||form)lock();return}
-   const e=current();if(!force&&(e===lastData||JSON.stringify(e)===JSON.stringify(lastData)))return;
+   const e=current(),same=e===lastData||JSON.stringify(e)===JSON.stringify(lastData);if(!force&&same&&(lastDate===today()||form))return;
    if(!force&&form){if(lastData!==e){form=null;problem('Los datos han cambiado. Revisa el movimiento.');}else return}
-   lastData=e;root.replaceChildren();
+   lastData=e;lastDate=today();root.replaceChildren();
    if(!open()){unlocked=null;form=null;pinPanel(e);return}
    const toolbar=el('div',null,'quick-actions');
    toolbar.append(btn(hidden?'Mostrar importes':'Ocultar importes',()=>{hidden=!hidden;form=null;render(true)}),btn('Bloquear',lock));root.append(toolbar);
    const message=el('p','','notice');message.id='economy-message';message.setAttribute('role','status');root.append(message);
    if(screen!=='summary')root.append(btn('‹ Resumen',()=>go('summary')));
    if(screen==='summary'){
-     const x=totals(e),p=panel('Saldos confirmados');
-     p.append(row('Saldo total',display(x.total)),row('Ahorro total',display(x.savings)),row('Diferencias por conciliar',display(x.difference),'Suma de diferencias absolutas entre cuentas'));
-     if(!e.accounts.length)p.append(el('p','Añade una cuenta para empezar.','muted'));
-     else p.append(el('p','Cada cuenta conserva la fecha de su último saldo real.','muted'));
-     if(!hidden){root.append(btn(e.accounts.length?'Actualizar saldos':'Añadir primera cuenta',()=>e.accounts.length?balanceForm(e.accounts):accountForm(),'food-primary'));}
-     const budget=monthlyPlan(e,monthOf(today()),today());const f=panel('Este mes');f.append(row('Dinero disponible tras obligaciones',display(budget.available),'Saldo bancario confirmado menos obligaciones pendientes'),row('Remanente previsto',budget.budget?display(budget.projected):'Sin presupuesto'),row('Presupuesto restante',budget.remaining==null?'Sin presupuesto':display(budget.remaining)),row('Deuda total pendiente',display(debtTotal(e))));
-     root.append(btn('Cuentas',()=>go('accounts')),btn('Movimientos',()=>go('movements')),btn('Presupuestos',()=>go('budgets')),btn('Pagos y suscripciones',()=>go('payments')),btn('Hipoteca y préstamos',()=>go('debts')));
-   }else if(screen==='budgets'){budgetsScreen(e)}else if(screen==='payments'){paymentsScreen(e)}else if(screen==='debts'){debtsScreen(e)}else if(screen==='accounts'){
+     dashboard(e);
+   }else if(screen==='assets'){assetsScreen(e)}else if(screen==='forecast'){forecastScreen(e)}else if(screen==='budgets'){budgetsScreen(e)}else if(screen==='payments'){paymentsScreen(e)}else if(screen==='debts'){debtsScreen(e)}else if(screen==='accounts'){
      if(!hidden){root.append(btn('Añadir cuenta',()=>accountForm(),'food-primary'));if(e.accounts.length)root.append(btn('Actualizar saldos',()=>balanceForm(e.accounts),'food-primary'))}
      if(!e.accounts.length)root.append(el('p','No hay cuentas todavía.','muted'));
      for(const a of e.accounts){const x=accountStatus(e,a),p=panel();p.append(row(a.name,display(x.actual),(a.type==='saving'?'Ahorro':'Bancaria')+' · '+x.date),el('p',!x.observed?'Saldo inicial · pendiente de actualizar':x.difference===0?'Conciliada a esa fecha':'Pendiente de conciliar: '+display(x.difference),'muted'),btn('Ver cuenta',()=>go('detail',a.id)))}

@@ -1,4 +1,4 @@
-import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.1';
+import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.2';
 // Amounts are integer EUR cents. Observations never change the ledger.
 export const EXPENSES=['Vivienda','Alimentación','Transporte','Salud','Deporte','Imagen personal','Mascotas','Formación','Ocio','Viajes','Regalos','Deudas','Gastos financieros','Otros'];
 export const INCOMES=['Nómina','Bizum recibido','Reembolso','Intereses','Otros ingresos'];
@@ -38,9 +38,22 @@ export function economyAction(existing,action,data,today=new Date().toISOString(
    return emptyEconomy(data.pin);
  }
  requireValue(existing?.version===1,'Configura Economía primero.');
+ if(action==='setup'){
+   const p=existing.planning;
+   requireValue(!existing.accounts.length&&!existing.movements.length&&!p?.budgets?.length&&!p?.payments?.length&&!p?.debts?.length&&!p?.property,'La configuración inicial no puede sobrescribir datos.');
+   requireValue(data?.version===1&&Array.isArray(data.actions)&&data.actions.length>0&&data.actions.length<=100,'Archivo de configuración no válido.');
+   let next=structuredClone(existing);
+   for(const a of data.actions){
+     requireValue(a&&['account','budget','payment','debt','property'].includes(a.action)&&a.data&&typeof a.data==='object','La configuración no puede cargar movimientos ni otras operaciones.');
+     if(a.action==='account')requireValue(dateOK(a.data.date)&&a.data.date<=today,'La fecha de apertura aún no ha llegado.');
+     next=economyAction(next,a.action,a.data,today);
+   }
+   return next;
+ }
+
  const e=structuredClone(existing),account=id=>{const a=e.accounts.find(x=>x.id===id);requireValue(a,'Cuenta no encontrada.');return a};
  freezeBudgets(e,today);
- if(['budget','payment','endPayment','debt','debtBalance'].includes(action))return planningAction(e,action,data,today,EXPENSES,INCOMES);
+ if(['budget','payment','endPayment','debt','debtBalance','property'].includes(action))return planningAction(e,action,data,today,EXPENSES,INCOMES);
  if(action==='account'||action==='editAccount'){
    const {id,name,type,opening,date}=data;
    requireValue(nameOK(name)&&['current','saving'].includes(type)&&amountOK(opening)&&dateOK(date),'Revisa el nombre, tipo, saldo y fecha de apertura.');

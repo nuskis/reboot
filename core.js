@@ -1,15 +1,15 @@
-import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.14.1';
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.14.1';
-import {catalogHistory} from './planning-cache.js?v=0.14.1';
-import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.14.1';
-import {planningScope} from './planning-cache.js?v=0.14.1';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.14.1';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.14.1';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.14.1';
-import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.14.1';
+import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.14.2';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.14.2';
+import {catalogHistory} from './planning-cache.js?v=0.14.2';
+import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.14.2';
+import {planningScope} from './planning-cache.js?v=0.14.2';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.14.2';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.14.2';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.14.2';
+import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.14.2';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.14.1';
+export const VERSION = '0.14.2';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
@@ -412,6 +412,10 @@ function refreshBase(state,now=Date.now()) {
   if(s.tasks.some(t=>t.id!==s.active?.id&&!intentional(t)&&t.catalogKey?.startsWith('air:')&&t.name==='Ventilar')){
     if(s===state)s=structuredClone(state);for(const t of s.tasks)if(t.id!==s.active?.id&&!intentional(t)&&t.catalogKey?.startsWith('air:')&&t.name==='Ventilar'){t.name=definition(t.catalogKey).name;t.seconds=60;}
   }
+  // Refresh only untouched old economic suggestions. Never rewrite historical records.
+  for(const t of s.tasks.filter(t=>['finance','finance-movements'].includes(t.catalogKey)&&t.id!==s.active?.id&&!intentional(t)&&t.name!==definition(t.catalogKey)?.name)){
+    if(s===state)s=structuredClone(state);const row=s.tasks.find(x=>x.id===t.id),d=definition(t.catalogKey);row.name=d.name;row.seconds=d.minutes*60;
+  }
   // The omitted/completed meal no longer needs its linked preparation today.
   const today=day(now),resolvedMeals=new Set(s.history.filter(h=>MEALS.some(m=>m.key===h.catalogKey)&&(h.status==='done'||h.status==='cancelled'&&h.reason==='omit')&&day(h.at)===today).map(h=>h.catalogKey));
   const resolvedMealPrep=t=>t.id!==s.active?.id&&t.date<=today&&resolvedMeals.has(definition(t.catalogKey)?.prepFor??(t.catalogKey==='prep-breakfast'?'breakfast':null));
@@ -473,6 +477,7 @@ function refreshBase(state,now=Date.now()) {
     if(isRoutineAnchor(key)&&key!=='gym-late-care'&&!blockSeconds(s,key,now)&&!blockSteps(s,key,now).some(d=>(d.automatic||d.manualDue)&&['pending','deferred'].includes(d.status)))continue;
     if(key==='ai'&&workGoalExtra(s,'work-ai',now))continue;
     if(entry.superseded)continue;
+    if(entry.economyMonthly&&s.tasks.some(t=>t.catalogKey==='finance-month'))continue;
     if(entry.homeCurtains&&!curtainsReady(s,entry))continue;
     if(key.startsWith('bed:')&&day(lastDone(state,'sheets:'+location)?.at??0)===day(now))continue;
     if(key.startsWith('pet-litter:')&&day(lastDone(state,'litter-change:'+location)?.at??0)===day(now))continue;
@@ -503,7 +508,7 @@ function refreshBase(state,now=Date.now()) {
       else if(entry.homeKind){if(!entry.homeCurtains&&day(last.at)===day(now))continue;}
       else if(entry.priority==='maintenance'){
         if(day(last.at)===day(now)||Object.entries(s.contexts).filter(([date,c])=>date>day(last.at)&&date<=day(now)&&c.location===location).length<(key.startsWith('laundry:')?2:interval))continue;
-      }else if(day(last.at,Math.max(1,careInterval(s,entry,now)-frequencyLead(entry)))>day(now))continue;
+      }else if(entry.economyMonthly?day(last.at).slice(0,7)===day(now).slice(0,7):day(last.at,Math.max(1,careInterval(s,entry,now)-frequencyLead(entry)))>day(now))continue;
     }
     if(s===state) s=structuredClone(state);
     s.tasks.push({name,seconds:key==='work'?Math.max(60,workGoal(s,now)-worked(s,now)):(key==='training'&&c.location==='mataro'?120:minutes)*60,...(key==='work'?{workDay:day(now)}:{}),id:s.nextId++,date:day(now),ready:repeat?Math.max(now,last.at+(entry.repeatGap??90)*MIN):now,...(repeat?{repeat:true}:{}),...(dishRepeat||cookRepeat?{homeMealRepeat:true}:{}),catalogKey:key,...(location?{location}:{}),...(requires?{requires}:{})});

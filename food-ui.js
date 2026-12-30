@@ -1,4 +1,4 @@
-import {foodData,foodProducts,product,recipe,foodTask,foodTaskName,SLOT_NAMES,blockData,blockOptions,blockRows,blockList,blockReady} from './food.js?v=0.13.2';
+import {foodData,foodProducts,product,recipe,foodTask,foodTaskName,SLOT_NAMES,blockData,blockOptions,blockRows,blockList,blockReady} from './food.js?v=0.13.3';
 const homes=[['valladolid','Valladolid'],['mataro','Mataró']];
 const day=(at,offset=0)=>{const d=new Date(at);d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');};
 const fmt=(n,u)=>n==null?'':(Math.round(n*100)/100)+' '+u;

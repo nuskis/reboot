@@ -1,4 +1,6 @@
-# Reboot 0.13.2
+# Reboot 0.13.3
+## Planificación 0.13.3
+Los compromisos vencidos se revisan directamente en Hoy y Pendientes; la confirmación usa la fecha del compromiso y, para trabajo/inglés, minutos reales. Si falta trabajo pendiente, se ofrece revisar o recuperar la propuesta sin alterar el objetivo. Serie y película se ofrecen en huecos automáticos útiles, con elección manual y avance parcial.
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.
 ## Ejecutar
 Desde la raíz: `python3 -m http.server 8000`, abrir http://localhost:8000. Requiere navegador moderno. Las actividades se guardan en localStorage bajo reboot:state:v1. Sin cuenta siguen siendo exclusivamente locales; con cuenta se sincronizan con el proyecto Supabase independiente de Reboot. No borres los datos del navegador sin tener una copia o confirmar la sincronización.

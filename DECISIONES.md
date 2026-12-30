@@ -439,3 +439,8 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 
 ## 0.13.2 — Cuota local
 - Trasladar solo el material de recuperación de sincronización a IndexedDB sin cambiar el estado funcional, la sesión, el esquema remoto ni las reglas de conflicto. Migración transaccional, preservar copias discrepantes y deduplicar pares idénticos. No truncar historial ni copias.
+
+## 0.13.3 — Correcciones de planificación
+- Compromisos vencidos: decisión explícita desde aviso y Pendientes, conservación de horas/fecha original y resolución independiente del cronómetro activo. Cierre del día no implica realización ni descarte.
+- Día laboral: calcular saldo con registros reales del día y mostrar déficit aun sin propuesta. Recuperación expresa, no anula silenciosamente una exclusión/omisión ni reduce la meta. Mantener alternancia breve y elecciones manuales.
+- Sesiones automáticas de serie/película: mínimo 20/30 min, salvo remanente o duración explícita menor; elección voluntaria sigue divisible.

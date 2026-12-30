@@ -118,5 +118,15 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     const [origin,destination,transport,bag]=travelControls;origin.value='Origen';destination.value='Destino';transport.value='train';bag.value='yes';submit();
     assert.ok(data().tasks.some(t=>t.trip?.transport==='train'));
     assert.ok(data().tasks.some(t=>t.catalogKey==='trip-bag'&&t.tripId));
+    current=new originalDate(2026,11,26,21,30).getTime();tick();get('nav-today').click();
+    assert.equal(get('resolve-warnings').hidden,false);get('resolve-warnings').click();
+    assert.equal(get('dialog-title').textContent,'Compromisos sin confirmar');
+    const poleRow=get('fields').children.find(e=>e.children.some(x=>x.textContent==='Clase de pole'));
+    assert.ok(poleRow);poleRow.children.find(e=>e.textContent==='Realizado').click();
+    assert.equal(get('dialog-title').textContent,'Confirmar compromiso');submit();
+    assert.ok(data().history.some(h=>h.name==='Clase de pole'&&h.status==='done'&&h.reason==='plan-confirmed'));
+    assert.ok(!data().tasks.some(t=>t.name==='Clase de pole'));
+    get('close').click();
+
   }finally{globalThis.Date=originalDate;globalThis.setInterval=originalInterval;delete globalThis.document;delete globalThis.window;delete globalThis.localStorage;}
 });

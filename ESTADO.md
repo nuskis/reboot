@@ -103,3 +103,6 @@
 
 - **Puerta 0.12.8 superada:** [52345168447](https://github.com/nuskis/reboot/actions/runs/52345168447), candidata 7f0598ef14bee95b8825c059a37d7c3e21e1dbad. 326/326 pruebas Node locales y CI; seis suites Chromium en CI, incluida rotación de dos actividades, repetición manual y selector en móvil 320 px. Siete regresiones nuevas, revisión de expectativas previas de aplazamiento temporal, mantenimiento y duración. Sin acceso a datos personales ni modificaciones de Mi aventura diaria; no se repite Supabase real al no cambiar el esquema ni el protocolo.
 
+
+## Candidata 0.13.3
+Correcciones de compromisos, saldo laboral y ocio. Pruebas sintéticas: tres compromisos vencidos no interfieren en la previsión de hoy; se reproduce ausencia tras omitir trabajo y se permite recuperarlo. No se conoce cuál fue el estado privado exacto. Sin cambios de almacenamiento o protocolo remoto. Publicar solo tras superar regresión Node y Chromium y verificar despliegue.

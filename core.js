@@ -1,22 +1,22 @@
-import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.13.2';
-import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.13.2';
-import {catalogHistory} from './planning-cache.js?v=0.13.2';
-import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.13.2';
-import {planningScope} from './planning-cache.js?v=0.13.2';
-import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.13.2';
-import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.13.2';
-import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.13.2';
-import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.13.2';
+import {PREPARATION_MODES,syncPlanPreparation,acknowledgePlanPreparation,hairConfig,hairWashFor,hairDue,maskReady,SHOWER_KEYS} from './care-planning.js?v=0.13.3';
+import {domesticNeed,homePrerequisites,saveHomeRatings,curtainsReady,lastDone,pendingCurtains,laundryPhases,laundryPhaseFor,laundryKey,laundryBlocksWash,laundryTextilesDue,kitchenAfterUse,floorOrderReady,homeReviewAllowed,homeReviewDue} from './home-planning.js?v=0.13.3';
+import {catalogHistory} from './planning-cache.js?v=0.13.3';
+import {foodEvents,foodData,foodAction,foodTask,foodTaskAllowed,completeFoodTask,refreshFoodState} from './food.js?v=0.13.3';
+import {planningScope} from './planning-cache.js?v=0.13.3';
+import {goalAction,reminderCandidates,durationGoal,workGoalExtra,workWindows,englishPurpose,leisureGoalPending} from './goals.js?v=0.13.3';
+import {ALL_ROUTINE_STEPS,stepDefinition,anchorKey,isRoutineAnchor,blockSteps,blockSeconds,routineStepState,routineConfig,linkedKeys,bathroomPending} from './routines.js?v=0.13.3';
+import {CATALOG,HOMES,MEALS,definition,intentional,kind,realPending,continuableHobby,GYM_KEYS,POLE_KEYS,resourceAvailable,frequencyLead,exploratoryDelay,careInterval} from './catalog.js?v=0.13.3';
+import {workBlockSeconds,minimumSession,planDay,workActivity,workRowSeconds,forecastMeetingSeconds,returnedBeforeTraining,sleepEnd,mealConflict,mealFits,activityFits,activityWindow,estimate,important,breakMinutes,recentEffort,laundryOpen,nightMode,sleepRecommendation,travelMinutes,rotationReady,MIN,stamp,minute} from './planner.js?v=0.13.3';
 export {sleepEnd,mealConflict,estimate,minute,activityFits,activityWindow,nightMode,sleepRecommendation};
 export const KEY = 'reboot:state:v1';
-export const VERSION = '0.13.2';
+export const VERSION = '0.13.3';
 export function day(now = Date.now(), offset = 0) {
   const d = new Date(now); d.setDate(d.getDate() + offset);
   return [d.getFullYear(), String(d.getMonth()+1).padStart(2,'0'), String(d.getDate()).padStart(2,'0')].join('-');
 }
 export const initial = () => ({schema:1, nextId:1, tasks:[], active:null, excluded:[], history:[], contexts:{}});
 export function workGoal(s,now=Date.now()){const weekday=new Date(now).getDay();return (s.preferences?.workMinutes?.[day(now)]??(weekday===5?360:weekday>=1&&weekday<=4?510:480))*60}
-function worked(s,now){return s.history.filter(h=>workActivity(h)&&day(h.at)===day(now)&&['done','partial'].includes(h.status)).reduce((n,h)=>n+(h.seconds??(h.catalogKey==='work'?50*60:0)),0)}
+export function worked(s,now){return s.history.filter(h=>workActivity(h)&&day(h.at)===day(now)&&['done','partial'].includes(h.status)).reduce((n,h)=>n+(h.seconds??(h.catalogKey==='work'?50*60:0)),0)}
 export const normalized = name => name.trim().normalize('NFC').toLocaleLowerCase('es');
 export const context = (s, now = Date.now()) => s.contexts?.[day(now)] ?? null;
 export const tomorrowContext=(s,now=Date.now())=>s.contexts?.[day(now,1)]??null;
@@ -262,7 +262,7 @@ function startChoicesUncached(s,now,forecast){
     const room=Math.floor((boundary-now)/1000);
     const wanted=current?r.seconds:planned;
     const split=d?.divisible??(!t.catalogKey&&!t.planPrepFor);
-    const seconds=t.catalogKey==='work'?(room>=Math.min(60,planned)?workBlockSeconds(estimate(s,t,now),now,room,r?.seconds):0):wanted<=room?wanted:split&&room>=Math.min(wanted,minimumSession(t))?room:0;
+    const seconds=t.catalogKey==='work'?(room>=Math.min(60,planned)?workBlockSeconds(estimate(s,t,now),now,room,r?.seconds):0):wanted<=room?wanted:split&&room>=Math.min(wanted,minimumSession(candidate))?room:0;
     if(seconds>0)add({id:t.id,name:t.name,seconds,planned:!continuableHobby(t)&&!t.partial&&!intentional(t)&&['goal','personal'].includes(d?.priority)&&t.catalogKey!=='work'?seconds:planned});
   };
   const routine=(t,key)=>{if(seen.has(key))return;const d=stepDefinition(key);if(!d)return;const x=advanceRoutine(s,t,d,now,protectedLimit);if(x)add(x);};
@@ -340,9 +340,10 @@ export function physicalPhases(s,now=Date.now()){
  return out;
 }
 export function unfinishedPhases(s,now=Date.now()){return physicalPhases(s,now).map(p=>p.name);}
+export const overdueCommitments=(s,now=Date.now())=>s.tasks.filter(t=>t.fixedStart!=null&&t.fixedEnd<=now&&t.id!==s.active?.id).sort((a,b)=>a.fixedStart-b.fixedStart);
 export function notices(s,now=Date.now(),forecast=null){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
-  if(plans.some(t=>t.fixedEnd<=now&&t.id!==s.active?.id))out.push('Hay un compromiso vencido sin confirmar. Revísalo en pendientes.');
+  if(overdueCommitments(s,now).length)out.push('Hay compromisos vencidos sin confirmar.');
   const active=s.tasks.find(t=>t.id===s.active?.id);
   if(active&&plans.some(t=>t.id!==active.id&&t.fixedStart<Math.max(now+1,s.active.started+(s.active.segmentSeconds||active.seconds)*1000)&&t.fixedEnd>now))out.push('La actividad en curso coincide con un compromiso.');
   const rows=()=>forecast??=schedule(s,now);
@@ -359,8 +360,14 @@ export function notices(s,now=Date.now(),forecast=null){
   const missingPrep=s.tasks.filter(t=>t.planPrepFor&&t.date<=day(now)&&t.id!==s.active?.id&&!excluded(s,t)&&plans.some(p=>p.id===t.planPrepFor&&p.fixedStart>now)&&!rows().some(r=>r.task.id===t.id));
   if(!s.closed?.[day(now)]&&missingPrep.length)out.push('Preparación sin hueco antes del compromiso: '+missingPrep.map(t=>t.name).join(', ')+'. Revisa el plan.');
   const work=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=day(now));
-  if(work&&context(s,now)?.work&&!s.closed?.[day(now)]&&workRowSeconds(rows())<work.seconds)
-    out.push(context(s,now)?.trainPriority?'Entrenamiento prioritario: quedan '+Math.ceil((work.seconds-workRowSeconds(rows()))/60)+' min de trabajo sin hueco. Objetivo laboral sin modificar; puedes ajustarlo en Preferencias.':'No encaja todo el trabajo previsto. El objetivo no cambia; puedes seguir eligiendo actividades.');
+  const balance=Math.max(0,workGoal(s,now)-worked(s,now));
+  if(context(s,now)?.work&&!s.closed?.[day(now)]){
+    if(workGoal(s,now)===0)out.push('El objetivo laboral de hoy está configurado en 0 min. Puedes cambiarlo en Preferencias.');
+    else if(balance>workRowSeconds(rows())){
+      const missing=Math.ceil((balance-workRowSeconds(rows()))/60);
+      out.push(!work?'Quedan '+missing+' min de trabajo sin plan. Revisa o recupera la propuesta laboral.':context(s,now)?.trainPriority?'Entrenamiento prioritario: quedan '+missing+' min de trabajo sin hueco. Objetivo laboral sin modificar; puedes ajustarlo en Preferencias.':'No encaja todo el trabajo previsto: '+missing+' min sin hueco. El objetivo no cambia; puedes seguir eligiendo actividades.');
+    }
+  }
   if(trainingWithoutSlot(s,now,rows))out.push('No hay hueco completo para entrenar con preparación, trayectos y cuidados. Revisa el día; si aún no has iniciado la sesión, puedes pasarla a mañana.');
   if(plans.some(t=>t.sport==='pole'&&t.fixedEnd>now)&&s.tasks.some(t=>['pole-prepare','pole-out','pole-back','pole-after-care'].includes(t.catalogKey)&&t.date<=day(now)&&!rows().some(r=>r.task.id===t.id)))out.push('Algún preparativo o trayecto de pole no encaja; revisa tiempos y compromisos.');
   if(now>=sleepRecommendation(s,now)||s.closed?.[day(now)]){const pending=unfinishedPhases(s,now);if(pending.length)out.push('Fases iniciadas pendientes de atender: '+pending.join(', ')+'.');}
@@ -410,6 +417,11 @@ function refreshBase(state,now=Date.now()) {
   const resolvedMealPrep=t=>t.id!==s.active?.id&&t.date<=today&&resolvedMeals.has(definition(t.catalogKey)?.prepFor??(t.catalogKey==='prep-breakfast'?'breakfast':null));
   if(s.tasks.some(resolvedMealPrep)){if(s===state)s=structuredClone(state);s.tasks=s.tasks.filter(t=>!resolvedMealPrep(t));}
   if(!c||s.closed?.[day(now)]) return s;
+  const workTask=s.tasks.find(t=>t.catalogKey==='work'&&t.date<=today&&t.id!==s.active?.id);
+  if(workTask&&c.work){
+    const left=Math.max(0,workGoal(s,now)-worked(s,now));
+    if(workTask.seconds!==left){if(s===state)s=structuredClone(state);if(left)s.tasks.find(t=>t.id===workTask.id).seconds=left;else s.tasks=s.tasks.filter(t=>t.id!==workTask.id);}
+  }
   for(const t of s.tasks.filter(t=>t.reviewedOnly&&t.location===c.location&&homeReviewDue(s,definition(t.catalogKey),now))){
     if(s===state)s=structuredClone(state);
     const row=s.tasks.find(x=>x.id===t.id);delete row.reviewedOnly;delete row.dueSince;row.date=today;row.ready=now;if(!domesticNeed(s,definition(row.catalogKey),now).due)row.homeMealRepeat=true;
@@ -486,7 +498,7 @@ function refreshBase(state,now=Date.now()) {
     const dueReturn=key==='gym-back'&&last?.status==='done'&&s.history.some(h=>h.catalogKey==='gym-out'&&h.status==='done'&&day(h.at)===day(now)&&h.at>last.at);
     if((textileDue||cookRepeat)&&last?.status==='cancelled'&&day(last.at)===day(now))continue;
     const repeat=(entry.hobby||entry.repeatGap)&&last?.status==='done'&&day(last.at)===day(now);
-    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&day(last.at)===day(now))continue;}else if(last&&!dueShower&&!dueRest&&!repeat&&!dishRepeat&&!dueReturn&&!duePlantDrain&&!textileDue&&!cookRepeat){
+    if(key==='work'){if(worked(s,now)>=workGoal(s,now)||last?.status==='cancelled'&&last.reason!=='replan'&&day(last.at)===day(now))continue;}else if(last&&!dueShower&&!dueRest&&!repeat&&!dishRepeat&&!dueReturn&&!duePlantDrain&&!textileDue&&!cookRepeat){
       if(last.status==='cancelled'){if(day(last.at)===day(now))continue;}
       else if(entry.homeKind){if(!entry.homeCurtains&&day(last.at)===day(now))continue;}
       else if(entry.priority==='maintenance'){
@@ -673,6 +685,33 @@ function changeBase(state, action, data = {}, now = Date.now(),beforeForecast) {
     }
     return [t.sport,old?.sport].some(k=>['pole','english'].includes(k))?refresh(s,now):syncPlanPreparation(s,now);
   }
+  if(action==='resumeWork'){
+    if(!context(s,now)?.work||s.closed?.[day(now)])throw Error('Activa un día laboral abierto.');
+    const left=workGoal(s,now)-worked(s,now);
+    if(left<=0)throw Error('No quedan minutos laborales pendientes.');
+    const d=definition('work'),existing=s.tasks.find(t=>t.catalogKey==='work');
+    if(existing?.id===a?.id&&existing)throw Error('El trabajo ya está en curso.');
+    s.excluded=s.excluded.filter(x=>x!=='catalog:work'&&x!==normalized(d.name)&&(!existing||x!==normalized(existing.name)));
+    if(existing){existing.date=day(now);existing.workDay=day(now);existing.ready=now;existing.seconds=left;delete existing.deferred;delete existing.reviewedOnly;delete existing.closedShift;}
+    else s.tasks.push({id:s.nextId++,name:d.name,catalogKey:'work',requires:'work',seconds:left,date:day(now),workDay:day(now),ready:now});
+    return refresh(s,now);
+  }
+  if(action==='confirmPlan'||action==='done'&&data.id!=null&&!a&&s.tasks.some(t=>t.id===data.id&&t.fixedStart!=null&&t.fixedEnd<=now)){
+    const t=s.tasks.find(t=>t.id===data.id&&t.fixedStart!=null);
+    if(!t||t.id===a?.id||t.fixedEnd>now)throw Error('El compromiso ya se ha resuelto, sigue en curso o todavía no termina.');
+    const done=action==='done'||data.completed===true;
+    if(action==='confirmPlan'&&typeof data.completed!=='boolean')throw Error('Confirma si se realizó.');
+    const seconds=done&&['english','work'].includes(t.sport)?Number(data.minutes)*60:null;
+    if(seconds!==null&&(!Number.isInteger(seconds)||seconds<=0||seconds>86400))throw Error('Indica los minutos reales.');
+    // Attribute the realization to its scheduled local date, never to the date of the late confirmation.
+    const at=Math.min(t.fixedEnd,stamp(t.fixedStart,1440)-1);
+    log(t,done?'done':'cancelled',seconds,done?'plan-confirmed':'plan-not-realized',at);
+    Object.assign(s.history.at(-1),{task:structuredClone(t),fixedStart:t.fixedStart,fixedEnd:t.fixedEnd,confirmedAt:now});
+    remove(t.id);
+    if(!done)s.tasks=s.tasks.filter(x=>x.tripId!==t.id||x.id===a?.id||intentional(x));
+    if(t.sport==='work')reconcileWork();
+    return refresh(s,now);
+  }
   if(action==='removePlan'){
     const t=s.tasks.find(t=>t.id===data.id&&t.fixedStart!=null);
     if(!t||t.id===a?.id)throw Error('No puedes quitar este compromiso.');
@@ -841,14 +880,14 @@ function changeBase(state, action, data = {}, now = Date.now(),beforeForecast) {
     // pending tasks are recalculated tomorrow without manufacturing overdue meals.
     s.tasks=s.tasks.filter(t=>{
       if(t.reviewedOnly||t.date>day(now))return true;
-      if(t.fixedStart!=null){log(t,'missed',null);return false;}
+      if(t.fixedStart!=null)return true;
       if(isPrep(t)){log(t,'dayEnded',null);s.history.at(-1).closedPrep=structuredClone(t);return false;}
       // Keep intentional voluntary tasks only in the reversible closure buffer.
       // Tomorrow retires their original occurrence; reopening today restores it.
       if(expiresAtBoundary(t)&&!(optionalDaily(t)&&intentional(t)&&!dateLimited(t))){archiveBoundary(s,t,now);return false;}
       return true;
     }).map(t=>{
-      if(t.reviewedOnly||t.date>day(now))return t;
+      if(t.reviewedOnly||t.date>day(now)||t.fixedStart!=null)return t;
       const next={...t,closedShift:{day:day(now),date:t.date,ready:t.ready},dueSince:t.dueSince||t.date,date:day(now,1),ready:Math.max(t.ready,stamp(now,1440))};
       if(optionalDaily(t)&&t.explicitTomorrow){next.closedShift.explicitTomorrow=true;delete next.explicitTomorrow;}
       return next;

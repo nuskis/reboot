@@ -1,4 +1,8 @@
 # Cambios
+## 0.13.3 — Compromisos y planificación laboral
+- Acceso directo a compromisos vencidos desde Hoy y Pendientes; confirmar realizado/no realizado conserva fecha, minutos reales y snapshot, sin duplicar registros. Cerrar el día no los descarta.
+- Saldo laboral coherente con historial, aviso aunque falte la tarea y recuperación explícita de una propuesta omitida; evitar alternancias largas cuando el trabajo sigue siendo viable.
+- Mínimos automáticos de serie (20 min) y película (30 min), conservando el avance parcial y la elección voluntaria.
 ## 0.13.2 — Recuperación de cuota local
 - Copias, ancestro confirmado y envío pendiente en IndexedDB; migración transaccional sin borrar originales antes de confirmar. Estado y sesión mantienen sus claves.
 - Copias idénticas deduplicadas, exportación con metadatos/flight y copias antiguas en caso de discrepancia; rechazo seguro ante fallo de escritura. Sin cambios de esquema ni protocolo remoto.

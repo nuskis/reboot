@@ -91,3 +91,5 @@
 - 0.12.9: mantener fases de colada ligadas a sus realizaciones, no inferir fin físico por reloj; no imponer salidas de ocio ni agrupaciones de autocuidado.
 
 - 0.12.10: una revisión doméstica nunca equivale a realización; distinguir disponibilidad manual de deuda. Las aficiones continuables conservan progreso parcial voluntario, no los saldos de trabajo ni los hábitos diarios.
+
+- 0.13.2: mantener estado actual y sesión en sus claves; material de recuperación IndexedDB, migración transaccional y copias discrepantes protegidas. Nunca eliminar originales hasta confirmar el destino, ni enviar un CAS sin persistir el envío en vuelo. Probar cuota real, fallo de migración, recarga, deduplicación y dos dispositivos antes de modificar esta persistencia.

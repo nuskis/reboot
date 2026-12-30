@@ -1,6 +1,6 @@
 // Cache only public app-shell assets, never private data or API responses.
-const CACHE='reboot-shell-0.14.2';
-const FILES=['./','./index.html','./style.css?v=0.14.2',...['app','catalog','care-planning','core','economy','economy-planning','economy-dashboard','economy-ui','food','food-ui','home-catalog','home-planning','goal-maintenance','goals-ui','goals','navigation','planner','planning-cache','routines','sync-compare','sync-config','sync-merge','sync-ui','sync-storage','sync'].map(n=>'./'+n+'.js?v=0.14.2')];
+const CACHE='reboot-shell-0.14.3';
+const FILES=['./','./index.html','./style.css?v=0.14.3',...['app','catalog','care-planning','core','economy','economy-planning','economy-dashboard','economy-ui','food','food-ui','home-catalog','home-planning','goal-maintenance','goals-ui','goals','navigation','planner','planning-cache','routines','sync-compare','sync-config','sync-merge','sync-ui','sync-storage','sync'].map(n=>'./'+n+'.js?v=0.14.3')];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('reboot-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

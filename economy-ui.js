@@ -1,6 +1,6 @@
-import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.2';
-import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.2';
-import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.2';
+import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.3';
+import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.3';
+import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.3';
 export function mountEconomy($,get,commit,nav,today){
  const root=$('economy-content'),eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
  let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,lastDate=null,busy=false,attempts=0,waitUntil=0;
@@ -159,13 +159,24 @@ export function mountEconomy($,get,commit,nav,today){
  function dashboard(e){
    const x=totals(e),b=monthlyPlan(e,monthOf(today()),today()),f=financialAt(e,today());
    const controls=el('div',null,'economy-toolbar');
-   if(!hidden)controls.append(btn(e.accounts.length?'Actualizar saldos':'Añadir primera cuenta',()=>e.accounts.length?balanceForm(e.accounts):accountForm(),'food-primary'));
-   if(!hidden&&!e.accounts.length&&!e.movements.length&&!e.planning?.budgets?.length&&!e.planning?.payments?.length&&!e.planning?.debts?.length&&!e.planning?.property)controls.append(btn('Configuración inicial',setupForm));
-   controls.append(btn('Cuentas',()=>go('accounts')),btn('Movimientos',()=>go('movements')),btn('Presupuestos',()=>go('budgets')),btn('Pagos y suscripciones',()=>go('payments')),btn('Hipoteca y préstamos',()=>go('debts')),btn('Patrimonio',()=>go('assets')),btn('Previsión anual',()=>go('forecast')));
-   root.append(controls);
+   const emptySetup=!e.accounts.length&&!e.movements.length&&!e.planning?.budgets?.length&&!e.planning?.payments?.length&&!e.planning?.debts?.length&&!e.planning?.property;
+   if(!hidden){
+     if(emptySetup)controls.append(btn('Configuración inicial',setupForm,'food-primary'));
+     else controls.append(btn(e.accounts.length?'Actualizar saldos':'Añadir primera cuenta',()=>e.accounts.length?balanceForm(e.accounts):accountForm(),'food-primary'));
+     if(e.accounts.length)controls.append(btn('Registrar movimiento',()=>movementForm(e,null)));
+   }
+   const menu=el('div',null,'economy-management');menu.id='economy-management-menu';menu.hidden=true;
+   const toggle=btn('Gestión',()=>setMenu(menu.hidden));toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',menu.id);
+   function setMenu(open){menu.hidden=!open;toggle.setAttribute('aria-expanded',String(open))}
+   menu.onkeydown=ev=>{if(ev.key==='Escape'){setMenu(false);toggle.focus();ev.stopPropagation()}};
+   controls.append(toggle);root.append(controls,menu);
+   if(!hidden&&emptySetup)menu.append(btn('Añadir primera cuenta',()=>accountForm()));
+   menu.append(btn('Cuentas',()=>go('accounts')),btn('Movimientos',()=>go('movements')),btn('Presupuestos',()=>go('budgets')),btn('Pagos y suscripciones',()=>go('payments')),btn('Hipoteca y préstamos',()=>go('debts')),btn('Patrimonio',()=>go('assets')),btn('Previsión anual',()=>go('forecast')),btn(hidden?'Mostrar importes':'Ocultar importes',()=>{hidden=!hidden;form=null;render(true)}),btn('Bloquear',lock));
    const p=panel('Resumen económico');p.append(row('Dinero disponible tras obligaciones',display(b.available),'Saldo bancario confirmado menos obligaciones pendientes'),row('Saldo total',display(x.total)),row('Ahorro total',display(x.savings)),row('Remanente previsto',b.budget?display(b.projected):'Sin presupuesto'),row('Deuda total pendiente',display(f.debt)),row('Presupuesto restante',b.remaining==null?'Sin presupuesto':display(b.remaining)),row('Diferencias pendientes de conciliar',display(x.difference)),row('Posición financiera neta',display(f.financial)),row('Patrimonio neto estimado',f.patrimony==null?'Sin valoración':display(f.patrimony)));
-   if(!e.accounts.length)p.append(el('p','Añade una cuenta para empezar.','muted'));
+   if(!e.accounts.length)p.append(el('p','Todavía no hay saldos de apertura registrados.','muted'));
+   if(!b.budget){const next=planning(e).budgets.map(b=>b.month).filter(m=>m>monthOf(today())).sort()[0];p.append(el('p',next?'Presupuesto configurado desde '+next+'.':'Presupuesto inicial aún sin configurar.','muted'));}
    const series=historySeries(e,today(),6);
+   if(!series.length){panel('Evolución económica').append(el('p','Las gráficas aparecerán al registrar los primeros datos.','muted'));return;}
    chart('Evolución de saldo y ahorro',series,[{key:'total',name:'Saldo',color:'income'},{key:'savings',name:'Ahorro',color:'saving'}],'Último saldo confirmado de cada cuenta.');
    chart('Ingresos y gastos mensuales',series,[{key:'income',name:'Ingresos',color:'income'},{key:'expense',name:'Gastos',color:'expense'}]);
    chart('Evolución de deuda',series,[{key:'debt',name:'Deuda',color:'expense'}],'Últimos capitales confirmados.');
@@ -180,7 +191,7 @@ export function mountEconomy($,get,commit,nav,today){
    lastData=e;lastDate=today();root.replaceChildren();
    if(!open()){unlocked=null;form=null;pinPanel(e);return}
    const toolbar=el('div',null,'quick-actions');
-   toolbar.append(btn(hidden?'Mostrar importes':'Ocultar importes',()=>{hidden=!hidden;form=null;render(true)}),btn('Bloquear',lock));root.append(toolbar);
+   if(screen!=='summary'){toolbar.append(btn(hidden?'Mostrar importes':'Ocultar importes',()=>{hidden=!hidden;form=null;render(true)}),btn('Bloquear',lock));root.append(toolbar);}
    const message=el('p','','notice');message.id='economy-message';message.setAttribute('role','status');root.append(message);
    if(screen!=='summary')root.append(btn('‹ Resumen',()=>go('summary')));
    if(screen==='summary'){

@@ -1,4 +1,6 @@
 # Cambios
+## 0.14.3 — Economía compacta
+- Máximo dos acciones directas y un menú de gestión cerrado por defecto, con privacidad y accesos secundarios. Sin paneles de gráficas vacíos repetidos. Indicación explícita de presupuesto no configurado o futuro. Sin cambios en datos ni sincronización.
 ## 0.14.2 — Cuadro de mando de Economía
 - Acciones agrupadas arriba, indicadores y seis gráficas del historial abajo; ocultación elimina también las gráficas.
 - Patrimonio con valor manual de vivienda e historial; posición financiera neta separada. Previsión de 12 meses y escenario a cinco años, sin simular movimientos.

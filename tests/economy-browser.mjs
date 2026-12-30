@@ -23,13 +23,14 @@ try{
    if(await p.locator('#dialog').isVisible())await p.locator('#close').click();
  };
  const open=async p=>{await p.locator('#nav-space').click();await p.locator('#show-economy').click()};
- const click=(p,name)=>p.locator('#economy-content').getByRole('button',{name,exact:true}).click();
+ const click=async(p,name)=>{const area=p.locator('#economy-content');const target=area.getByRole('button',{name,exact:true});if(!(await target.isVisible())&&await area.getByRole('button',{name:'Gestión',exact:true}).isVisible()){await area.getByRole('button',{name:'Gestión',exact:true}).click()}await target.click()};
  const form=p=>p.locator('#economy-content form');
  const fill=(p,label,value)=>form(p).getByLabel(label,{exact:true}).fill(value);
  const save=async p=>{await click(p,'Guardar');await form(p).waitFor({state:'hidden'})};
- const unlock=async p=>{await fill(p,'PIN (6–12 cifras)','123456');await click(p,'Desbloquear');await p.locator('#economy-content').getByRole('button',{name:'Bloquear',exact:true}).waitFor()};
+ const unlock=async p=>{await fill(p,'PIN (6–12 cifras)','123456');await click(p,'Desbloquear');await p.locator('#economy-content').getByRole('button',{name:'Gestión',exact:true}).waitFor()};
  await launch(a);await open(a);
  await fill(a,'PIN (6–12 cifras)','123456');await fill(a,'Repite el PIN','123456');await click(a,'Crear PIN');
+ await a.locator('.economy-toolbar').getByRole('button',{name:'Configuración inicial',exact:true}).waitFor();assert.equal(await a.locator('.economy-toolbar button:visible').count(),2);assert.equal(await a.locator('#economy-management-menu').isVisible(),false);await a.getByText('Presupuesto inicial aún sin configurar.',{exact:true}).waitFor();
  await click(a,'Añadir primera cuenta');await fill(a,'Nombre de la cuenta','Cuenta sintética A');await fill(a,'Saldo inicial (€)','1000');await save(a);
  await click(a,'Añadir cuenta');await fill(a,'Nombre de la cuenta','Cuenta sintética B');await form(a).getByLabel('Tipo de cuenta',{exact:true}).selectOption('saving');await fill(a,'Saldo inicial (€)','200');await save(a);
  await click(a,'Actualizar saldos');await fill(a,'Cuenta sintética A · saldo real (€)','890');await fill(a,'Cuenta sintética B · saldo real (€)','300');await save(a);
@@ -58,7 +59,8 @@ try{
 
  const dashboard=a.locator('#economy-content');
  assert.equal(await dashboard.locator('.food-panel button').count(),0,'no management buttons in dashboard panels');
- assert.equal(await dashboard.locator('.economy-toolbar button').count(),8);
+ assert.equal(await dashboard.locator('.economy-toolbar button:visible').count(),3);assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),false);
+ await click(a,'Gestión');assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),true);await dashboard.getByRole('button',{name:'Cuentas',exact:true}).focus();await a.keyboard.press('Escape');assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),false);
  await click(a,'Patrimonio');await click(a,'Actualizar valor de vivienda');await fill(a,'Valor de mercado estimado (€)','25000');await fill(a,'Precio de compra (€), opcional','18000');await save(a);
  await click(a,'‹ Resumen');await dashboard.getByText('Evolución del patrimonio',{exact:true}).waitFor();assert(await dashboard.locator('.economy-chart-bar').count()>0);assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'dashboard mobile overflow');
  await click(a,'Ocultar importes');assert.equal(await dashboard.locator('.economy-chart-bar').count(),0);assert(!/25.000|25000|18.000/.test(await dashboard.innerText()));await click(a,'Mostrar importes');

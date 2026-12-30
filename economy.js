@@ -1,3 +1,4 @@
+import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.1';
 // Amounts are integer EUR cents. Observations never change the ledger.
 export const EXPENSES=['Vivienda','Alimentación','Transporte','Salud','Deporte','Imagen personal','Mascotas','Formación','Ocio','Viajes','Regalos','Deudas','Gastos financieros','Otros'];
 export const INCOMES=['Nómina','Bizum recibido','Reembolso','Intereses','Otros ingresos'];
@@ -30,7 +31,7 @@ export function totals(e){
  for(const a of e.accounts){const x=accountStatus(e,a);total+=x.actual;if(a.type==='saving')savings+=x.actual;difference+=Math.abs(x.difference);netDifference+=x.difference}
  return {total,savings,difference,netDifference};
 }
-export function economyAction(existing,action,data){
+export function economyAction(existing,action,data,today=new Date().toISOString().slice(0,10)){
  if(action==='init'){
    requireValue(!existing,'Economía ya está configurada.');
    requireValue(data.pin?.salt&&data.pin?.hash,'PIN no válido.');
@@ -38,6 +39,8 @@ export function economyAction(existing,action,data){
  }
  requireValue(existing?.version===1,'Configura Economía primero.');
  const e=structuredClone(existing),account=id=>{const a=e.accounts.find(x=>x.id===id);requireValue(a,'Cuenta no encontrada.');return a};
+ freezeBudgets(e,today);
+ if(['budget','payment','endPayment','debt','debtBalance'].includes(action))return planningAction(e,action,data,today,EXPENSES,INCOMES);
  if(action==='account'||action==='editAccount'){
    const {id,name,type,opening,date}=data;
    requireValue(nameOK(name)&&['current','saving'].includes(type)&&amountOK(opening)&&dateOK(date),'Revisa el nombre, tipo, saldo y fecha de apertura.');
@@ -67,6 +70,7 @@ export function economyAction(existing,action,data){
    if(type==='transfer'){
      const b=account(data.to);requireValue(a.id!==b.id&&date>=b.date,'La transferencia requiere dos cuentas distintas y abiertas en esa fecha.');m.to=b.id;
    }else{requireValue((type==='income'?INCOMES:EXPENSES).includes(category),'Elige una categoría.');m.category=category}
+   if(data.plannedId){m.plannedId=data.plannedId;validatePaymentLink(e,m)}
    const at=e.movements.findIndex(x=>x.id===id);
    if(action==='movement'){requireValue(at<0,'Movimiento ya registrado.');e.movements.push(m)}
    else{requireValue(at>=0,'Movimiento no encontrado.');e.movements[at]=m}

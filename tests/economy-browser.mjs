@@ -45,6 +45,15 @@ try{
  await row.getByRole('button',{name:'Editar',exact:true}).click();await fill(a,'Importe (€)','10');await save(a);
  await click(a,'Bloquear');await fill(a,'PIN (6–12 cifras)','654321');await click(a,'Desbloquear');await a.getByText('PIN incorrecto.',{exact:true}).waitFor();await unlock(a);
  await a.locator('#economy-back').click();assert(!await a.locator('#economy-content').innerText());await open(a);await unlock(a);
+
+ await click(a,'Presupuestos');await click(a,'Configurar presupuesto');await fill(a,'Ingresos mensuales estimados (€)','1800');await fill(a,'Alimentación (€)','200');await fill(a,'Deudas (€)','100');await save(a);
+ await click(a,'‹ Resumen');await click(a,'Pagos y suscripciones');await click(a,'Añadir previsión');await fill(a,'Concepto','Cuota sintética');await form(a).getByLabel('Categoría',{exact:true}).selectOption('Deudas');await fill(a,'Importe previsto (€)','50');await fill(a,'Día del mes','26');await save(a);
+ const planned=(await state(a)).economyData.planning.payments[0];
+ await click(a,'‹ Resumen');await click(a,'Hipoteca y préstamos');await click(a,'Añadir hipoteca o préstamo');await fill(a,'Nombre','Hipoteca sintética');await fill(a,'Capital pendiente inicial (€)','10000');await fill(a,'Cuota mensual (€), opcional','50');await fill(a,'TIN anual (%), opcional','3');await form(a).getByLabel('Cuota prevista vinculada',{exact:true}).selectOption(planned.id);await save(a);
+ await click(a,'Confirmar capital pendiente');await fill(a,'Capital pendiente (€)','9900');await save(a);
+ await click(a,'‹ Resumen');await click(a,'Movimientos');await click(a,'Registrar movimiento');await fill(a,'Importe (€)','50');await form(a).getByLabel('Categoría',{exact:true}).selectOption('Deudas');await form(a).getByLabel('Previsión vinculada (opcional)',{exact:true}).selectOption(planned.id);await save(a);
+ assert.equal((await state(a)).economyData.movements.length,3);
+ await click(a,'‹ Resumen');await click(a,'Pagos y suscripciones');await a.locator('#economy-content').getByText(/Movimiento vinculado · importe real 50,00/).waitFor();await click(a,'Ocultar importes');assert(!/50,00|9900|9.900/.test(await a.locator('#economy-content').innerText()));await click(a,'Mostrar importes');await click(a,'‹ Resumen');
  assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
  if(fixture){
    await signed(a);const desktop=await browser.newContext({viewport:{width:1280,height:800},timezoneId:'Europe/Madrid'});const b=await desktop.newPage();b.on('pageerror',e=>errors.push(e.message));await launch(b);await open(b);await unlock(b);
@@ -55,7 +64,7 @@ try{
    assert.deepEqual((await state(b)).economyData,(await state(a)).economyData);
    const api=createApi(URL,PUBLIC_KEY),s=await api.login(fixture.email,fixture.password);assert(equal((await api.get(s)).state.economyData,(await state(a)).economyData));await api.logout(s.access_token);
  }
- await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,2);
+ await a.reload();if(fixture)await signed(a);if(await a.locator('#dialog').isVisible())await a.locator('#close').click();await open(a);await unlock(a);assert.equal((await state(a)).economyData.movements.length,3);assert.equal((await state(a)).economyData.planning.debts[0].observations[0].amount,990000);
  await a.locator('#economy-back').click();await a.locator('#show-account').click();await a.locator('#cloud-backup').click();await a.locator('#economy-export-dialog').waitFor();await a.locator('#economy-export-cancel').click();await a.waitForFunction(()=>document.querySelector('#cloud-message').textContent.includes('Exportación económica no autorizada.'));
  await a.locator('#cloud-backup').click();await a.locator('#economy-export-pin').fill('123456');const download=a.waitForEvent('download');await a.locator('#economy-export-form').getByRole('button',{name:'Autorizar',exact:true}).click();assert.match((await download).suggestedFilename(),/^reboot-copia-/);
  assert.deepEqual(errors,[]);console.log('Economía: PIN, ocultación, conciliación, transferencia, corrección, recarga y exportación'+(fixture?', dos dispositivos y Supabase real':' local')+' verificados.');

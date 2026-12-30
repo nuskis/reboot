@@ -36,7 +36,7 @@ jobs:
           done
           exit "$result"
   live:
-    if: github.ref == 'refs/heads/candidate/0.6.1' || github.ref == 'refs/heads/candidate/0.7.2' || github.ref == 'refs/heads/candidate/0.8.0' || github.ref == 'refs/heads/candidate/0.13.0' || github.ref == 'refs/heads/candidate/0.13.2' || github.ref == 'refs/heads/candidate/0.14.0'
+    if: github.ref == 'refs/heads/candidate/0.6.1' || github.ref == 'refs/heads/candidate/0.7.2' || github.ref == 'refs/heads/candidate/0.8.0' || github.ref == 'refs/heads/candidate/0.13.0' || github.ref == 'refs/heads/candidate/0.13.2' || github.ref == 'refs/heads/candidate/0.14.0' || github.ref == 'refs/heads/candidate/0.14.1'
     runs-on: ubuntu-24.04
     timeout-minutes: 17
     permissions:
@@ -61,7 +61,7 @@ jobs:
           REBOOT_TEST_ACCOUNT_FILE: ${{ runner.temp }}/reboot-fixture.json
         run: |
           python3 -m http.server 8765 &
-          if [ "$GITHUB_REF" = refs/heads/candidate/0.14.0 ]; then node tests/economy-browser.mjs; elif [ "$GITHUB_REF" = refs/heads/candidate/0.7.2 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.8.0 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.13.0 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.13.2 ]; then node tests/food-sync-browser.mjs; else node tests/sync-browser.mjs; fi
+          if [ "$GITHUB_REF" = refs/heads/candidate/0.14.0 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.14.1 ]; then node tests/economy-browser.mjs; elif [ "$GITHUB_REF" = refs/heads/candidate/0.7.2 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.8.0 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.13.0 ] || [ "$GITHUB_REF" = refs/heads/candidate/0.13.2 ]; then node tests/food-sync-browser.mjs; else node tests/sync-browser.mjs; fi
       - name: Eliminar archivo local de credenciales
         if: always()
         run: rm -f "${{ runner.temp }}/reboot-fixture.json"

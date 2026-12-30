@@ -95,3 +95,5 @@
 - 0.13.2: mantener estado actual y sesión en sus claves; material de recuperación IndexedDB, migración transaccional y copias discrepantes protegidas. Nunca eliminar originales hasta confirmar el destino, ni enviar un CAS sin persistir el envío en vuelo. Probar cuota real, fallo de migración, recarga, deduplicación y dos dispositivos antes de modificar esta persistencia.
 
 - Economía: operaciones en céntimos, saldo observado independiente de movimientos; transferencia única, no inventar ajustes ni compensar descuadres entre cuentas. Bloque atómico en sincronización; PIN de interfaz sin afirmar cifrado; exportación requiere PIN. Probar con dos navegadores y cuenta sintética, datos privados nunca en GitHub.
+
+- 0.14.1: mantener previsiones separadas de apuntes reales, vinculación única por ocurrencia, presupuesto cerrado congelado y deuda confirmada manualmente. No inferir capital, cuotas ni TIN; probar correcciones, transferencias, gastos extraordinarios y sincronización.

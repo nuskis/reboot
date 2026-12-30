@@ -1,4 +1,9 @@
 # Cambios
+## 0.14.1 — Presupuestos, previsiones y deuda
+- Presupuesto mensual por categoría con límites explícitos y estimaciones de hasta tres meses registrados, sin aumentos automáticos; límites de meses cerrados inmutables ante correcciones.
+- Previsiones mensuales y extraordinarias de gastos e ingresos, detección de posibles recurrentes y vinculación explícita de movimientos reales; nunca crear apuntes automáticamente.
+- Hipoteca y préstamos con capital pendiente manual e historial; simulación de cuota constante solo con TIN y cuota conocidos. Vincular una previsión de cuota para incluirla una sola vez.
+- Remanente mensual, disponible tras obligaciones y presupuesto restante. Previsión anual/largo plazo, patrimonio, estadísticas y actividades pendientes.
 ## 0.14.0 — Base de Economía
 - Cuentas bancarias y de ahorro, saldo inicial, saldos reales fechados, movimientos editables y conciliación sin ajustes ficticios. Transferencia única de dos cuentas; importes en céntimos.
 - PIN de interfaz (no cifrado), ocultar importes y bloqueo al salir. Copias económicas solo con autorización PIN; sincronización de Economía como bloque atómico.

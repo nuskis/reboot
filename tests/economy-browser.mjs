@@ -48,7 +48,7 @@ try{
  await a.locator('#economy-back').click();assert(!await a.locator('#economy-content').innerText());await open(a);await unlock(a);
 
  await click(a,'Presupuestos');await click(a,'Configurar presupuesto');await fill(a,'Ingresos mensuales estimados (€)','1800');await fill(a,'Alimentación (€)','200');await fill(a,'Deudas (€)','100');await save(a);
- await click(a,'‹ Resumen');await click(a,'Pagos y suscripciones');await click(a,'Añadir previsión');await fill(a,'Concepto','Cuota sintética');await form(a).getByLabel('Categoría',{exact:true}).selectOption('Deudas');await fill(a,'Importe previsto (€)','50');await fill(a,'Día del mes','26');await save(a);
+ await click(a,'‹ Resumen');await click(a,'Pagos y suscripciones');await click(a,'Añadir previsión');await fill(a,'Concepto','Cuota sintética');await form(a).getByLabel('Categoría',{exact:true}).selectOption('Deudas');await fill(a,'Importe previsto (€)','50');await fill(a,'Día del mes','25');await save(a);
  const planned=(await state(a)).economyData.planning.payments[0];
  await click(a,'‹ Resumen');await click(a,'Hipoteca y préstamos');await click(a,'Añadir hipoteca o préstamo');await fill(a,'Nombre','Hipoteca sintética');await fill(a,'Capital pendiente inicial (€)','10000');await fill(a,'Cuota mensual (€), opcional','50');await fill(a,'TIN anual (%), opcional','3');await form(a).getByLabel('Cuota prevista vinculada',{exact:true}).selectOption(planned.id);await save(a);
  await click(a,'Confirmar capital pendiente');await fill(a,'Capital pendiente (€)','9900');await save(a);

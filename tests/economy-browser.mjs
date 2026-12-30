@@ -31,7 +31,7 @@ try{
  await launch(a);await open(a);
  await fill(a,'PIN (6–12 cifras)','123456');await fill(a,'Repite el PIN','123456');await click(a,'Crear PIN');
  await a.locator('.economy-toolbar').getByRole('button',{name:'Configuración inicial',exact:true}).waitFor();assert.equal(await a.locator('.economy-toolbar button:visible').count(),2);assert.equal(await a.locator('#economy-management-menu').isVisible(),false);await a.getByText('Presupuesto inicial aún sin configurar.',{exact:true}).waitFor();
- await click(a,'Añadir primera cuenta');await fill(a,'Nombre de la cuenta','Cuenta sintética A');await fill(a,'Saldo inicial (€)','1000');await save(a);
+ await click(a,'Añadir primera cuenta');await fill(a,'Nombre de la cuenta','Cuenta sintética A');await fill(a,'Saldo inicial (€)','1000');await fill(a,'Fecha del saldo inicial','2026-12-25');await save(a);
  await click(a,'Añadir cuenta');await fill(a,'Nombre de la cuenta','Cuenta sintética B');await form(a).getByLabel('Tipo de cuenta',{exact:true}).selectOption('saving');await fill(a,'Saldo inicial (€)','200');await save(a);
  await click(a,'Actualizar saldos');await fill(a,'Cuenta sintética A · saldo real (€)','890');await fill(a,'Cuenta sintética B · saldo real (€)','300');await save(a);
  await a.locator('#economy-content .food-panel').filter({hasText:'Cuenta sintética A'}).getByRole('button',{name:'Ver cuenta',exact:true}).click();

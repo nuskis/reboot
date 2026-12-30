@@ -53,3 +53,32 @@ test('manual mortgage balance, history and optional known terms; no automatic am
  assert.equal(debtProjection({...planning(e).debts[0],rate:null}),null);
  assert.throws(()=>act(e,'debt',{id:'e',name:'Préstamo',type:'loan',opening:100,date,paymentId:'p'}));
 });
+
+test('cash reserve crosses year boundary, uses 30-day fallback, excludes savings, and does not invent a budget',async()=>{
+ const {availableUntilPayday}=await import('../economy-planning.js');
+ const t='2026-12-30';
+ let e=act(emptyEconomy({salt:'synthetic',hash:'synthetic'}),'account',{id:'a',name:'Banco',type:'current',opening:90000,date:t},t);
+ e=act(e,'account',{id:'s',name:'Ahorro',type:'saving',opening:500000,date:t},t);
+ const add=(e,id,day,start,end)=>act(e,'payment',{id,name:id,account:'a',category:'Deudas',type:'expense',amount:25000,day,start,frequency:'monthly',end},t);
+ e=add(e,'future',4,'2027-01');e=add(e,'last',29,'2027-01','2027-01');e=add(e,'outside',30,'2027-01');
+ const snapshot=structuredClone(e);
+ assert.deepEqual(availableUntilPayday(e,t),{confirmedCurrent:90000,pending:50000,available:40000,until:'2027-01-29',payday:null});
+ assert.equal(monthlyPlan(e,'2026-12',t).budget,null);
+ assert.deepEqual(e,snapshot);
+});
+test('cash reserve uses next unpaid salary, includes same-day bills and overdue items, and excludes linked occurrences',async()=>{
+ const {availableUntilPayday}=await import('../economy-planning.js');
+ const t='2027-01-23';
+ let e=base();
+ const add=(id,type,category,day,amount)=>{e=act(e,'payment',{id,name:id,account:'a',category,type,amount,day,start:'2027-01',frequency:'monthly'},t)};
+ add('salary','income','Nómina',25,150000);
+ add('other-income','income','Otros ingresos',24,10000);
+ add('overdue','expense','Deudas',1,20000);
+ add('paid','expense','Deudas',2,30000);
+ add('same-day','expense','Deudas',25,40000);
+ add('after','expense','Deudas',26,50000);
+ e=act(e,'movement',{id:'paid-real',type:'expense',account:'a',category:'Deudas',date:'2027-01-02',amount:30000,plannedId:'paid'},t);
+ assert.deepEqual(availableUntilPayday(e,t),{confirmedCurrent:200000,pending:60000,available:140000,until:'2027-01-25',payday:'2027-01-25'});
+ e=act(e,'movement',{id:'salary-real',type:'income',account:'a',category:'Nómina',date:'2027-01-25',amount:150000,plannedId:'salary'},'2027-01-25');
+ const next=availableUntilPayday(e,'2027-01-25');assert.equal(next.payday,'2027-02-25');assert.equal(next.pending,200000);assert.equal(next.available,0);
+});

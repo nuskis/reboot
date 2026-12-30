@@ -464,3 +464,5 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 - Actividades: actualización diaria, revisión económica semanal, revisión mensual de suscripciones y revisión mensual de préstamos e hipoteca, conservando el identificador de las dos primeras y el historial de la revisión mensual anterior. No notificaciones.
 
 - 0.14.3: cuadro de mando con dos acciones directas (actualizar saldo y registrar movimiento) y menú Gestión cerrado por defecto. Configuración inicial destacada solo en módulo vacío. Ocultar importes y bloquear dentro de Gestión en el resumen. Señalar si el presupuesto no está configurado o comienza en un mes futuro.
+
+- 0.14.4: dinero disponible = saldos corrientes confirmados menos ocurrencias de gasto pendientes hasta la próxima nómina prevista y no confirmada (inclusive), incluidos vencimientos anteriores no vinculados. Si no hay nómina fechada, horizonte de 30 días explícito. No sumar ingresos previstos ni ahorro ni duplicar movimientos vinculados; cálculo sin escrituras. Presupuesto y remanente siguen siendo mensuales.

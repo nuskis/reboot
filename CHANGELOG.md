@@ -1,4 +1,6 @@
 # Cambios
+## 0.14.4 — Disponibilidad entre nóminas
+- Reserva de obligaciones hasta la próxima nómina confirmable o 30 días si no hay fecha, incluso entre meses y con vencimientos sin confirmar. Importe pendiente visible; no cambia el presupuesto ni el almacenamiento.
 ## 0.14.3 — Economía compacta
 - Máximo dos acciones directas y un menú de gestión cerrado por defecto, con privacidad y accesos secundarios. Sin paneles de gráficas vacíos repetidos. Indicación explícita de presupuesto no configurado o futuro. Sin cambios en datos ni sincronización.
 ## 0.14.2 — Cuadro de mando de Economía

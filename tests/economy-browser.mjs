@@ -58,6 +58,8 @@ try{
  assert(await a.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'mobile overflow');
 
  const dashboard=a.locator('#economy-content');
+ const cash=dashboard.locator('.economy-row').filter({hasText:'Dinero disponible tras obligaciones'});assert.match(await cash.innerText(),/840,00/);await cash.getByText('Próximos 30 días · sin nómina fechada',{exact:true}).waitFor();
+ const reserve=dashboard.locator('.economy-row').filter({hasText:'Obligaciones pendientes'});assert.match(await reserve.innerText(),/50,00/);
  assert.equal(await dashboard.locator('.food-panel button').count(),0,'no management buttons in dashboard panels');
  assert.equal(await dashboard.locator('.economy-toolbar button:visible').count(),3);assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),false);
  await click(a,'Gestión');assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),true);await dashboard.getByRole('button',{name:'Cuentas',exact:true}).focus();await a.keyboard.press('Escape');assert.equal(await dashboard.locator('#economy-management-menu').isVisible(),false);

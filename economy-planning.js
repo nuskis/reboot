@@ -28,6 +28,28 @@ export function freezeBudgets(e,today){if(!e.planning?.budgets.length)return;con
 export function dueDate(p,m){const last=new Date(Date.UTC(Number(m.slice(0,4)),Number(m.slice(5,7)),0)).getUTCDate();return m+'-'+String(Math.min(last,p.day)).padStart(2,'0')}
 export function paymentOccurs(p,m){return p.start<=m&&(!p.end||m<=p.end)&&(p.frequency==='monthly'||p.start===m)}
 export function paymentStatus(e,p,m){const linked=e.movements.find(x=>x.plannedId===p.id&&monthOf(x.date)===m);return {date:dueDate(p,m),paid:!!linked,actual:linked?.amount??null,remaining:linked?0:p.amount}}
+// Cash reserve is independent of month boundaries and category budgets.
+export function availableUntilPayday(e,today){
+ const p=planning(e),month=monthOf(today),paid=new Set(e.movements.filter(m=>m.plannedId&&m.date<=today).map(m=>m.plannedId+'|'+monthOf(m.date)));
+ const confirmedCurrent=e.accounts.filter(a=>a.type==='current'&&a.date<=today).reduce((s,a)=>s+(a.observations.filter(o=>o.date<=today).at(-1)?.amount??a.opening),0);
+ let payday=null;
+ for(const v of p.payments.filter(v=>v.type==='income'&&v.category==='Nómina'&&e.accounts.some(a=>a.id===v.account&&a.type==='current'))){
+   let m=v.start>month?v.start:month;
+   while(paymentOccurs(v,m)){
+     const date=dueDate(v,m);
+     if(date>=today&&!paid.has(v.id+'|'+m)){if(!payday||date<payday)payday=date;break;}
+     m=shiftMonth(m,1);
+   }
+ }
+ const until=payday??new Date(Date.parse(today+'T00:00:00Z')+30*86400000).toISOString().slice(0,10);
+ let pending=0;
+ for(const v of p.payments.filter(v=>v.type==='expense')){
+   for(let m=v.start;m<=monthOf(until)&&paymentOccurs(v,m);m=shiftMonth(m,1)){
+     if(dueDate(v,m)<=until&&!paid.has(v.id+'|'+m))pending+=v.amount;
+   }
+ }
+ return {confirmedCurrent,pending,available:confirmedCurrent-pending,until,payday};
+}
 export function monthlyPlan(e,m,today){
  const a=actualMonth(e,m),b=budgetFor(e,m,monthOf(today)),payments=planning(e).payments.filter(p=>paymentOccurs(p,m)).map(p=>({...p,...paymentStatus(e,p,m)}));
  const pendingExpense={},extraExpense={},extraPaid={},extraIncome=payments.filter(x=>x.type==='income'&&x.frequency==='once').reduce((s,x)=>s+x.remaining,0),extraIncomePaid=payments.filter(x=>x.type==='income'&&x.frequency==='once').reduce((s,x)=>s+(x.actual??0),0),pendingIncome=payments.filter(x=>x.type==='income'&&x.frequency!=='once').reduce((s,x)=>s+x.remaining,0);

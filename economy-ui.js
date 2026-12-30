@@ -1,6 +1,6 @@
-import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.3';
-import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.3';
-import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.3';
+import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.14.4';
+import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,availableUntilPayday,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.14.4';
+import {financialAt,historySeries,annualProjection} from './economy-dashboard.js?v=0.14.4';
 export function mountEconomy($,get,commit,nav,today){
  const root=$('economy-content'),eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
  let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,lastDate=null,busy=false,attempts=0,waitUntil=0;
@@ -157,7 +157,7 @@ export function mountEconomy($,get,commit,nav,today){
    drawForm('Configuración inicial',f=>{const json=el('textarea');json.rows=5;json.required=true;json.maxLength=65536;f.append(field('Configuración JSON',json),el('p','Solo se admite una configuración inicial sin movimientos históricos. No sobrescribe cuentas ni presupuestos existentes.','muted'));return {json};},x=>{let payload;try{payload=JSON.parse(x.json.value)}catch{throw Error('El texto no es un JSON válido.')}return save('setup',payload);});
  }
  function dashboard(e){
-   const x=totals(e),b=monthlyPlan(e,monthOf(today()),today()),f=financialAt(e,today());
+   const x=totals(e),b=monthlyPlan(e,monthOf(today()),today()),f=financialAt(e,today()),cash=availableUntilPayday(e,today());
    const controls=el('div',null,'economy-toolbar');
    const emptySetup=!e.accounts.length&&!e.movements.length&&!e.planning?.budgets?.length&&!e.planning?.payments?.length&&!e.planning?.debts?.length&&!e.planning?.property;
    if(!hidden){
@@ -172,7 +172,7 @@ export function mountEconomy($,get,commit,nav,today){
    controls.append(toggle);root.append(controls,menu);
    if(!hidden&&emptySetup)menu.append(btn('Añadir primera cuenta',()=>accountForm()));
    menu.append(btn('Cuentas',()=>go('accounts')),btn('Movimientos',()=>go('movements')),btn('Presupuestos',()=>go('budgets')),btn('Pagos y suscripciones',()=>go('payments')),btn('Hipoteca y préstamos',()=>go('debts')),btn('Patrimonio',()=>go('assets')),btn('Previsión anual',()=>go('forecast')),btn(hidden?'Mostrar importes':'Ocultar importes',()=>{hidden=!hidden;form=null;render(true)}),btn('Bloquear',lock));
-   const p=panel('Resumen económico');p.append(row('Dinero disponible tras obligaciones',display(b.available),'Saldo bancario confirmado menos obligaciones pendientes'),row('Saldo total',display(x.total)),row('Ahorro total',display(x.savings)),row('Remanente previsto',b.budget?display(b.projected):'Sin presupuesto'),row('Deuda total pendiente',display(f.debt)),row('Presupuesto restante',b.remaining==null?'Sin presupuesto':display(b.remaining)),row('Diferencias pendientes de conciliar',display(x.difference)),row('Posición financiera neta',display(f.financial)),row('Patrimonio neto estimado',f.patrimony==null?'Sin valoración':display(f.patrimony)));
+   const p=panel('Resumen económico');p.append(row('Dinero disponible tras obligaciones',display(cash.available),cash.payday?'Hasta la próxima nómina · '+cash.until:'Próximos 30 días · sin nómina fechada'),row('Obligaciones pendientes',display(cash.pending),'Pagos previstos sin confirmar hasta '+cash.until),row('Saldo total',display(x.total)),row('Ahorro total',display(x.savings)),row('Remanente previsto',b.budget?display(b.projected):'Sin presupuesto'),row('Deuda total pendiente',display(f.debt)),row('Presupuesto restante',b.remaining==null?'Sin presupuesto':display(b.remaining)),row('Diferencias pendientes de conciliar',display(x.difference)),row('Posición financiera neta',display(f.financial)),row('Patrimonio neto estimado',f.patrimony==null?'Sin valoración':display(f.patrimony)));
    if(!e.accounts.length)p.append(el('p','Todavía no hay saldos de apertura registrados.','muted'));
    if(!b.budget){const next=planning(e).budgets.map(b=>b.month).filter(m=>m>monthOf(today())).sort()[0];p.append(el('p',next?'Presupuesto configurado desde '+next+'.':'Presupuesto inicial aún sin configurar.','muted'));}
    const series=historySeries(e,today(),6);

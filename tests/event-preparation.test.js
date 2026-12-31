@@ -55,3 +55,25 @@ test('aprendizaje por nivel y paso, historial parcial y deshacer independientes'
  s=change(s,'undoCompletion',{id:h.id,at:h.at},n+6*min);
  assert.ok(!s.history.some(x=>x.parentCompletionId===p.id));assert.ok(tasks(s).some(x=>x.id===p.id));assert.equal(s.history.filter(x=>x.name==='Muestra').length,3);
 });
+test('aumentar de normal a fuerte conserva lo hecho y añade solo la diferencia',()=>{
+ const n=at(8);let s=add(ctx(n),'normal',n),id=event(s).id;
+ const hair=tasks(s).find(t=>t.eventStep==='hair');
+ s=change(s,'done',{id:hair.id},n);
+ s=change(s,'editPlan',{id,name:'Evento sintético',start:at(20),end:at(21),preparationMode:'strong',eventShower:'no'},n);
+ assert.equal(tasks(s).find(t=>t.eventStep==='hair').seconds,16*60);
+ assert.ok(s.history.some(h=>h.id===hair.id&&h.status==='done'));
+});
+test('recorte solo de peinado y maquillaje cuando no cabe todo, sin quitar la cita',()=>{
+ const n=at(19,15);let s=add(ctx(n),'strong',n,{eventShower:'no'});const rows=schedule(s,n);
+ const steps=rows.filter(r=>r.task.eventStep&&!r.task.eventOptional);
+ assert.ok(steps.some(r=>r.task.eventStep==='hair'&&r.seconds<1200));
+ assert.ok(steps.some(r=>r.task.eventStep==='makeup'&&r.seconds<1200));
+ assert.equal(rows.find(r=>r.task.fixedStart!=null).start,at(20));
+ assert.ok(!rows.some(r=>r.task.eventOptional));
+});
+test('vuelta que cruza medianoche no se pierde al confirmar el evento',()=>{
+ const n=at(8);let s=add(ctx(n),'normal',n,{start:at(23),end:at(23,55),travelBack:20});
+ const id=event(s).id;s=change(s,'confirmPlan',{id,completed:true},at(23,55));
+ const next=at(0,5,30);s=change(s,'context',{location:'valladolid',work:false,train:false},next);
+ assert.ok(tasks(s).some(t=>t.eventStep==='back'));assert.ok(startChoices(s,next).some(c=>c.id===tasks(s).find(t=>t.eventStep==='back').id));
+});

@@ -98,20 +98,28 @@ const extra=[
 ];
 const completedStep=(s,id,key)=>s.history.findLast(h=>h.planPrepFor===id&&h.eventStep===key&&(h.status==='done'||h.status==='cancelled'&&h.reason!=='replan'));
 const learned=(s,mode,key,loc,minutes)=>{
- const samples=s.history.filter(h=>h.eventMode===mode&&h.eventStep===key&&h.eventLocation===loc&&h.status==='done'&&h.seconds>0&&!h.eventReduced&&!h.eventPartial&&!h.eventRetouch).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
+ const samples=s.history.filter(h=>h.eventMode===mode&&h.eventStep===key&&h.eventLocation===loc&&h.status==='done'&&h.seconds>0&&!h.eventReduced&&!h.eventPartial&&!h.eventRetouch&&!h.eventUpgrade).slice(-7).map(h=>h.seconds).sort((a,b)=>a-b);
  return samples.length>=3?samples[Math.floor(samples.length/2)]:minutes*60;
 };
 export function syncEventPreparation(state,now){
  const today=day(now),loc=state.contexts?.[today]?.location;
  if(!loc||state.closed?.[today])return state;
  let s=state;const edit=()=>{if(s===state)s=structuredClone(state);return s;};
- const plans=state.tasks.filter(p=>p.fixedStart!=null&&p.fixedEnd>=dayStart(now)&&(EVENT_MODES.includes(p.preparationMode)||p.eventTravel)&&p.date>=today);
- const finished=state.history.filter(h=>h.status==='done'&&h.task?.eventTravel&&h.task.fixedEnd<=now&&day(h.task.fixedEnd)===today).map(h=>h.task);
+ const plans=state.tasks.filter(p=>p.fixedStart!=null&&p.fixedEnd+(p.eventTravel?.back??0)*minute>=dayStart(now)&&(EVENT_MODES.includes(p.preparationMode)||p.eventTravel));
+ const finished=state.history.filter(h=>h.status==='done'&&h.task?.eventTravel&&h.task.fixedEnd<=now&&day(h.task.fixedEnd+(h.task.eventTravel?.back??0)*minute)>=today).map(h=>h.task);
  const used=new Set(), extrasClaimed=new Set();
  const offer=(p,key,name,seconds,attrs={})=>{
    const old=s.tasks.find(t=>t.planPrepFor===p.id&&t.eventStep===key);
    if(old?.id===s.active?.id&&old){used.add(old.id);return;}
-   if(completedStep(s,p.id,key))return;
+   const decision=completedStep(s,p.id,key);
+   const legacy=s.history.some(h=>h.planPrepFor===p.id&&h.status==='done'&&h.task?.planPrepSteps?.includes(attrs.eventRoutineKey));
+   if(legacy)return;
+   if(decision){
+     if(decision.status!=='done'||decision.eventMode!=='normal'||p.preparationMode!=='strong'||!steps.some(x=>x[0]===key))return;
+     const base=steps.find(x=>x[0]===key)[2]*60;
+     seconds=Math.max(0,seconds-base);if(!seconds)return;
+     attrs={...attrs,eventUpgrade:true};
+   }
    const date=attrs.date??p.date;
    const task={id:old?.id??s.nextId,name:old?.eventEdited?old.name:name+' · '+p.name,seconds:old?.partial||old?.eventEdited?old.seconds:seconds,date,ready:old?.deferred?old.ready:attrs.ready??dayStart(p.fixedStart),planPrepFor:p.id,eventStep:key,eventMode:p.preparationMode,eventLocation:loc,customDuration:true,...attrs,...(old?.partial?{partial:true}:{}),...(old?.eventEdited?{eventEdited:true}:{}),...(old?.deferred?{deferred:true,ready:old.ready}:{})};
    if(old&&JSON.stringify(old)===JSON.stringify(task)){used.add(old.id);return;}
@@ -142,7 +150,7 @@ export function syncEventPreparation(state,now){
      const regularShower=state.tasks.some(t=>SHOWER_KEYS.includes(t.catalogKey)&&t.date===p.date&&!t.eventStep);
      // A normal routine shower can satisfy an automatic event shower; the
      // planner removes the extra only after the actual completion.
-     if(shower&&!washEarly)offer(p,'shower',wash?'Ducharse y lavar el pelo':'Ducharse', (wash?25:15)*60,{...attrs,eventCareKey:'shower',eventWash:wash,eventCanReuseShower:!wash&&p.eventShower!=='yes'&&regularShower});
+     if(shower&&!washEarly)offer(p,'shower',wash?'Ducharse y lavar el pelo':'Ducharse', (wash?25:15)*60,{...attrs,eventCareKey:'shower',eventWash:wash,eventCanReuseShower:!wash&&p.eventShower!=='yes'&&regularShower,...(maskReady(s,now)?{ready:maskReady(s,now)}:{})});
      if(wash)offer(p,'dry','Secar el pelo',10*60,{...attrs,eventRoutineKey:'am-hair-dry'});
      for(const [key,name,normal,full,routine] of steps){
       const late=['hair','makeup','dress','accessories'].includes(key);
@@ -163,7 +171,7 @@ export function syncEventPreparation(state,now){
      }
     }
    }
-   if(travel.back)offer(p,'back','Desplazamiento de vuelta',travel.back*60,{eventReturn:true,ready:p.fixedEnd,planPrepDeadline:p.fixedEnd+travel.back*minute,eventExact:true});
+   if(travel.back)offer(p,'back','Desplazamiento de vuelta',travel.back*60,{eventReturn:true,date:p.date<today?today:p.date,ready:p.fixedEnd,planPrepDeadline:p.fixedEnd+travel.back*minute,eventExact:true});
  }
  const obsolete=s.tasks.filter(t=>t.eventStep&&!used.has(t.id)&&t.id!==s.active?.id);
  if(obsolete.length){const ids=new Set(obsolete.map(t=>t.id));edit().tasks=s.tasks.filter(t=>!ids.has(t.id));}

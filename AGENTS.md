@@ -99,3 +99,5 @@
 - 0.14.1: mantener previsiones separadas de apuntes reales, vinculación única por ocurrencia, presupuesto cerrado congelado y deuda confirmada manualmente. No inferir capital, cuotas ni TIN; probar correcciones, transferencias, gastos extraordinarios y sincronización.
 
 - 0.14.2: historial económico por fecha de confirmación, no inventar observaciones ni usar futuras para un mes anterior. Gráficas sin importes cuando están ocultos; previsión separada de historial y configuración inicial atómica solo en módulo vacío. Conservar historia de revisión financiera y no duplicar actividades.
+
+- 0.15.0: preparación explícita por nivel; no bloquear elecciones por reservas de preparación. Probar víspera, trayectos, margen, reutilización, registros individuales, cancelación, edición, reducción, aprendizaje y compatibilidad de compromisos antiguos.

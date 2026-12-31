@@ -1,4 +1,6 @@
 # Cambios
+## 0.15.0 — Preparaciones de eventos
+- Preparación normal/fuerte por pasos, ducha y pelo explícitos, cuidados periódicos, víspera, trayectos y margen de salida. Reutilización, retoques, aprendizaje por modo y avisos sin bloqueo manual adicional. Mantiene historial y compromisos antiguos.
 ## 0.14.6 — Gráficas temporales de Economía
 - Líneas cronológicas de saldos, deudas y patrimonio; columnas comparativas de ingresos, gastos y presupuesto; capacidad de ahorro con eje cero y déficit separado. Importes exactos en desplegable, sin ceros para datos desconocidos. Sin cambios en datos.
 ## 0.14.5 — Histórico económico de extractos

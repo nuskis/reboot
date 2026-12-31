@@ -470,3 +470,17 @@ Decisiones aprobadas (1–10): (1–2) aplazar ocio permite nueva propuesta desp
 - 0.14.5: permitir histórico agregado de extractos antes de la fecha de apertura, solo para evolución visual; importación privada y atómica sin sobrescribir meses ni simular registros, sin retroalimentar presupuestos. Con histórico, hasta 12 meses en la gráfica para no ocultar el primer mes al cambiar de año. Mostrar saldos corrientes con cobertura y no inferir ahorros, deuda o patrimonio anteriores.
 
 - 0.14.6: representar evolución con tiempo en eje horizontal y escala monetaria en vertical; líneas para saldos, deuda, patrimonio y previsión, columnas agrupadas para ingresos/gastos/presupuesto y divergentes para capacidad mensual. Los datos desconocidos son huecos; las tablas exactas quedan plegadas. No modificar datos ni accesos de gestión.
+
+## 0.15.0 — Preparación de eventos (12 decisiones aprobadas)
+1. Nivel explícito ninguna/normal/fuerte, sin inferir por nombre ni clasificar eventos.
+2. Fuerte: ducha si no se ha realizado, posibilidad de ducha adicional y preguntar lavado de pelo; secado y duración aparte.
+3. Adelantar preparativos compatibles a hoy o víspera (ropa, pelo, cuidados); peinado final, maquillaje y vestir cerca de salida.
+4–5. Depilación, manicura, pedicura, exfoliación e hidratación corporal y cejas, según historial y disponibilidad; sugerencias opcionales, omitibles sin deuda.
+6. Si falta hueco, retirar opcionales, reorganizar flexibles, reducir razonablemente peinado/maquillaje y avisar si no cabe. No mover citas, alterar objetivos ni parar cronómetros.
+7. Normal 3/3/4/3/2 min de ropa, vestir, pelo, maquillaje, accesorios/perfume; fuerte 10/5/20/20/5. Aprender por modo y paso de registros completos, excluidos parciales, reducidos y retoques.
+8. Ida/vuelta indicadas en minutos (0 válido), bloques independientes y margen de 5 min antes de salir.
+9. Pasos independientes con cronómetro, horario y estado, agrupación visual cuando contiguos.
+10. Edición/cancelación recalcula pendientes y conserva historial; cambio de nivel reutiliza lo efectuado y modifica solo pendientes.
+11. Eventos sucesivos: aprovechar cuidados, retoques, cambio de ropa, repetir completo si se elige; no repetir cuidados periódicos.
+12. Priorizar preparación, avisar si actividad iniciada compromete salida, permitir adelanto compatible, nunca interrumpir. Se excluye bloqueo de inicio por preparación futura (B).
+Parámetros técnicos: conservar modalidades antiguas básicas/completas como agregados hasta edición; nuevas modalidades por paso con ID vinculado. Duración inicial ducha 15 min, con lavado 25, secado 10; cuidado periódico existente en Valladolid según recursos y frecuencia. Trayectos 0–240 min, sin estimar ni inferir. No alterar protocolo de sincronización ni datos existentes.

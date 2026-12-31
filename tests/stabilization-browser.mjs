@@ -56,9 +56,13 @@ try{
   const dialog=p.locator('#dialog');
   await dialog.getByLabel('Nombre',{exact:true}).fill('Cena sintética');
   await dialog.getByLabel('Inicio',{exact:true}).fill('20:00');await dialog.getByLabel('Fin',{exact:true}).fill('21:00');
-  const mode=dialog.getByLabel('Preparación',{exact:true});assert.equal(await mode.inputValue(),'none');await mode.selectOption('complete');
+  const mode=dialog.getByLabel('Preparación',{exact:true});assert.equal(await mode.inputValue(),'none');await mode.selectOption('strong');
+  await dialog.getByLabel('Desplazamiento de ida (min)',{exact:true}).fill('20');
+  await dialog.getByLabel('Desplazamiento de vuelta (min)',{exact:true}).fill('15');
+  await dialog.getByLabel('¿Lavar el pelo?',{exact:true}).selectOption('yes');
   await dialog.getByRole('button',{name:'Guardar plan',exact:true}).click();await dialog.waitFor({state:'hidden'});
-  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.name==='Cena sintética').preparationMode),'complete');
+  assert.equal(await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.find(t=>t.name==='Cena sintética').preparationMode),'strong');
+  assert.ok(await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.some(t=>t.eventStep==='out'&&t.seconds===1200)&&s.tasks.some(t=>t.eventStep==='back'&&t.seconds===900)&&s.tasks.some(t=>t.eventStep==='dry');}));
   await p.locator('#nav-space').click();await p.locator('#settings').click();await dialog.getByRole('button',{name:'Cuidado del pelo',exact:true}).click();
   await dialog.getByLabel('Lavar pelo cada X días (0 = manual)',{exact:true}).fill('3');
   await dialog.getByLabel('Mascarilla cada X días (0 = manual)',{exact:true}).fill('0');

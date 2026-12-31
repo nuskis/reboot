@@ -1,4 +1,4 @@
-import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.14.6';
+import {freezeBudgets,planningAction,validatePaymentLink} from './economy-planning.js?v=0.15.0';
 // Amounts are integer EUR cents. Observations never change the ledger.
 export const EXPENSES=['Vivienda','Alimentación','Transporte','Salud','Deporte','Imagen personal','Mascotas','Formación','Ocio','Viajes','Regalos','Deudas','Gastos financieros','Otros'];
 export const INCOMES=['Nómina','Bizum recibido','Reembolso','Intereses','Otros ingresos'];

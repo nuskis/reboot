@@ -1,4 +1,6 @@
-# Reboot 0.14.0
+# Reboot 0.15.0
+## Preparación de eventos
+Al crear un compromiso se puede elegir ninguna preparación, normal (15 min) o fuerte (60 min), trayectos de ida y vuelta (0 si no hacen falta) y, para fuerte, ducha y lavado de pelo. Se calculan pasos independientes, margen de salida de 5 min y cuidados periódicos opcionales. Se pueden adelantar, omitir, editar y cronometrar; la estimación no bloquea la elección de otras actividades. Los registros antiguos con preparación básica/completa conservan su ejecución hasta que se editen.
 ## Planificación 0.13.3
 Los compromisos vencidos se revisan directamente en Hoy y Pendientes; la confirmación usa la fecha del compromiso y, para trabajo/inglés, minutos reales. Si falta trabajo pendiente, se ofrece revisar o recuperar la propuesta sin alterar el objetivo. Serie y película se ofrecen en huecos automáticos útiles, con elección manual y avance parcial.
 Asistente personal de vida. Aplicación estática propia, sin dependencias externas de JavaScript ni servicios de pago obligatorios.

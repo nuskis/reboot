@@ -9,10 +9,10 @@ test('07:31: adelantar trabajo con desayuno aplazado, sin gimnasio y citas intac
  const n=at(7,31);let s=context(at(5));
  s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
  for(const [name,start,end,sport] of [['Reunión',at(10),at(11),'work'],['Clase',at(13),at(14),'english'],['Cita',at(15,30),at(17,30),'normal']]) s=change(s,'plan',{name,start,end,sport},at(5));
- s=change(s,'defer',{id:task(s,'prep-breakfast').id,minutes:20},n);
+ s=change(s,'defer',{id:task(s,'breakfast').id,minutes:20},n);
  const before=structuredClone(s),work=task(s,'work'),next=change(s,'startNow',{id:work.id,workMinutes:25},n);
  assert.equal(next.active.id,work.id);assert.equal(next.active.segmentSeconds,1500);assert.equal(workGoal(next,n),workGoal(s,n));
- assert.deepEqual(next.history,s.history);assert.deepEqual(next.tasks.filter(t=>t.fixedStart!=null),before.tasks.filter(t=>t.fixedStart!=null));assert.equal(task(next,'prep-breakfast').ready,at(7,51));assert.ok(!task(next,'training'));assert.deepEqual(s,before);
+ assert.deepEqual(next.history,s.history);assert.deepEqual(next.tasks.filter(t=>t.fixedStart!=null),before.tasks.filter(t=>t.fixedStart!=null));assert.equal(task(next,'breakfast').ready,at(7,51));assert.ok(!task(next,'training'));assert.deepEqual(s,before);
 });
 test('almuerzo desplazado es aviso, nunca veto ni eliminación',()=>{
  const n=at(12,20);let s=context(n);

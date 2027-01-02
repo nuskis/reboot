@@ -208,7 +208,7 @@ try {
  noGym=change(noGym,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
  for(const [name,start,end,sport] of [['Reunión',at(10),at(11),'work'],['Clase',at(13),at(14),'english'],['Cita',at(15,30),at(17,30),'normal']])noGym=change(noGym,'plan',{name,start,end,sport},at(5));
  for(const key of ['morning-wash','coffee','bed:valladolid','air:valladolid','close-window:valladolid'])noGym=change(noGym,'record',{key},at(6,45));
- const noGymWork=noGym.tasks.find(t=>t.catalogKey==='work').id,noGymPrep=noGym.tasks.find(t=>t.catalogKey==='prep-breakfast').id;
+ const noGymWork=noGym.tasks.find(t=>t.catalogKey==='work').id,noGymPrep=noGym.tasks.find(t=>t.catalogKey==='breakfast').id;
  if(oldTZ===undefined)delete process.env.TZ;else process.env.TZ=oldTZ;
  const nc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844}});
  await nc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),noGym);
@@ -216,7 +216,7 @@ try {
  const plan=()=>np.locator('#show-plan').click();
  const advance=name=>np.locator('#full-plan li.row').filter({hasText:name}).getByRole('button',{name:'Adelantar a ahora',exact:true}).first();
  await plan();
- for(const name of ['Preparar el desayuno','Desayunar','Ducharse','Rutina de mañana · cuidado personal','Trabajar'])assert.ok(await advance(name).isVisible(),name);
+ for(const name of ['Desayunar','Ducharse','Rutina de mañana · cuidado personal','Trabajar'])assert.ok(await advance(name).isVisible(),name);
  // Breakfast no longer requires its preparation, and a user-selected work block starts.
  const confirmImpact=async page=>{
    const warning=page.getByRole('button',{name:'Empezar y mantener pendientes',exact:true}).filter({visible:true});
@@ -234,7 +234,7 @@ try {
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymWork);
  assert.ok(await np.evaluate(()=>{const n=JSON.parse(localStorage.getItem('reboot:state:v1')).active.segmentSeconds;return n>=600&&n<=3000&&n%300===0;}));
  assert.equal(await np.getByLabel('Duración del bloque (minutos)',{exact:true}).count(),0);
- await np.goto(url);await plan();await advance('Preparar el desayuno').click();await confirmImpact(np);
+ await np.goto(url);await plan();await advance('Desayunar').click();await confirmImpact(np);
  await np.waitForFunction(id=>JSON.parse(localStorage.getItem('reboot:state:v1')).active?.id===id,noGymPrep);
  await np.goto(url);await plan();await advance('Ducharse').click();await confirmImpact(np);
  await np.waitForFunction(()=>{const s=JSON.parse(localStorage.getItem('reboot:state:v1'));return s.tasks.find(t=>t.id===s.active?.id)?.catalogKey==='shower';});
@@ -250,7 +250,7 @@ try {
  assert.doesNotMatch(await wp.locator('#next li').first().innerText(),/Trabajar/);
  await wp.locator('#show-plan').click();
  await wp.locator('#full-plan li.row').filter({hasText:'Desayunar'}).first().waitFor({state:'visible'});
- await wp.locator('#full-plan li.row').filter({hasText:'Preparar el desayuno'}).first().waitFor({state:'visible'});await wc.close();
+ assert.equal(await wp.locator('#full-plan li.row').filter({hasText:'Preparar el desayuno'}).count(),0);await wc.close();
  const uc=await browser.newContext({timezoneId:'Europe/Madrid',viewport:{width:320,height:844},isMobile:true,hasTouch:true});
  await uc.addInitScript(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),noGym);
  const up=await uc.newPage();up.on('pageerror',e=>errors.push(e.message));await up.clock.install({time:new Date(lateAt)});await up.goto(url);

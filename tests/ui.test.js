@@ -58,10 +58,12 @@ test('interfaz: arranque, contexto, plan, registro y conflicto mediante controle
     current=new originalDate(2026,11,25,10,30).getTime();
     get('record').click();fields()[0].value='close-window:valladolid';submit();assert.ok(data().history.some(h=>h.catalogKey==='close-window:valladolid'&&h.status==='done'));
     get('record').click();fields()[0].value='breakfast';submit();
-    assert.ok(data().history.some(h=>h.catalogKey==='breakfast'),get('notice').textContent);assert.equal(get('meal-conflict').hidden,false);
-    get('meal-choice').click();submit();
-    assert.ok(!data().tasks.some(t=>t.catalogKey==='midmorning'));assert.ok(data().tasks.some(t=>t.catalogKey==='lunch'));
-    assert.equal(get('dialog').open,false);assert.equal(get('meal-conflict').hidden,true);
+    assert.ok(data().history.some(h=>h.catalogKey==='breakfast'),get('notice').textContent);
+    get('add').click();const [busyName,busyStart,busyEnd]=fields();busyName.value='Cita adicional';busyStart.value='11:30';busyEnd.value='13:00';submit();
+    assert.equal(get('meal-conflict').hidden,false);
+    get('meal-choice').click();const [meal,hour]=fields();meal.value=String(data().tasks.find(t=>t.catalogKey==='midmorning').id);hour.value='13:10';submit();
+    assert.ok(data().tasks.some(t=>t.catalogKey==='midmorning'&&t.mealAt===new originalDate(2026,11,25,13,10).getTime()));assert.ok(data().tasks.some(t=>t.catalogKey==='lunch'));
+    assert.equal(get('dialog').open,false);
     current=new originalDate(2026,11,25,21,30).getTime();
     get('record').click();fields()[0].value='dinner';submit();
     assert.ok(get('actions').children.some(e=>e.textContent==='Hecho'));

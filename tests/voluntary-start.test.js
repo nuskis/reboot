@@ -61,7 +61,7 @@ test('adelantar una pendiente real conserva la propuesta desplazada, la cita y m
 test('adelantar advierte de comidas desplazadas sin eliminarlas',()=>{
  const now=new Date(2026,11,27,20,30).getTime();
  let s=change(initial(),'context',{location:'valladolid',work:false,train:false},now);
- s=change(s,'add',{name:'Pendiente larga',minutes:100},now);
+ s=change(s,'add',{name:'Pendiente larga',minutes:130},now);
  const t=s.tasks.find(t=>t.name==='Pendiente larga'),before=structuredClone(s);
  assert.ok(schedule(s,now).some(r=>r.task.catalogKey==='dinner'));
  assert.ok(startChoices(s,now).some(x=>x.id===t.id));

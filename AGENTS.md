@@ -101,3 +101,6 @@
 - 0.14.2: historial económico por fecha de confirmación, no inventar observaciones ni usar futuras para un mes anterior. Gráficas sin importes cuando están ocultos; previsión separada de historial y configuración inicial atómica solo en módulo vacío. Conservar historia de revisión financiera y no duplicar actividades.
 
 - 0.15.0: preparación explícita por nivel; no bloquear elecciones por reservas de preparación. Probar víspera, trayectos, margen, reutilización, registros individuales, cancelación, edición, reducción, aprendizaje y compatibilidad de compromisos antiguos.
+
+
+- Una actividad por comida con preparación adicional (receta si consta; desayuno 10, almuerzo 5, comida 30, merienda 5, cena 20 minutos). Mantener desayuno ligero y completo y almuerzo tras entrenamiento matinal; preservar intervalos vigentes, citas, historial y cronómetros. Sin nueva gestión de comida ya preparada; se conservan elecciones anteriores. Comidas sin hueco pendientes y aviso con conflicto, hora manual de hoy y recálculo. Aplazar hoy recalcula y conserva la tarea; retirar «No hace falta» del menú doméstico sin borrar valoraciones históricas. Sin cambios de protocolo ni acceso a datos personales.

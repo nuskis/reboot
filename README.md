@@ -1,4 +1,4 @@
-# Reboot 0.15.0
+# Reboot 0.16.0
 ## Preparación de eventos
 Al crear un compromiso se puede elegir ninguna preparación, normal (15 min) o fuerte (60 min), trayectos de ida y vuelta (0 si no hacen falta) y, para fuerte, ducha y lavado de pelo. Se calculan pasos independientes, margen de salida de 5 min y cuidados periódicos opcionales. Se pueden adelantar, omitir, editar y cronometrar; la estimación no bloquea la elección de otras actividades. Los registros antiguos con preparación básica/completa conservan su ejecución hasta que se editen.
 ## Planificación 0.13.3
@@ -205,3 +205,6 @@ En Economía, el efectivo disponible tras obligaciones reserva los pagos previst
 Economía > Gestión > Cargar histórico: JSON versión 1 con meses, fecha de corte, saldos de cuentas corrientes identificadas, ingresos, gastos e importe sin clasificar, en céntimos. Solo anterior a las aperturas; no genera movimientos, ni cambia el aprendizaje del presupuesto. No repetir meses con datos diferentes.
 
 Las gráficas económicas usan un eje de meses común, línea para evolución de saldos y columnas con base cero para flujos. Los importes exactos están en un desplegable y los datos sin observación no se conectan ni se muestran como cero.
+
+## Planificación de comidas (0.16.0)
+- Una actividad por comida con preparación adicional (receta si consta; desayuno 10, almuerzo 5, comida 30, merienda 5, cena 20 minutos). Mantener desayuno ligero y completo y almuerzo tras entrenamiento matinal; preservar intervalos vigentes, citas, historial y cronómetros. Sin nueva gestión de comida ya preparada; se conservan elecciones anteriores. Comidas sin hueco pendientes y aviso con conflicto, hora manual de hoy y recálculo. Aplazar hoy recalcula y conserva la tarea; retirar «No hace falta» del menú doméstico sin borrar valoraciones históricas. Sin cambios de protocolo ni acceso a datos personales.

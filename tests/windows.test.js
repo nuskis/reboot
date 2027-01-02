@@ -14,7 +14,7 @@ test('21:18: nada de arreglarse, compras, trabajo, entrenamiento ni tareas ruido
  const now=at(21,18);
  for(const s of [setup(now),setup(at(9))]){
   const rows=schedule(s,now);
-  assert.equal(rows[0].task.catalogKey,'prep-dinner:valladolid');
+  assert.equal(rows[0].task.catalogKey,'dinner');
   assert.ok(rows.some(x=>x.task.catalogKey==='nightcare'));
   for(const key of ['care','work','training','pole','shopping:valladolid','laundry:valladolid','floor:valladolid','bath:valladolid','dust:valladolid','bed:valladolid','air:valladolid'])assert.ok(!rows.some(x=>x.task.catalogKey===key),key);
   assert.ok(find(s,'shopping:valladolid'));assert.equal(compatible(s,find(s,'shopping:valladolid'),now),true);

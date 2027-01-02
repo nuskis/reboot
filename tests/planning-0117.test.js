@@ -16,8 +16,8 @@ test('07:17 sin gimnasio: trabajar o preparar el desayuno ahora aunque su previs
  const s=seed(),snapshot=structuredClone(s),rows=schedule(s,now);
  assert.ok(!rows.some(r=>r.task.catalogKey==='training'));
  assert.ok(rows.find(r=>r.task.catalogKey==='work').start>now);
- assert.ok(rows.find(r=>r.task.catalogKey==='prep-breakfast').start>now);
- for(const key of ['work','prep-breakfast']){
+ assert.ok(rows.find(r=>r.task.catalogKey==='breakfast').start>=now);
+ for(const key of ['work','breakfast']){
   const t=task(s,key);assert.ok(startChoices(s,now,rows).some(x=>x.id===t.id),key);
   const next=change(s,'startNow',{id:t.id},now);
   assert.equal(next.active.id,t.id);assert.equal(next.active.started,now);
@@ -48,7 +48,7 @@ test('la flexibilidad de comidas nunca permite saltar un compromiso',()=>{
  assert.throws(()=>change(blocked,'startNow',{id:task(blocked,'shower').id,allowWorkDeficit:true},now),/Compromiso/);
 });
 test('una comida aplazada fuera de su franja se puede recuperar antes del límite',()=>{
- let s=seed();const t=task(s,'prep-breakfast');
+ let s=seed();const t=task(s,'breakfast');
  s=change(s,'defer',{id:t.id,minutes:300},now);
  assert.ok(startChoices(s,now).some(c=>c.id===t.id));
  const started=change(s,'startNow',{id:t.id},now);assert.equal(started.active.id,t.id);

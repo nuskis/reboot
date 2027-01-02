@@ -1,21 +1,21 @@
-import {planningScope} from './planning-cache.js?v=0.15.0';
-import {laundryBlocksWash,homeReviewAllowed} from './home-planning.js?v=0.15.0';
-import {rotationReady} from './planner.js?v=0.15.0';
-import {leisureGoalPending} from './goals.js?v=0.15.0';
-import {HOME_ROOMS} from './home-catalog.js?v=0.15.0';
-import {mountFood} from './food-ui.js?v=0.15.0';
-import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.15.0';
-import {mountGoals} from './goals-ui.js?v=0.15.0';
-import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.15.0';
-import {createArchive} from './sync-storage.js?v=0.15.0';
-import {backup,equal} from './sync.js?v=0.15.0';
-import {mountCloud} from './sync-ui.js?v=0.15.0';
-import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.15.0';
-import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow,overdueCommitments,worked} from './core.js?v=0.15.0';
-import {LOCATIONS,HOMES,CATALOG,definition,intentional,kind,realPending,area} from './catalog.js?v=0.15.0';
-import {mountEconomy} from './economy-ui.js?v=0.15.0';
-import {economyAction} from './economy.js?v=0.15.0';
-import {mountNavigation} from './navigation.js?v=0.15.0';
+import {planningScope} from './planning-cache.js?v=0.16.0';
+import {laundryBlocksWash} from './home-planning.js?v=0.16.0';
+import {rotationReady,stamp} from './planner.js?v=0.16.0';
+import {leisureGoalPending} from './goals.js?v=0.16.0';
+import {HOME_ROOMS} from './home-catalog.js?v=0.16.0';
+import {mountFood} from './food-ui.js?v=0.16.0';
+import {foodTaskName,foodTask,foodData,blockData,blockList} from './food.js?v=0.16.0';
+import {mountGoals} from './goals-ui.js?v=0.16.0';
+import {AREAS,STATUSES,manualGoal,goalMonths,durationGoal,workGoalExtra} from './goals.js?v=0.16.0';
+import {createArchive} from './sync-storage.js?v=0.16.0';
+import {backup,equal} from './sync.js?v=0.16.0';
+import {mountCloud} from './sync-ui.js?v=0.16.0';
+import {facialPeriod,facialTitle,facialSteps,routineGroups,stepDefinition,isRoutineAnchor,anchorKey,blockSteps,ALL_ROUTINE_STEPS,routineConfig,bathroomPending} from './routines.js?v=0.16.0';
+import {change,day,elapsed,initial,read,write,context,compatible,refresh,schedule,mealConflict,sleepEnd,minute,notices,trainingWithoutSlot,canMoveTraining,workGoal,activityFits,nightMode,sleepRecommendation,previewTomorrow,tomorrowContext,startChoices,previewAdvance,unplacedToday,unfinishedPhases,physicalPhases,startBlockReason,routineStartBlockReason,simultaneousChoices,canPostponeTomorrow,overdueCommitments,worked} from './core.js?v=0.16.0';
+import {LOCATIONS,HOMES,CATALOG,MEALS,definition,intentional,kind,realPending,area} from './catalog.js?v=0.16.0';
+import {mountEconomy} from './economy-ui.js?v=0.16.0';
+import {economyAction} from './economy.js?v=0.16.0';
+import {mountNavigation} from './navigation.js?v=0.16.0';
 const $=id=>document.getElementById(id);
 let cloud=null;
 let goalsUI=null,foodUI=null,economyUI=null,pendingDayPrompt=false;
@@ -213,7 +213,7 @@ function renderScoped(){
     if(t.catalogKey==='plants:valladolid'&&!state.tasks.some(x=>['plant-soak:valladolid','plant-drain:valladolid'].includes(x.catalogKey))&&!physicalPhases(state,now).some(x=>x.key==='plant-drain:valladolid'))$('menu').append(button('Preparar riego por inmersión',()=>run('plantSoak')));
     if(['shower','gym-late-shower','pole-before-shower'].includes(t.catalogKey)&&HOMES.includes(c?.location)){if(!state.tasks.some(x=>x.catalogKey==='hair-wash'&&x.date<=day(now)))$('menu').append(button('Incluir lavado del pelo',()=>run('hairToday',{key:'hair-wash'})));if(!state.tasks.some(x=>x.catalogKey==='hair-mask'&&x.date<=day(now)))$('menu').append(button('Preparar mascarilla hoy',()=>run('hairToday',{key:'hair-mask'})));}
     if(t.fixedStart!=null)$('menu').append(button('Editar compromiso',()=>open('plan',t)),button('Cancelar compromiso',()=>open('removePlan',t)));
-    else if(definition(t.catalogKey)?.homeKind){$('actions').append(button('Aplazar',()=>open('homeDefer',t),'outline secondary-action'));$('menu').append(button('Hecho en parte',()=>run('partial',{id:t.id})),...(homeReviewAllowed(definition(t.catalogKey))&&!t.partial?[button('No hace falta',()=>run('homeReview',{id:t.id}))]:[]),button('No volver a proponer',()=>open('exclude',t)));}
+    else if(definition(t.catalogKey)?.homeKind){$('actions').append(button('Aplazar',()=>open('homeDefer',t),'outline secondary-action'));$('menu').append(button('Hecho en parte',()=>run('partial',{id:t.id})),button('Pasar a mañana',()=>run('tomorrow',{id:t.id})),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
     else {$('actions').append(button('Aplazar',()=>run('defer',{id:t.id}),'outline secondary-action'));$('menu').append(...(!canPostponeTomorrow(t)?[]:[button('Pasar a mañana',()=>run('tomorrow',{id:t.id}))]),button('Otra propuesta · omitir hoy',()=>run('omit',{id:t.id})),button('No volver a proponer',()=>open('exclude',t)),button('Editar',()=>open('edit',t)));}
     if(kind(t)==='goal'){const priority=state.preferences?.goals?.[t.catalogKey]==='priority';$('menu').append(button(priority?'Quitar prioridad al objetivo':'Priorizar objetivo',()=>run('goalPreference',{key:t.catalogKey,value:priority?'normal':'priority'})));}
     if(definition(t.catalogKey)?.hobby){const favorite=state.preferences?.hobbies?.[t.catalogKey]==='favorite';$('menu').append(button(favorite?'Quitar de favoritas':'Marcar como favorita',()=>run('hobbyPreference',{key:t.catalogKey,value:favorite?'normal':'favorite'})));}
@@ -270,9 +270,13 @@ function renderScoped(){
   const nightPrompt=$('night-prompt');
   nightPrompt.hidden=!night||active||closed||!c||sleep;
   nightPrompt.textContent=tomorrowContext(state,now)?'Cerrar día':'Preparar mañana';
-  $('meal-conflict').hidden=!conflict;
-  if(conflict){$('meal-conflict-text').textContent='El horario de '+CATALOG.find(x=>x.key===conflict.mid).name.toLowerCase()+' se solapa con '+CATALOG.find(x=>x.key===conflict.main).name.toLowerCase()+'. ¿Qué prefieres?';$('meal-choice').onclick=()=>open('mealChoice',conflict);}
-  $('warnings').textContent=notices(state,now,forecast).join(' ');
+  const pendingMeals=unplacedToday(state,now,forecast).filter(x=>MEALS.some(m=>m.key===x.catalogKey));
+  $('meal-conflict').hidden=!pendingMeals.length||closed;
+  if(pendingMeals.length){
+    $('meal-conflict-text').textContent=pendingMeals.length?'Comidas pendientes fuera del plan: '+pendingMeals.map(x=>x.name).join(', ')+'.':'Revisa el horario de las comidas.';
+    $('meal-choice').textContent='Revisar comidas';$('meal-choice').onclick=()=>open('mealChoice');
+  }
+  $('warnings').textContent=notices(state,now,forecast).filter(x=>!x.startsWith('Comidas pendientes fuera del plan:')).join(' ');
   const overdue=overdueCommitments(state,now);
   const review=$('resolve-warnings');review.hidden=!overdue.length||nav.current()!=='today';review.textContent='Revisar compromisos vencidos ('+overdue.length+')';
   const workAction=$('work-warning-action'),workTask=state.tasks.find(x=>x.catalogKey==='work'&&x.date<=day(now));
@@ -601,7 +605,7 @@ function open(action,target){
     const kind=prep?selectField('Importancia',[['optional','Opcional'],['essential','Necesario']],existing?t.prepKind:'optional'):null;
     save('Guardar',()=>{if(run(prep?(existing?'editPreparation':'addPreparation'):(existing?'editTomorrowExtra':'addTomorrowExtra'),{id:existing?t.id:undefined,date:tomorrowDate,name:name.value,minutes:minutes.value,...(kind?{kind:kind.value}:{})}))navigate('tomorrowSummary')});
   }else if(action==='homeDefer'){
-    $('dialog-actions').append(button('Siguiente hueco',()=>finish('defer',{id:t.id})),button('Mañana',()=>finish('tomorrow',{id:t.id}),'outline'));
+    $('dialog-actions').append(button('Aplazar hoy',()=>finish('defer',{id:t.id})),button('Mañana',()=>finish('tomorrow',{id:t.id}),'outline'));
   }else if(action==='homeRating'){
     const loc=context(state)?.location,ratings={};
     homeRatingFields($('fields'),loc,ratings,target?.rooms);
@@ -693,9 +697,18 @@ function open(action,target){
     const meals={};for(const [key,label] of [['breakfast','Desayuno'],['lunch','Comida'],['dinner','Cena']])meals[key]=selectField('Preparación · '+label,[['auto','Automática'],['yes','Necesito preparar'],['no','Ya preparada / fuera']],food[key]||'auto');
     save('Guardar',()=>finish('routinePreferences',{location:loc,...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value===''?null:Number(v.value)])),...Object.fromEntries(Object.entries(meals).map(([k,v])=>[k,v.value]))}));
   }else if(action==='mealChoice'){
-    const mid=CATALOG.find(x=>x.key===t.mid).name.toLowerCase(),main=CATALOG.find(x=>x.key===t.main).name.toLowerCase();
-    textField('Las dos ingestas quedarían demasiado juntas. Tú decides.');
-    $('dialog-actions').append(button('Mantener '+main+' y omitir '+mid,()=>finish('mealChoice',{key:t.key,choice:'omit'})),...(t.canDelay?[button('Mantener ambas y retrasar '+main,()=>finish('mealChoice',{key:t.key,choice:'delay'}),'outline')]:[]));
+    const now=Date.now(),rows=schedule(state,now),missing=unplacedToday(state,now,rows).filter(x=>MEALS.some(m=>m.key===x.catalogKey));
+    const conflict=mealConflict(state,now);
+    const meals=state.tasks.filter(x=>x.date===day(now)&&x.id!==state.active?.id&&MEALS.some(m=>m.key===x.catalogKey)&&(missing.some(m=>m.id===x.id)||[conflict?.midId,conflict?.mainId].includes(x.id)));
+    for(const meal of meals){
+      const def=definition(meal.catalogKey),start=Math.max(now,meal.ready??now,stamp(now,def.window[0])),end=Math.max(start,meal.mealAt??stamp(now,def.window[1]+(def.main?60:30)));
+      const blocking=rows.filter(r=>r.task.fixedStart!=null&&r.start<end&&r.end>start);
+      textField(meal.name+' · '+(blocking.length?'Compromisos en la franja: '+blocking.map(r=>r.task.name+' ('+time(r.start)+'–'+time(r.end)+')').join(', '):'Sin hueco compatible con las franjas, las comidas anteriores y el entrenamiento.'));
+    }
+    const selected=selectField('Comida',meals.map(x=>[String(x.id),x.name]));
+    const hour=field('Nueva hora','time','');hour.required=true;
+    save('Cambiar hora',()=>{const parts=hour.value.split(':').map(Number);finish('mealTime',{id:Number(selected.value),at:stamp(now,parts[0]*60+parts[1])})});
+    $('dialog-actions').append(button('Recalcular',()=>{$('dialog').close();render()},'outline'));
   }else if(action==='cancel'&&definition(t.catalogKey)?.homeKind){
     $('dialog-actions').append(button('Siguiente hueco',()=>finish('cancelReplan',{expectedActive:t.expectedActive})),button('Mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline'));
   }else if(action==='cancel'){

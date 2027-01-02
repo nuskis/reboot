@@ -1,6 +1,6 @@
-import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.15.0';
-import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,availableUntilPayday,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.15.0';
-import {financialAt,historySeries,annualProjection,chartLayout} from './economy-dashboard.js?v=0.15.0';
+import {EXPENSES,INCOMES,cents,moneyValue,accountStatus,historicalDifferences,totals,makePin,verifyPin} from './economy.js?v=0.16.0';
+import {planning,monthOf,shiftMonth,budgetFor,monthlyPlan,availableUntilPayday,paymentOccurs,paymentStatus,recurringSuggestions,debtStatus,debtProjection,debtTotal} from './economy-planning.js?v=0.16.0';
+import {financialAt,historySeries,annualProjection,chartLayout} from './economy-dashboard.js?v=0.16.0';
 export function mountEconomy($,get,commit,nav,today){
  const root=$('economy-content'),eur=n=>new Intl.NumberFormat('es-ES',{style:'currency',currency:'EUR'}).format(n/100);
  let unlocked=null,hidden=false,screen='summary',selected=null,form=null,lastData=null,lastDate=null,busy=false,attempts=0,waitUntil=0;

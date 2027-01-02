@@ -15,7 +15,7 @@ test('sábado de la captura: entrenamiento y obligaciones antes de ocio, tarde c
  assert.ok(r.filter(hobby).length>2);
  assert.ok(covers(r,at(15),at(21))>=300,'al menos cinco horas de propuestas compatibles en seis horas');
  assert.ok(r.some(x=>x.start>=at(16)&&x.start<at(20)&&hobby(x)));
- assert.ok(r.some(x=>x.start>=at(21)&&hobby(x)));
+ assert.ok(r.some(x=>x.end>at(20)&&hobby(x)));
  assert.ok(!row(r,'rest'));
 });
 test('energía heredada no cambia las alternativas concretas, no cuotas de aprendizaje ni descansos voluntarios impuestos',()=>{

@@ -7,15 +7,15 @@ const context=(n,location='valladolid',train=false)=>change(initial(),'context',
 function workOnly(n){let s=context(n,'other');s.tasks=s.tasks.filter(t=>t.catalogKey==='work');s.excluded=CATALOG.filter(d=>d.key!=='work').map(d=>'catalog:'+d.key);return s;}
 function breakfast(n){return change(context(n),'routinePreferences',{location:'valladolid',breakfast:'yes'},n);}
 test('omitir desayuno elimina solo su preparación redundante, sin inventar historial',()=>{
- const n=at(7);let s=breakfast(n);const p=task(s,'prep-breakfast'),b=task(s,'breakfast');
+ const n=at(7);let s=breakfast(n);const b=task(s,'breakfast'),p=b;
  s=change(s,'defer',{id:p.id,minutes:120},n);s=change(s,'omit',{id:b.id},n);
  assert.ok(!task(s,'prep-breakfast'));assert.ok(!startChoices(s,n).some(x=>x.id===p.id));assert.ok(!unplacedToday(s,n).some(t=>t.id===p.id));assert.ok(!s.history.some(h=>h.id===p.id&&h.status==='done'));
 });
 test('preparación aplazada caduca al día siguiente, sin perder desayuno nuevo',()=>{
- const n=at(7);let s=breakfast(n);const p=task(s,'prep-breakfast');s=change(s,'defer',{id:p.id,minutes:120},n);
+ const n=at(7);let s=breakfast(n);const p=task(s,'breakfast');s=change(s,'defer',{id:p.id,minutes:120},n);
  const tomorrow=at(6,0,29);s=change(s,'context',{location:'valladolid',work:true,train:false},tomorrow);
  assert.ok(!s.tasks.some(t=>t.id===p.id));assert.ok(s.history.some(h=>h.id===p.id&&h.status==='dayEnded'));assert.equal(task(s,'breakfast').date,day(tomorrow));
- s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes'},tomorrow);assert.equal(task(s,'prep-breakfast').date,day(tomorrow));
+ s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes'},tomorrow);assert.ok(!task(s,'prep-breakfast'));assert.equal(task(s,'breakfast').date,day(tomorrow));
 });
 test('vuelta sin entrenar bloquea otra sesión hasta registrar una nueva ida; nuevo retorno disponible',()=>{
  let s=context(at(6,30),'valladolid',true);

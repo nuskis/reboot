@@ -1,4 +1,7 @@
 # Cambios
+
+## 0.16.0 (candidata)
+- Una actividad por comida con preparación adicional (receta si consta; desayuno 10, almuerzo 5, comida 30, merienda 5, cena 20 minutos). Mantener desayuno ligero y completo y almuerzo tras entrenamiento matinal; preservar intervalos vigentes, citas, historial y cronómetros. Sin nueva gestión de comida ya preparada; se conservan elecciones anteriores. Comidas sin hueco pendientes y aviso con conflicto, hora manual de hoy y recálculo. Aplazar hoy recalcula y conserva la tarea; retirar «No hace falta» del menú doméstico sin borrar valoraciones históricas. Sin cambios de protocolo ni acceso a datos personales.
 ## 0.15.0 — Preparaciones de eventos
 - Preparación normal/fuerte por pasos, ducha y pelo explícitos, cuidados periódicos, víspera, trayectos y margen de salida. Reutilización, retoques, aprendizaje por modo y avisos sin bloqueo manual adicional. Mantiene historial y compromisos antiguos.
 ## 0.14.6 — Gráficas temporales de Economía

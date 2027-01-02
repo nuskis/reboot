@@ -24,10 +24,10 @@ try{
  // Fixture aislada: revisión de mesa sin realización, disponible en selector.
  const original=await state();
  await p.evaluate(async()=>{const {initial,change,day}=await import('./core.js?v=0.13.2');const {CATALOG,definition}=await import('./catalog.js?v=0.13.2');const n=Date.now(),key='table-tidy:valladolid',d=definition(key);let s=change(initial(),'context',{location:'valladolid',work:false,train:false},n);s.excluded=CATALOG.filter(x=>x.key!==key&&x.key!==d.supersedes).map(x=>'catalog:'+x.key);s.tasks=[{id:s.nextId++,name:d.name,catalogKey:key,location:d.location,seconds:300,date:day(n),ready:n,deferred:true}];localStorage.setItem('reboot:state:v1',JSON.stringify(s));});await p.reload();
- await p.locator('#more').click();await p.getByRole('button',{name:'No hace falta',exact:true}).click();
- await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).history.some(h=>h.status==='reviewed'));
+ await p.locator('#more').click();assert.equal(await p.getByRole('button',{name:'No hace falta',exact:true}).count(),0);await p.locator('#more').click();await p.getByRole('button',{name:'Aplazar',exact:true}).click();await dlg.getByRole('button',{name:'Aplazar hoy',exact:true}).click();await dlg.waitFor({state:'hidden'});
+ await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.some(t=>t.catalogKey==='table-tidy:valladolid'&&t.deferred&&t.ready>Date.now()));
  assert.equal((await state()).history.filter(h=>h.status==='done').length,0);
- await p.getByRole('button',{name:'Elegir actividad',exact:true}).click();await dlg.getByRole('button',{name:'Elegir actividad pendiente de hoy'}).click();assert.ok(await dlg.locator('option').filter({hasText:'revisada, opcional'}).count());
+ await p.getByRole('button',{name:'Elegir actividad',exact:true}).click();await dlg.getByRole('button',{name:'Elegir actividad pendiente de hoy'}).click();assert.ok((await state()).tasks.some(t=>t.catalogKey==='table-tidy:valladolid'));
  await p.locator('#close').click();await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),original);await p.reload();
  await p.locator('#context-edit').click();await dlg.getByLabel('¿Dónde estás?').selectOption('mataro');await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);await p.locator('#close').click();
  assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');

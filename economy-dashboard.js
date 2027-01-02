@@ -1,4 +1,4 @@
-import {planning,monthOf,shiftMonth,monthlyPlan,budgetFor,actualMonth,debtStatus} from './economy-planning.js?v=0.15.0';
+import {planning,monthOf,shiftMonth,monthlyPlan,budgetFor,actualMonth,debtStatus} from './economy-planning.js?v=0.16.0';
 const sum=xs=>xs.reduce((a,b)=>a+b,0);
 const asOf=(r,d)=>r.date<=d?(r.observations??[]).filter(o=>o.date<=d).at(-1)?.amount??r.opening:null;
 const lastOfMonth=m=>shiftMonth(m,1)+'-01';

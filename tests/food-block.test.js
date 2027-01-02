@@ -23,7 +23,7 @@ test('quantity optional, partial calculation, undo, separate homes and manual ne
  s=run(s,'foodBlockAdd',{location:'mataro',product:'soap'});assert.equal(blockList(foodData(s),'mataro')[0].needed,null);assert.equal(blockList(foodData(s),loc).some(x=>x.product==='soap'),false);
 });
 test('planner completion counts only completed preparation and consumes once; outside meal preserves portions',()=>{
- let s=generate(initialFood());const row=blockRows(s,n)[0];const prep=s.tasks.find(t=>t.catalogKey==='prep-lunch:'+loc);assert(prep);assert.equal(foodTask(s,prep,n).quantity,2);assert(foodTaskAllowed(s,prep,n));
+ let s=generate(initialFood());const row=blockRows(s,n)[0];assert(!s.tasks.some(t=>t.catalogKey==='prep-lunch:'+loc));const prep={catalogKey:'prep-lunch:'+loc,date:today};assert.equal(foodTask(s,prep,n).quantity,2);assert(foodTaskAllowed(s,prep,n));
  s=run(s,'foodBlockPortions',{id:row.id,quantity:2});s=run(s,'foodBlockCook',{id:row.id,quantity:2});assert.equal(blockReady(foodData(s),loc,'train'),2);assert(!foodTaskAllowed(s,prep,n));
  s=run(s,'foodBlockOutside',{id:row.id,outside:true});let lunch=s.tasks.find(t=>t.catalogKey==='lunch');const mealTime=new Date(2026,11,29,13).getTime();s=run(s,'done',{id:lunch.id},mealTime);assert.equal(blockReady(foodData(s),loc,'train'),2);assert(foodEvents(foodData(s)).some(e=>e.kind==='meal'&&e.outside));
  const h=s.history.find(h=>h.id===lunch.id&&h.status==='done');s=run(s,'undoCompletion',{id:h.id,at:h.at,record:h},mealTime);assert.equal(blockRows(s,n)[0].record,undefined);s=run(s,'foodBlockOutside',{id:row.id,outside:false},mealTime);

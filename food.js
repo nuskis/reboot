@@ -1,4 +1,4 @@
-import {memo} from './planning-cache.js?v=0.15.0';
+import {memo} from './planning-cache.js?v=0.16.0';
 // Generic, local-first food and shopping engine. Personal recipe packs are imported at runtime.
 // All food mutations share one atomic array field in schema 1 (concurrent edits conflict safely).
 const HOMES=['valladolid','mataro'], SLOTS=['prebreakfast','breakfast','lunch','dinner'];
@@ -261,6 +261,13 @@ export function completeFoodTask(s,binding,now,sourcePlan={}){
  if(binding.kind==='batch'){const ids=binding.ids.filter(id=>f.plan[id]&&!prepared(f,id)&&!doneMeal(f,id)&&!f.plan[id].outside);if(ids.length)addEvent(f,{kind:'cook',location:binding.location,meals:ids,items:ids.flatMap(id=>f.plan[id].items??[]),mealItems:Object.fromEntries(ids.map(id=>[id,f.plan[id].items??[]]))},now);}
  if(binding.kind==='thaw'){for(const i of binding.items){const st=inventory(f,binding.location).get(i.product);if(st.lots.filter(l=>l.storage==='congelador').reduce((n,l)=>n+l.quantity,0)+1e-8>=i.quantity)addEvent(f,{kind:'move',location:binding.location,product:i.product,quantity:i.quantity,from:'congelador',storage:'nevera',opened:false},now);}}
  replanFood(s,now);
+}
+// Recipe minutes are preparation only. The five daily meals own their time.
+export function mealPreparationMinutes(s,t,now){
+ const defaults={breakfast:10,midmorning:5,lunch:30,snack:5,dinner:20};
+ if(!(t.catalogKey in defaults))return 0;
+ const a=foodTask(s,t,now),f=foodData(s),row=a?.row??(a?.id&&f?.plan[a.id]);
+ return recipe(f,row?.recipeId)?.minutes??defaults[t.catalogKey];
 }
 export function foodTaskName(s,t,now){const a=foodTask(s,t,now),f=foodData(s),p=a?.block?a.row:a?.id&&f.plan[a.id];if(!p)return t.name;return p.outside?'Comida fuera del menú':recipe(f,p.recipeId)?.name??t.name;}
 export function refreshFoodState(state,now){

@@ -14,23 +14,23 @@ function seed({fixed=true,light=true,priority=true}={}){
  if(light)s=change(s,'record',{key:'prebreakfast'},at(6,56));
  return s;
 }
-test('06:58: preparación normal de cinco minutos no elimina el gimnasio viable',()=>{
+test('06:58: preparación normal integrada no elimina el gimnasio viable',()=>{
  const now=at(6,58),s=seed(),snapshot=structuredClone(s),rows=schedule(s,now);
  assert.equal(rows[0].task.catalogKey,'gym-prepare');assert.equal(rows[0].start,now);
  assert.equal(row(s,now,'training').seconds,5400);assert.equal(row(s,now,'training').start,at(7,23));
- assert.equal(row(s,now,'breakfast').end,at(9,51));
+ assert.equal(row(s,now,'breakfast').end,at(9,56));
  assert.ok(rows.some(r=>r.task.catalogKey==='care'&&r.start>=at(11)));
  assert.ok(rows.filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
  const ids=startChoices(s,now,rows).map(x=>x.id);
  assert.ok(ids.includes(task(s,'gym-prepare').id));
- for(const k of ['gym-out','prep-breakfast'])assert.ok(ids.includes(task(s,k).id));
+ for(const k of ['gym-out','breakfast'])assert.ok(ids.includes(task(s,k).id));
  assert.ok(!ids.includes(task(s,'training').id));
  assert.match(startBlockReason(s,task(s,'training'),now,rows),/gimnasio/i);
  assert.deepEqual(s,snapshot);assert.equal(workGoal(s,now),510*60);
 });
 test('la cadena se recalcula durante cada cronómetro hasta el desayuno sin duplicar registros',()=>{
  let s=seed(),now=at(6,58);
- for(const k of ['gym-prepare','gym-out','training','gym-back','care','shower','prep-breakfast','breakfast']){
+ for(const k of ['gym-prepare','gym-out','training','gym-back','care','shower','breakfast']){
   const r=schedule(s,now)[0];assert.equal(r.task.catalogKey,k);
   const seconds=r.routineSteps?.[0]?.seconds??r.seconds;
   const before=structuredClone(s.history);
@@ -40,7 +40,7 @@ test('la cadena se recalcula durante cada cronómetro hasta el desayuno sin dupl
   assert.ok(schedule(s,now).filter(r=>r.task.fixedStart!=null).every(r=>r.start===r.task.fixedStart&&r.end===r.task.fixedEnd));
   now+=seconds*1000;s=change(s,'finish',{},now);
  }
- assert.equal(now,at(9,51));assert.equal(s.history.filter(h=>h.catalogKey==='training'&&h.status==='done').length,1);
+ assert.equal(now,at(9,56));assert.equal(s.history.filter(h=>h.catalogKey==='training'&&h.status==='done').length,1);
  assert.equal(s.history.filter(h=>h.catalogKey==='shower'&&h.status==='done').length,1);
  assert.equal(s.history.filter(h=>h.catalogKey==='breakfast'&&h.status==='done').length,1);
  assert.equal(schedule(s,now).find(r=>r.task.fixedStart!=null).start,at(10));

@@ -11,9 +11,9 @@ test('apertura a las 21:03: solo preparar la cena o cenar, también con datos pr
  const now=at(21,3);
  for(const s of [setup(now),setup(at(9))]){
   const rows=schedule(s,now), meals=food(s,now);
-  assert.equal(rows[0].task.catalogKey,'prep-dinner:valladolid');
-  assert.equal(rows[0].start,now);
-  assert.deepEqual(meals.map(r=>r.task.catalogKey),['prep-dinner:valladolid','dinner']);
+  assert.equal(rows[0].task.catalogKey,'dinner');
+  assert.equal(rows[0].start,now);assert.equal(rows[0].seconds,3000);
+  assert.deepEqual(meals.map(r=>r.task.catalogKey),['dinner']);
   assert.equal(mealConflict(s,now),null);
   assert.ok(s.tasks.filter(t=>isMeal(t)&&!t.catalogKey.includes('dinner')).every(t=>!compatible(s,t,now)));
  }

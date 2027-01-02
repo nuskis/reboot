@@ -48,7 +48,7 @@ test('pole solo por compromiso de tipo explícito, con preparación, ida, vuelta
  s=change(s,'removePlan',{id:p.task.id},at(6));assert.ok(!schedule(s,at(6)).some(x=>x.task.catalogKey?.startsWith('pole')));
 });
 test('comidas preparadas o fuera: no generar cocina; preparar desayuno solo si se indica',()=>{
- let s=ctx('valladolid',false,false);s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes',lunch:'no',dinner:'no'},at(6));const r=schedule(s,at(6));assert.ok(row(r,'prep-breakfast').end<=row(r,'breakfast').start);assert.ok(!row(r,'prep-lunch:valladolid'));assert.ok(!row(r,'prep-dinner:valladolid'));assert.ok(row(r,'lunch'));assert.ok(row(r,'dinner'));
+ let s=ctx('valladolid',false,false);s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes',lunch:'no',dinner:'no'},at(6));const r=schedule(s,at(6));assert.ok(!row(r,'prep-breakfast'));assert.equal(row(r,'breakfast').seconds,1800);assert.ok(!row(r,'prep-lunch:valladolid'));assert.ok(!row(r,'prep-dinner:valladolid'));assert.ok(row(r,'lunch'));assert.ok(row(r,'dinner'));
 });
 test('previsión mañana conserva el estado y la migración de pole automático no borra el historial ni elecciones',()=>{
  let s=ctx('valladolid',false,false,at(21,0,25));s=change(s,'prepareTomorrow',{date:day(at(6)),location:'valladolid',work:false,train:true,wake:360},at(21,0,25));const before=structuredClone(s),p=previewTomorrow(s,at(21,0,25));sequence(p.rows,chain);assert.deepEqual(s,before);

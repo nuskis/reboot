@@ -81,11 +81,11 @@ test('la preparación del desayuno normal queda después del gimnasio y no se co
  let s=refresh(scenario(true),at(5));
  s=change(s,'routinePreferences',{location:'valladolid',breakfast:'yes'},at(5));
  const rows=schedule(s,at(5)),light=rows.find(r=>r.task.catalogKey==='prebreakfast'),gym=rows.find(r=>r.task.catalogKey==='training'),prep=rows.find(r=>r.task.catalogKey==='prep-breakfast'),breakfast=rows.find(r=>r.task.catalogKey==='breakfast');
- assert.ok(light&&gym&&prep&&breakfast);
- assert.ok(light.end<=gym.start&&gym.end<=prep.start&&prep.end<=breakfast.start);
+ assert.ok(light&&gym&&!prep&&breakfast);
+ assert.ok(light.end<=gym.start&&gym.end<=breakfast.start&&breakfast.seconds===1800);
  const recorded=change(s,'record',{key:'prebreakfast'},at(5,30));
  const after=schedule(recorded,at(5,30));
- assert.ok(after.find(r=>r.task.catalogKey==='prep-breakfast').start>=after.find(r=>r.task.catalogKey==='training').end);
+ assert.ok(after.find(r=>r.task.catalogKey==='breakfast').start>=after.find(r=>r.task.catalogKey==='training').end);
 });
 test('desayuno ligero aprende duración de cronómetros comparables y puede adelantarse aunque no exista secuencia matinal',()=>{
  const now=at(5),s=refresh(scenario(true),now);

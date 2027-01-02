@@ -22,7 +22,7 @@ test('hueco corto: avance parcial permitido sin perder el resto',()=>{
 test('desayuno tarde: recalcula y pregunta antes de omitir almuerzo',()=>{
  let s=context(initial(),at(9));s=change(s,'record',{key:'breakfast'},at(10,30));
  const c=mealConflict(s,at(10,30));assert.equal(c.mid,'midmorning');assert.equal(c.earliest,at(12));
- assert.ok(find(s,'midmorning'));assert.ok(!entry(s,'midmorning',at(10,30)));
+ assert.ok(find(s,'midmorning'));assert.ok(entry(s,'midmorning',at(10,30)));
  let keep=change(s,'mealChoice',{key:c.key,choice:'delay'},at(10,30));
  assert.ok(entry(keep,'midmorning',at(10,30)).start>=at(12));
  assert.ok(entry(keep,'lunch',at(10,30)).start>=entry(keep,'midmorning',at(10,30)).end+60*min);
@@ -32,7 +32,7 @@ test('desayuno tarde: recalcula y pregunta antes de omitir almuerzo',()=>{
 test('dependencia de preparación y comida; fuera no aparecen actividades de casa',()=>{
  let s=context(initial(),at(9),'valladolid');const a=schedule(s,at(9));
  const prep=a.find(x=>x.task.catalogKey==='prep-lunch:valladolid'),meal=a.find(x=>x.task.catalogKey==='lunch');
- assert.ok(prep&&meal&&prep.end<=meal.start);
+ assert.ok(!prep&&meal&&meal.seconds===3600);
  s=context(s,at(9),'other');assert.ok(schedule(s,at(9)).every(x=>!x.task.location));
 });
 test('lavado y secado dependientes, registro retrospectivo independiente por hogar',()=>{

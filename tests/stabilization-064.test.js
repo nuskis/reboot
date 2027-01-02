@@ -7,7 +7,7 @@ const ctx=(n,train=false)=>change(initial(),'context',{location:'valladolid',wor
 test('el gimnasio tardío deja hueco a preparación y comida principal',()=>{
  const n=at(15),s=ctx(n,true),r=schedule(s,n);
  const meal=r.find(x=>x.task.catalogKey==='lunch'),gym=r.find(x=>x.task.catalogKey==='training');
- assert.ok(meal&&gym&&meal.end<=gym.start);assert.ok(r.some(x=>x.task.catalogKey.startsWith('prep-lunch:')));
+ assert.ok(meal&&gym&&meal.end<=gym.start);assert.equal(meal.seconds,3600);assert.ok(!r.some(x=>x.task.catalogKey.startsWith('prep-lunch:')));
 });
 test('descanso y botones de inicio respetan la preparación y salida real',()=>{
  const n=at(17,5);let s=ctx(at(15));s=change(s,'record',{key:'shower'},at(15));

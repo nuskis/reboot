@@ -96,7 +96,7 @@ test('desayuno ligero aprende duración de cronómetros comparables y puede adel
  const rows=schedule(s,now);assert.equal(rows.find(r=>r.task.catalogKey==='prebreakfast').seconds,120);
  let blocked=s;for(const plan of s.tasks.filter(t=>t.fixedStart!=null))blocked=change(blocked,'removePlan',{id:plan.id},now);
  blocked=change(blocked,'plan',{name:'Bloque sintético',start:at(6),end:at(20)},now);
- assert.ok(!schedule(blocked,now).some(r=>r.task.catalogKey==='prebreakfast'));
+ assert.ok(schedule(blocked,now).some(r=>r.task.catalogKey==='prebreakfast'&&r.end<=at(6)));assert.ok(!schedule(blocked,now).some(r=>r.task.catalogKey==='training'));
  const pending=blocked.tasks.find(t=>t.catalogKey==='prebreakfast');
  assert.ok(startChoices(blocked,now).some(x=>x.id===pending?.id));
 });

@@ -10,7 +10,8 @@ test('gimnasio mañana: a las 8 y 10 desayunar una vez, entrenar completo y duch
   const s=context(n,true),r=schedule(s,n),gym=row(s,n,'training'),sh=r.filter(x=>['shower','gym-late-shower'].includes(x.task.catalogKey));
   assert.ok(gym&&gym.start<at(13));assert.equal(gym.seconds,5400);
   assert.equal(sh.length,1);assert.ok(sh[0].start>=gym.end);
-  assert.equal(r.filter(x=>x.task.catalogKey==='breakfast').length,1);
+  assert.equal(r.filter(x=>x.task.catalogKey==='prebreakfast').length,1);
+  const back=row(s,n,'gym-back');if(back.end<at(12))assert.equal(r.filter(x=>x.task.catalogKey==='breakfast').length,1);else{assert.ok(!row(s,n,'breakfast'));assert.ok(row(s,n,'lunch').start>=back.end);}
   assert.ok(r.every((x,i)=>!i||r[i-1].end<=x.start));
  }
 });

@@ -349,7 +349,7 @@ export function physicalPhases(s,now=Date.now()){
 }
 export function unfinishedPhases(s,now=Date.now()){return physicalPhases(s,now).map(p=>p.name);}
 export const overdueCommitments=(s,now=Date.now())=>s.tasks.filter(t=>t.fixedStart!=null&&t.fixedEnd<=now&&t.id!==s.active?.id).sort((a,b)=>a.fixedStart-b.fixedStart);
-export function notices(s,now=Date.now(),forecast=null){
+export function notices(s,now=Date.now(),forecast=null,pending=null){
   const out=[], plans=s.tasks.filter(t=>t.fixedStart!=null&&day(t.fixedStart)<=day(now));
   if(overdueCommitments(s,now).length)out.push('Hay compromisos vencidos sin confirmar.');
   const active=s.tasks.find(t=>t.id===s.active?.id);
@@ -360,9 +360,8 @@ export function notices(s,now=Date.now(),forecast=null){
     if(Math.max(now,plannedEnd)>sleepRecommendation(s,now))out.push('La actividad en curso supera la hora recomendada de dormir. Tú decides cuándo terminar.');
     if(Object.keys(s.active.extras??{}).length&&now>=Math.min(plannedEnd,active.fixedEnd??Infinity))out.push('Hay cronómetros simultáneos activos fuera del tiempo previsto. Revisa cuándo terminarlos; se registra el tiempo real.');
   }
-  const conflict=mealConflict(s,now);
   if(context(s,now)&&!s.closed?.[day(now)]){
-    const missing=unplacedToday(s,now,rows()).filter(t=>MEALS.some(m=>m.key===t.catalogKey)||definition(t.catalogKey)?.prepFor||t.catalogKey==='prep-breakfast');
+    const missing=(pending??unplacedToday(s,now,rows())).filter(t=>MEALS.some(m=>m.key===t.catalogKey)||definition(t.catalogKey)?.prepFor||t.catalogKey==='prep-breakfast'||t.catalogKey==='prebreakfast'&&minute(now)<720);
     if(missing.length)out.push('Comidas pendientes fuera del plan: '+missing.map(t=>t.name).join(', ')+'. Puedes elegirlas ahora o más tarde.');
   }
   const missingPrep=s.tasks.filter(t=>t.planPrepFor&&!t.eventOptional&&t.date<=day(now)&&t.id!==s.active?.id&&!excluded(s,t)&&plans.some(p=>p.id===t.planPrepFor&&p.fixedStart>now)&&!rows().some(r=>r.task.id===t.id||t.eventCanReuseShower&&SHOWER_KEYS.includes(r.task.catalogKey)&&r.end<=t.planPrepDeadline));
@@ -928,7 +927,7 @@ function changeBase(state, action, data = {}, now = Date.now(),beforeForecast) {
     return s;
   }
   if(action==='mealTime'){
-    const meal=s.tasks.find(t=>t.id===data.id&&MEALS.some(m=>m.key===t.catalogKey)&&t.date===day(now));
+    const meal=s.tasks.find(t=>t.id===data.id&&(MEALS.some(m=>m.key===t.catalogKey)||t.catalogKey==='prebreakfast')&&t.date===day(now));
     if(!meal||meal.id===a?.id||s.closed?.[day(now)]||!compatible(s,{...meal,ignoreTime:true},now))throw Error('La comida ya no está pendiente.');
     if(!Number.isFinite(data.at)||data.at<now||day(data.at)!==day(now))throw Error('Elige una hora de hoy que aún no haya pasado.');
     meal.ready=data.at;meal.mealAt=data.at;meal.deferred=true;return refresh(s,now);

@@ -40,7 +40,8 @@ try{
   await measure('finish',actions.getByRole('button',{name:'Terminar',exact:true}),()=>document.querySelector('#timer').hidden);
   assert.equal(await p.locator('#activity-title').innerText(),'Prueba aplazar');
   await measure('defer',actions.getByRole('button',{name:'Aplazar',exact:true}),()=>document.querySelector('#activity-title').textContent==='Prueba omitir');
-  await p.locator('#more').click();
+  await p.evaluate(()=>globalThis.__plans=0);await p.locator('#more').click();
+  assert.equal(await p.evaluate(()=>globalThis.__plans),0,'Abrir el menú no recalcula el día');
   await measure('omit',menu.getByRole('button',{name:'Otra propuesta · omitir hoy',exact:true}),()=>document.querySelector('#activity-title').textContent!=='Prueba omitir');
   const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('reboot:state:v1')));
   assert.equal(saved.history.filter(h=>h.name==='Prueba inicio'&&h.status==='done').length,1);

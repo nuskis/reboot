@@ -27,8 +27,8 @@ try{
  await p.locator('#more').click();assert.equal(await p.getByRole('button',{name:'No hace falta',exact:true}).count(),0);await p.locator('#more').click();await p.getByRole('button',{name:'Aplazar',exact:true}).click();await dlg.getByRole('button',{name:'Aplazar hoy',exact:true}).click();await dlg.waitFor({state:'hidden'});
  await p.waitForFunction(()=>JSON.parse(localStorage.getItem('reboot:state:v1')).tasks.some(t=>t.catalogKey==='table-tidy:valladolid'&&t.deferred&&t.ready>Date.now()));
  assert.equal((await state()).history.filter(h=>h.status==='done').length,0);
- await p.getByRole('button',{name:'Elegir actividad',exact:true}).click();await dlg.getByRole('button',{name:'Elegir actividad pendiente de hoy'}).click();assert.ok((await state()).tasks.some(t=>t.catalogKey==='table-tidy:valladolid'));
- await p.locator('#close').click();await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),original);await p.reload();
+ const chooser=p.getByRole('button',{name:/^Elegir (otra )?actividad$/});if(await chooser.count()){await chooser.click();await dlg.getByRole('button',{name:'Elegir actividad pendiente de hoy'}).click();await p.locator('#close').click();}else{assert.ok(await p.getByRole('button',{name:/^Adelantar ·/}).isVisible());}assert.ok((await state()).tasks.some(t=>t.catalogKey==='table-tidy:valladolid'));
+await p.evaluate(s=>localStorage.setItem('reboot:state:v1',JSON.stringify(s)),original);await p.reload();
  await p.locator('#context-edit').click();await dlg.getByLabel('¿Dónde estás?').selectOption('mataro');await dlg.getByRole('button',{name:'Guardar día'}).click();await dlg.waitFor({state:'hidden'});await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);await p.locator('#close').click();
  assert.equal((await state()).homeRatings.valladolid.kitchen.value,'green');
  await p.evaluate(()=>navigator.serviceWorker.ready);await c.setOffline(true);await p.reload();await p.getByText('Reboot '+VERSION,{exact:true}).waitFor();await p.locator('#home-rating').click();assert.equal(await dlg.locator('fieldset').count(),4);

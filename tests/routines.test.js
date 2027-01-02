@@ -30,7 +30,7 @@ test('aprendizaje de trayectos por ubicación y dirección; la preferencia expl�
  s=change(s,'routinePreferences',{location:'valladolid','gym-out':11},at(6));assert.equal(travelMinutes(s,'gym-out',at(6)),11);
 });
 test('compromiso incompatible: no pelar duración de entrenamiento, ni desayunar dos veces; alternativa real funciona',()=>{
- let s=ctx('valladolid',false,true,at(10));const r=schedule(s,at(10));assert.ok(!row(r,'prebreakfast'));assert.ok(row(r,'breakfast').end<row(r,'training').start);assert.equal(row(r,'training').seconds,90*60);
+ let s=ctx('valladolid',false,true,at(10));const r=schedule(s,at(10));assert.ok(row(r,'prebreakfast').end<row(r,'training').start);assert.ok(!row(r,'breakfast'));assert.ok(row(r,'lunch').start>=row(r,'gym-back').end);assert.equal(row(r,'training').seconds,90*60);
  // Simula la higiene y la comida habituales y después ejecuta los pasos de la sesión alternativa.
  for(const k of ['morning-wash','breakfast','shower','care','lunch'])s=change(s,'record',{key:k},at(10,30));
  let now=at(15,30);for(const k of ['gym-prepare','gym-out','training','gym-back','gym-late-shower','gym-late-care']){
@@ -39,9 +39,9 @@ test('compromiso incompatible: no pelar duración de entrenamiento, ni desayunar
  }
  assert.equal(s.history.filter(h=>h.catalogKey==='breakfast'&&h.status==='done').length,1);
 });
-test('sin hueco suficiente, desayuno y aseo normales; no se inventa trayecto fuera de casa',()=>{
- let s=ctx();s=change(s,'plan',{name:'Compromiso',start:at(7),end:at(21)},at(6));let r=schedule(s,at(6));assert.ok(!row(r,'training'));assert.ok(!row(r,'prebreakfast'));assert.ok(notices(s,at(6)).some(n=>n.includes('hueco completo')));
- s=ctx('other');r=schedule(s,at(6));assert.ok(!row(r,'training'));assert.ok(row(r,'breakfast'));assert.ok(row(r,'shower'));
+test('sin hueco suficiente, desayuno ligero independiente; no se inventa trayecto fuera de casa',()=>{
+ let s=ctx();s=change(s,'plan',{name:'Compromiso',start:at(7),end:at(21)},at(6));let r=schedule(s,at(6));assert.ok(!row(r,'training'));assert.ok(row(r,'prebreakfast').end<=at(7));assert.ok(notices(s,at(6)).some(n=>n.includes('hueco completo')));
+ s=ctx('other');r=schedule(s,at(6));assert.ok(!row(r,'training'));assert.ok(row(r,'prebreakfast'));assert.ok(row(r,'shower'));
 });
 test('pole solo por compromiso de tipo explícito, con preparación, ida, vuelta y ducha',()=>{
  let s=ctx('valladolid',false,false);s=change(s,'plan',{name:'Clase',sport:'pole',start:at(18),end:at(19)},at(6));const r=schedule(s,at(6)),p=r.find(x=>x.task.sport==='pole');assert.ok(p);assert.equal(p.start,at(18));assert.equal(row(r,'pole-out').end,p.start-5*min);assert.equal(row(r,'pole-back').start,p.end);assert.ok(row(r,'pole-after-care').start>=row(r,'pole-back').end);assert.ok(row(r,'shower').end<=row(r,'pole-out').start);assert.ok(!row(r,'pole-shower'));assert.match(row(r,'pole-prepare').task.name,/sin cremas/);

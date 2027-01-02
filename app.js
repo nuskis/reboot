@@ -136,7 +136,7 @@ function renderScoped(){
   $('home-rating').hidden=!HOME_ROOMS[context(state)?.location];
   const focused=document.activeElement,focusParent=focused?.closest('#actions,#menu,#facial-steps,#pending,#commitments,#full-plan,#next');
   const focusLabel=focused?.textContent;
-  const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)],conflict=mealConflict(state,now);
+  const now=Date.now(),c=context(state,now),active=!!state.active,closed=!!state.closed?.[day(now)];
   forecast=schedule(state,now);
   shown=active?forecast.find(x=>x.task.id===state.active.id)||null:forecast.find(x=>x.start<=now&&x.end>=now)||null;
   if(active&&!shown){
@@ -270,13 +270,14 @@ function renderScoped(){
   const nightPrompt=$('night-prompt');
   nightPrompt.hidden=!night||active||closed||!c||sleep;
   nightPrompt.textContent=tomorrowContext(state,now)?'Cerrar día':'Preparar mañana';
-  const pendingMeals=unplacedToday(state,now,forecast).filter(x=>MEALS.some(m=>m.key===x.catalogKey));
+  const unplaced=closed?[]:unplacedToday(state,now,forecast);
+  const pendingMeals=unplaced.filter(x=>MEALS.some(m=>m.key===x.catalogKey)||x.catalogKey==='prebreakfast'&&minute(now)<720);
   $('meal-conflict').hidden=!pendingMeals.length||closed;
   if(pendingMeals.length){
     $('meal-conflict-text').textContent=pendingMeals.length?'Comidas pendientes fuera del plan: '+pendingMeals.map(x=>x.name).join(', ')+'.':'Revisa el horario de las comidas.';
     $('meal-choice').textContent='Revisar comidas';$('meal-choice').onclick=()=>open('mealChoice');
   }
-  $('warnings').textContent=notices(state,now,forecast).filter(x=>!x.startsWith('Comidas pendientes fuera del plan:')).join(' ');
+  $('warnings').textContent=notices(state,now,forecast,unplaced).filter(x=>!x.startsWith('Comidas pendientes fuera del plan:')).join(' ');
   const overdue=overdueCommitments(state,now);
   const review=$('resolve-warnings');review.hidden=!overdue.length||nav.current()!=='today';review.textContent='Revisar compromisos vencidos ('+overdue.length+')';
   const workAction=$('work-warning-action'),workTask=state.tasks.find(x=>x.catalogKey==='work'&&x.date<=day(now));
@@ -288,7 +289,7 @@ function renderScoped(){
   gymAlternatives.hidden=!unplacedTraining;
   gymAlternatives.replaceChildren(...(unplacedTraining?[button('Revisar el día',()=>open('context'),'outline small'),...(canMoveTraining(state,unplacedTraining,now)?[button('Pasar entreno a mañana',()=>run('tomorrow',{id:unplacedTraining.id}),'outline small')]:[])]:[]));
   const scheduledIds=new Set(forecast.map(x=>x.task.routineAnchorId??x.task.id));
-  const unplaced=closed?[]:unplacedToday(state,now,forecast),unplacedIds=new Set(unplaced.map(x=>x.id));
+  const unplacedIds=new Set(unplaced.map(x=>x.id));
   const critical=unplaced.filter(x=>{const d=definition(x.catalogKey);return !x.eventOptional&&(realPending(x)||d?.priority==='basic'||d?.category==='pets'||x.catalogKey==='work'||x.catalogKey==='training');});
   $('unplaced-today').hidden=!critical.length;
   $('unplaced-summary').textContent=critical.length+' actividades pendientes fuera del plan';
@@ -697,9 +698,9 @@ function open(action,target){
     const meals={};for(const [key,label] of [['breakfast','Desayuno'],['lunch','Comida'],['dinner','Cena']])meals[key]=selectField('Preparación · '+label,[['auto','Automática'],['yes','Necesito preparar'],['no','Ya preparada / fuera']],food[key]||'auto');
     save('Guardar',()=>finish('routinePreferences',{location:loc,...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value===''?null:Number(v.value)])),...Object.fromEntries(Object.entries(meals).map(([k,v])=>[k,v.value]))}));
   }else if(action==='mealChoice'){
-    const now=Date.now(),rows=schedule(state,now),missing=unplacedToday(state,now,rows).filter(x=>MEALS.some(m=>m.key===x.catalogKey));
+    const now=Date.now(),rows=schedule(state,now),missing=unplacedToday(state,now,rows).filter(x=>MEALS.some(m=>m.key===x.catalogKey)||x.catalogKey==='prebreakfast'&&minute(now)<720);
     const conflict=mealConflict(state,now);
-    const meals=state.tasks.filter(x=>x.date===day(now)&&x.id!==state.active?.id&&MEALS.some(m=>m.key===x.catalogKey)&&(missing.some(m=>m.id===x.id)||[conflict?.midId,conflict?.mainId].includes(x.id)));
+    const meals=state.tasks.filter(x=>x.date===day(now)&&x.id!==state.active?.id&&(MEALS.some(m=>m.key===x.catalogKey)||x.catalogKey==='prebreakfast')&&(missing.some(m=>m.id===x.id)||[conflict?.midId,conflict?.mainId].includes(x.id)));
     for(const meal of meals){
       const def=definition(meal.catalogKey),start=Math.max(now,meal.ready??now,stamp(now,def.window[0])),end=Math.max(start,meal.mealAt??stamp(now,def.window[1]+(def.main?60:30)));
       const blocking=rows.filter(r=>r.task.fixedStart!=null&&r.start<end&&r.end>start);
@@ -710,7 +711,7 @@ function open(action,target){
     save('Cambiar hora',()=>{const parts=hour.value.split(':').map(Number);finish('mealTime',{id:Number(selected.value),at:stamp(now,parts[0]*60+parts[1])})});
     $('dialog-actions').append(button('Recalcular',()=>{$('dialog').close();render()},'outline'));
   }else if(action==='cancel'&&definition(t.catalogKey)?.homeKind){
-    $('dialog-actions').append(button('Siguiente hueco',()=>finish('cancelReplan',{expectedActive:t.expectedActive})),button('Mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline'));
+    $('dialog-actions').append(button('Aplazar hoy',()=>finish('cancelReplan',{expectedActive:t.expectedActive})),button('Mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline'));
   }else if(action==='cancel'){
     $('dialog-actions').append(button('Cancelar por hoy',()=>finish('cancelToday',{expectedActive:t.expectedActive})),...(t?.fixedStart!=null?[]:[button('Replanificar',()=>finish('cancelReplan',{expectedActive:t.expectedActive}),'outline'),...(!canPostponeTomorrow(t)||state.active?.routineStep?[]:[button('Pasar a mañana',()=>finish('cancelTomorrow',{expectedActive:t.expectedActive}),'outline')])]));
   }else if(action==='exclude'){
@@ -748,7 +749,7 @@ $('context-edit').onclick=$('context-work').onclick=$('context-train').onclick=(
 $('show-home').onclick=()=>open('homeRating');
 $('show-routines').onclick=()=>{open('routineChooser')};$('home-rating').onclick=()=>open('homeRating');$('close').onclick=()=>$('dialog').close();$('add').onclick=()=>open('plan');$('record').onclick=()=>open('record');
 $('prepare-tomorrow').onclick=()=>open(tomorrowContext(state)?'tomorrowSummary':'tomorrow');
-$('add-task').onclick=()=>open('addTask');$('add-trip').onclick=()=>open('plan',{defaultType:'travel'});$('night-prompt').onclick=()=>tomorrowContext(state)?open('closeDay'):open('tomorrow');$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;render()};
+$('add-task').onclick=()=>open('addTask');$('add-trip').onclick=()=>open('plan',{defaultType:'travel'});$('night-prompt').onclick=()=>tomorrowContext(state)?open('closeDay'):open('tomorrow');$('settings').onclick=()=>open('settings');$('end-day').onclick=()=>open('closeDay');$('more').onclick=()=>{menuOpen=!menuOpen;$('menu').hidden=!menuOpen;$('more').setAttribute('aria-expanded',String(menuOpen))};
 window.addEventListener('storage',e=>{if(e.key==='reboot:state:v1'){try{adoptStored()}catch{}}});
 let lastMinute='',lastDay=day();
 function promptDay(){if(blocked||cloud?.initializing()||context(state)) {pendingDayPrompt=false;return;}if(nav.current()!=='today'){pendingDayPrompt=true;return;}if(!$('dialog').open){pendingDayPrompt=false;open('context')}}

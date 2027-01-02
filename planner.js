@@ -144,13 +144,15 @@ export function mealDeadline(s,t,now){
   const d=definition(t.catalogKey);
   const meal=d?.prepFor?definition(d.prepFor):d;
   if(!meal?.window)return Infinity;
-  const cutoff=Number.isFinite(t.mealAt)&&MEALS.some(m=>m.key===t.catalogKey)?t.mealAt+estimate(s,t,now)*1000:stamp(now,meal.window[1]+(meal.main?60:30));
+  const cutoff=Number.isFinite(t.mealAt)&&(MEALS.some(m=>m.key===t.catalogKey)||t.catalogKey==='prebreakfast')?t.mealAt+estimate(s,t,now)*1000:meal.key==='prebreakfast'?stamp(now,720):meal.key==='breakfast'?(completed(s,'prebreakfast',now)&&completed(s,'gym-back',now)&&completed(s,'gym-back',now).at<stamp(now,720)&&now<stamp(now,720)?stamp(now,780):stamp(now,720)):stamp(now,meal.window[1]+(meal.main?60:30));
   if(!d.prepFor)return cutoff;
   const target=s.tasks.find(x=>x.catalogKey===meal.key&&x.date<=day(now))??{catalogKey:meal.key,seconds:meal.minutes*60};
   return cutoff-estimate(s,target,now)*1000;
 }
 export function mealFits(s,t,now,at=now){
   const deadline=mealDeadline(s,t,now);
+  if(t.mealAt==null&&t.catalogKey==='prebreakfast'&&completed(s,'breakfast',now))return false;
+  if(t.mealAt==null&&t.catalogKey==='midmorning'&&((now>=stamp(now,720)&&!completed(s,'breakfast',now)&&s.tasks.some(x=>x.catalogKey==='lunch'&&x.date===day(now)))||(completed(s,'gym-back',now)?.at??0)>=stamp(now,720)&&!completed(s,'breakfast',now)))return false;
   if(!Number.isFinite(deadline))return true;
   if(t.date&&t.date<day(now))return false;
   const seconds=estimate(s,{...t,seconds:t.seconds??definition(t.catalogKey).minutes*60},now);
@@ -174,6 +176,7 @@ function activityWindowUncached(s,t,now){
   // Explicit early waking advances quiet wake-related steps only, not commercial
   // opening hours, gym access, work windows or noisy household activities.
   const wake=wakeStart(s,now);
+  if(t.catalogKey==='lunch'&&t.mealAt==null&&now>=stamp(now,720)&&!completed(s,'breakfast',now))start=stamp(now,720);
   if(wake!=null&&(['morning-wash','coffee','care','shower','gym-prepare','gym-out','prebreakfast','prep-breakfast'].includes(t.catalogKey)||/^(bed|air|close-window):/.test(t.catalogKey??'')))start=Math.min(start,wake);
   if(t.catalogKey==='training'&&s.contexts?.[day(now)]?.location==='valladolid')start=stamp(now,390);
   if(t.catalogKey==='care'&&completed(s,'training',now))end=Math.min(bedtime,Math.max(end,completed(s,'training',now).at+180*MIN));
@@ -401,7 +404,9 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
   const early=candidates.filter(t=>t.routinePhase&&['blinds','bathroom','wash','coffee-prepare','coffee-enjoy'].includes(t.routinePhase)||['morning-wash','coffee'].includes(t.catalogKey)&&!t.routinePhase||t.catalogKey?.startsWith('air:')||t.catalogKey?.startsWith('close-window:')||t.catalogKey?.startsWith('bed:')&&(!definition(t.catalogKey)?.collaborationOnly||s.preferences?.personalRoutines?.[c?.location]?.['am-bed']>0));
   const teeth=candidates.find(t=>t.routinePhase==='teeth'&&t.ready<=cursor), breakfast=byKey('breakfast');
   const known=travelMinutes(s,'gym-out',now)!=null&&travelMinutes(s,'gym-back',now)!=null;
-  let gymReserved=false, split=false;
+  let gymReserved=false, split=false,skipMorningMeals=cursor>=stamp(now,720)&&!done('breakfast')&&!!byKey('lunch');
+  const noon=stamp(now,720), light=byKey('prebreakfast');
+  const reserveLight=()=>{if(!light||slots.has(light.id)||done('breakfast')||cursor>=noon)return;const start=matchSequence([light],Math.max(cursor,activityWindow(s,light,now).start),noon);if(start!=null)place([light],start);};
   const beforeGym=new Set(slots.keys());
   const preparedShower=done('shower'), lateShower=done('gym-late-shower');
   const gymFinished=done('training')?.at??(activeKey==='training'?cursor:0);
@@ -411,14 +416,15 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
   if(afterTraining||outbound&&!gym){
     const late=!byKey('shower')&&!cleanAfter||!byKey('care')&&!careAfter;
     const keys=postKeys(late).filter(k=>k!=='gym-back'||outbound);
-    if(done('prebreakfast')&&breakfast){const idx=keys.findIndex(k=>k.endsWith('care'));keys.splice(idx<0?keys.length:idx,0,'prep-breakfast','breakfast');}
+    if(done('prebreakfast')&&breakfast&&cursor<noon){const idx=keys.findIndex(k=>k.endsWith('care'));keys.splice(idx<0?keys.length:idx,0,'prep-breakfast','breakfast');}
     const tasks=withOutfit(keys),start=matchSequence(tasks,cursor,Math.min(end,cursor+180*MIN));
     const mealEnd=start==null||!tasks.includes(breakfast)?null:start+tasks.slice(0,tasks.indexOf(breakfast)+1).reduce((n,t)=>n+timeFor(t),0);
-    if(start!=null&&(mealEnd==null||mealEnd<=mealDeadline(s,breakfast,now)))place(tasks,start);
+    if(breakfast&&done('prebreakfast')&&(cursor>=noon||mealEnd!=null&&mealEnd-timeFor(breakfast)>=noon))skipMorningMeals=true;
+    if(start!=null&&(mealEnd==null||mealEnd<=mealDeadline(s,breakfast,now))&&(start===cursor||!tasks.includes(breakfast)))place(tasks,start);
     else{
       const tail=tasks.filter(t=>['care','gym-late-care'].includes(t.catalogKey)&&t.routinePhase!=='outfit');
-      const first=tasks.filter(t=>!tail.includes(t));
-      const essentialStart=matchSequence(first,cursor,Math.min(end,cursor+180*MIN,...(breakfast?[mealDeadline(s,breakfast,now)]:[])));
+      const first=tasks.filter(t=>!tail.includes(t)&&!(skipMorningMeals&&t.catalogKey==='breakfast'&&t.mealAt==null));
+      const essentialStart=matchSequence(first,cursor,Math.min(end,cursor+180*MIN,...(first.includes(breakfast)?[mealDeadline(s,breakfast,now)]:[])));
       if(essentialStart!=null){
         const finish=essentialStart+first.reduce((n,t)=>n+timeFor(t),0);
         const tailStart=tail.length?matchSequence(tail,finish,Math.min(end,cursor+240*MIN)):finish;
@@ -469,12 +475,12 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
       }return true;
     };
     const tryReserve=(tasks,first,limit,check)=> {
+      const beforeGym=tasks.slice(0,tasks.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0),total=tasks.reduce((n,t)=>n+timeFor(t),0);
       for(let at=first;at<limit;at+=5*MIN){
-        const beforeGym=tasks.slice(0,tasks.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
         const start=matchSequence(tasks,Math.max(at,recoveryUntil,gymWindow.start-beforeGym),Math.min(limit,sleepRecommendation(s,now)));if(start==null)return false;
         const trainingEnd=start+beforeGym+timeFor(gym);
         if(trainingEnd>gymWindow.end)return false;
-        const intervals=[[start,start+tasks.reduce((n,t)=>n+timeFor(t),0)]];
+        const intervals=[[start,start+total]];
         if(check(start)&&fitsWorkIntervals(intervals)&&protectsMealsIntervals(intervals)){place(tasks,start);return true;}
         at=Math.max(at,start);
       }return false;
@@ -491,10 +497,12 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
       const lead=stages.slice(0,stages.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
       const duration=stages.reduce((n,t)=>n+timeFor(t),0);
       const first=Math.max(cursor,recoveryUntil,gymWindow.start-lead);
-      const limit=Math.min(stamp(now,660),sleepRecommendation(s,now));
+      const limit=Math.min(stamp(now,780),sleepRecommendation(s,now));
       for(let at=first;at<limit;at+=5*MIN){
         const start=matchSequence(stages,at,limit);if(start==null)return false;
         const finish=start+duration;
+        const mealStart=essential.includes(breakfast)?start+stages.slice(0,stages.indexOf(breakfast)).reduce((n,t)=>n+timeFor(t),0):start;
+        if(mealStart>=noon)return false;
         if(start+lead+timeFor(gym)>gymWindow.end)return false;
         const tailLimit=Math.min(end,stamp(now,780),sleepRecommendation(s,now));
         const tailStart=tail.length?matchSequence(tail,finish,tailLimit):finish;
@@ -505,39 +513,47 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
       }
       return false;
     };
-    // Late starts must not skip the full breakfast or force a second shower.
-    if(allowNewGym!=='late'&&useSplit&&(tryReserve(morning,earliest,stamp(now,660),()=>true)||tryStagedMorning())){gymReserved=true;split=true;}
-    else{
-      const breakfastTasks=breakfast&&!done('breakfast')?[byKey('prep-breakfast'),breakfast,teeth].filter(Boolean):[teeth].filter(Boolean);
-      const hasLate=!!byKey('gym-late-shower')&&!!byKey('gym-late-care');
-      const ordinary=[...breakfastTasks,...prep,gym,...withOutfit(postKeys(false))];
-      const first=Math.max(cursor+(cursor<stamp(now,780)?early.filter(t=>t.ready<=cursor).reduce((n,t)=>n+timeFor(t),0):0),gymWindow.start-ordinary.slice(0,ordinary.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0));
-      const breakfastOK=start=>!breakfastTasks.includes(breakfast)||start+breakfastTasks.slice(0,breakfastTasks.indexOf(breakfast)+1).reduce((n,t)=>n+timeFor(t),0)<=mealDeadline(s,breakfast,now);
-      // Prefer any complete morning session, even if it ends near lunch.
+    // Before noon, prefer the light breakfast and a complete morning visit.
+    // The full breakfast is only proposed if the sequence finishes it before noon.
+    if(allowNewGym!=='late'&&cursor<noon&&useSplit&&(tryReserve(morning,earliest,noon,()=>true)||tryStagedMorning())){gymReserved=true;split=true;}
+    else if(allowNewGym!=='late'&&cursor<noon){
       const basic=early.filter(t=>t.ready<=cursor&&t.catalogKey==='morning-wash'&&(!t.routinePhase||['blinds','bathroom','wash'].includes(t.routinePhase)));
-      const compact=[...basic,...ordinary];
-      const compactFirst=Math.max(cursor,gymWindow.start-compact.slice(0,compact.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0));
-      const compactOK=start=>breakfastOK(start+basic.reduce((n,t)=>n+timeFor(t),0));
-      if(allowNewGym!=='late'&&byKey('shower')&&byKey('care')&&((cursor>=stamp(now,540)&&cursor<stamp(now,660)&&tryReserve(compact,compactFirst,stamp(now,780),compactOK))||tryReserve(ordinary,Math.max(first,breakfastTasks.includes(breakfast)?stamp(now,420):first),stamp(now,780),breakfastOK)))gymReserved=true;
-      else if(hasLate){
+      const morningCore=[...basic,...pre.filter(t=>useSplit||t.catalogKey!=='prebreakfast'),gym,...withOutfit(postKeys(false))];
+      const lead=morningCore.slice(0,morningCore.indexOf(gym)).reduce((n,t)=>n+timeFor(t),0);
+      const first=Math.max(cursor,gymWindow.start-lead);
+      const back=morningCore.find(t=>t.catalogKey==='gym-back');
+      const returnOffset=back?morningCore.slice(0,morningCore.indexOf(back)+1).reduce((n,t)=>n+timeFor(t),0):lead+timeFor(gym);
+      // A late morning workout may finish after noon; lunch replaces the full breakfast.
+      if(tryReserve(morningCore,first,Math.min(end,stamp(now,930)),start=>start+lead<noon&&(done('breakfast')||start+returnOffset>=noon)&&(!light||!morningCore.includes(light)||start+morningCore.slice(0,morningCore.indexOf(light)+1).reduce((n,t)=>n+timeFor(t),0)<=noon))){gymReserved=true;split=true;skipMorningMeals=!!breakfast&&!done('breakfast');}
+    }
+    if(!gymReserved){
+      reserveLight();
+      const hasLate=!!byKey('gym-late-shower')&&!!byKey('gym-late-care');
+      if(hasLate){
         const late=[...prep,gym,...withOutfit(postKeys(true))];
-        // Breakfast stays independent in the late case; leave a real slot for it.
-        const earliestLate=Math.max(cursor,first,allowNewGym==='late'?stamp(now,780):cursor);
-        const withBreakfast=[...breakfastTasks,...late];
-        gymReserved=tryReserve(withBreakfast,earliestLate,Math.min(end,stamp(now,1200)),breakfastOK);
-        if(!gymReserved)gymReserved=tryReserve(late,Math.max(earliestLate,breakfastTasks.includes(breakfast)?mealDeadline(s,breakfast,now):cursor),Math.min(end,stamp(now,1200)),()=>true);
+        let earliestLate=Math.max(cursor,stamp(now,930)-prep.reduce((n,t)=>n+timeFor(t),0));
+        const lunch=byKey('lunch');
+        // If the morning intake is no longer applicable, protect lunch before the afternoon visit.
+        if(lunch&&!done('lunch')&&!done('breakfast')&&lunch.mealAt==null){
+          skipMorningMeals=true;
+          const lunchStart=matchSequence([lunch],Math.max(cursor,stamp(now,now>=noon?720:780),lunch.ready??cursor,(done('midmorning')?.at??0)+60*MIN),mealDeadline(s,lunch,now));
+          if(lunchStart!=null){place([lunch],lunchStart);earliestLate=Math.max(earliestLate,lunchStart+timeFor(lunch));}
+          else earliestLate=Math.max(earliestLate,mealDeadline(s,lunch,now));
+        }
+        gymReserved=tryReserve(late,earliestLate,Math.min(end,stamp(now,1200)),()=>true);
       }
     }
   }
+  if(c?.train&&!done('training')&&!outbound){reserveLight();if(!gymReserved&&!done('breakfast'))skipMorningMeals=true;}
   if(outbound&&!gymReserved&&!afterTraining&&!slots.has(byKey('gym-back')?.id)){
     const back=byKey('gym-back'),start=back&&matchSequence([back],cursor,end);if(start!=null)place([back],start);
   }
   // If the ordinary forecast loses a main meal, try a concrete slot before
   // the next main meal. This is a soft forecast reservation, never a manual veto.
   for(const meal of rescueMeals.filter(t=>MEALS.some(m=>m.key===t.catalogKey&&m.main))){
-    if(slots.has(meal.id)||meal.id===s.active?.id)continue;
+    if(slots.has(meal.id)||meal.id===s.active?.id||meal.catalogKey==='breakfast'&&skipMorningMeals&&meal.mealAt==null)continue;
     const def=definition(meal.catalogKey),nextMain=MEALS.find(m=>m.main&&m.window[0]>def.window[0]);
-    const limit=Math.min(end,nextMain?stamp(now,nextMain.window[0]):end);
+    const limit=Math.min(end,meal.catalogKey==='breakfast'?noon:nextMain?stamp(now,nextMain.window[0]):end);
     const start=Math.max(cursor,stamp(now,def.window[0]),meal.ready??cursor);
     const prep=rescueMeals.find(t=>t.id!==s.active?.id&&(definition(t.catalogKey)?.prepFor===meal.catalogKey||meal.catalogKey==='breakfast'&&t.catalogKey==='prep-breakfast'));
     const chain=prep&&!slots.has(prep.id)?[prep,meal]:[meal];
@@ -545,7 +561,7 @@ function routineReservations(s,now,candidates,cursor,end,fixed,recoveryUntil,all
     if(at==null)at=matchSequence(chain,start,limit);
     if(at!=null)place(chain,at);
   }
-  return {slots,reserved,gymReserved,split,gymSlots:gymReserved?[...slots.keys()].filter(id=>!beforeGym.has(id)):[],gymPending:!!gym,afterTraining:!!afterTraining};
+  return {slots,reserved,gymReserved,split,skipMorningMeals,gymSlots:gymReserved?[...slots.keys()].filter(id=>!beforeGym.has(id)):[],gymPending:!!gym,afterTraining:!!afterTraining};
 }
 // Pure forecast; actual times are recomputed from wall clock and persisted decisions.
 export function planDay(s,now,candidates,options={}){
@@ -565,7 +581,7 @@ export function planDay(s,now,candidates,options={}){
   const ids=new Set(baseline.map(r=>r.task.id));
   const missing=options.recoverableMeals.filter(t=>{
     const d=definition(t.catalogKey);
-    if(!d?.main||t.mealAt||ids.has(t.id)||t.id===s.active?.id)return false;
+    if(!d?.main||t.mealAt||ids.has(t.id)||t.id===s.active?.id||t.catalogKey==='breakfast'&&(now>=stamp(now,720)||s.contexts?.[day(now)]?.train&&!completed(s,'training',now)||baseline.some(r=>r.task.catalogKey==='gym-back'&&r.end>=stamp(now,720))))return false;
     const next=MEALS.find(m=>m.main&&m.window[0]>d.window[0]);
     return Math.max(now,t.ready??now,stamp(now,d.window[0]))+estimate(s,t,now)*1000<=Math.min(sleepEnd(s,now),next?stamp(now,next.window[0]):Infinity);
   });
@@ -721,6 +737,7 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
   // Check temporal viability at the forecast cursor, not just at app opening.
   const possible=(t,at=cursor)=>{
     const d=definition(t.catalogKey);
+    if(t.mealAt==null&&routine.skipMorningMeals&&['breakfast','midmorning'].includes(t.catalogKey))return false;
     if(t.catalogKey==='shower'&&(finished('training')||finished('pole'))){
       const trained=Math.max(finished('training')||0,finished('pole')||0);
       if(Math.max(at,t.ready??at,trained)+estimate(s,t,now)*1000>Math.min(end,trained+120*MIN))return false;
@@ -747,7 +764,9 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
     if((finished('gym-late-shower')||finished('shower')&&finished('training')&&finished('shower')>=finished('training'))&&['shower','gym-late-shower'].includes(t.catalogKey)&&!intentional(t))return null;
     if(finished('gym-late-care')&&t.catalogKey==='care'&&!intentional(t))return null;
     if(t.catalogKey==='training'&&returnedBeforeTraining(s,now)&&active?.catalogKey!=='gym-out')return null;
-    if(['gym-prepare','prebreakfast','gym-out','training'].includes(t.catalogKey)&&!routine.gymReserved)return null;
+    if(['gym-prepare','prebreakfast','gym-out','training'].includes(t.catalogKey)&&!routine.gymReserved&&!(t.catalogKey==='prebreakfast'&&t.mealAt!=null))return null;
+    if(t.mealAt==null&&routine.skipMorningMeals&&['breakfast','midmorning'].includes(t.catalogKey))return null;
+    if(t.catalogKey==='breakfast'&&t.mealAt==null&&s.contexts?.[day(now)]?.train&&!finished('training')&&!finished('gym-back'))return null;
     if(['gym-prepare','prebreakfast','gym-out','gym-back','training','gym-late-shower','gym-late-care',...POLE_KEYS].includes(t.catalogKey)&&!intentional(t))return null;
     if(t.catalogKey==='pole'&&!intentional(t))return null;
     if(t.catalogKey==='prep-breakfast'&&(!remaining.some(x=>x.catalogKey==='breakfast'&&possible(x))||routine.split))return null;
@@ -864,8 +883,8 @@ function planDayPass(s,now,candidates,{allowEveningLeisure=false,rescueMeals=[]}
     }
     if(!possible(t))return null;
     if(d?.window){
-      earliest=Math.max(earliest,t.mealAt??stamp(now,d.window[0]));
-      if(t.catalogKey==='midmorning'&&routine.gymReserved&&!finished('training')){const train=remaining.find(x=>x.catalogKey==='training');const slot=train&&routine.slots.get(train.id);if(slot&&slot.earliest<stamp(now,780))return null;}
+      earliest=Math.max(earliest,t.mealAt??(t.catalogKey==='lunch'&&now>=stamp(now,720)&&!completed(s,'breakfast',now)?stamp(now,720):stamp(now,d.window[0])));
+      if(t.catalogKey==='midmorning'&&routine.gymReserved&&!finished('training')){const train=remaining.find(x=>x.catalogKey==='training');const slot=train&&routine.slots.get(train.id);if(slot&&slot.earliest<stamp(now,720))return null;}
       if(t.catalogKey==='midmorning'&&finished('training')&&!finished('gym-back')&&remaining.some(x=>x.catalogKey==='gym-back'))return null;
       if(d.after){const done=finished(d.after);const prior=remaining.find(x=>x.catalogKey===d.after&&possible(x));if(done!=null)earliest=Math.max(earliest,done+d.gap*MIN);else if(prior)return null;}
     }

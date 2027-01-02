@@ -1,6 +1,6 @@
 # Cambios
 
-## 0.16.0 (candidata)
+## 0.16.0 — Alimentación, planificación y rendimiento
 - Una actividad por comida con preparación adicional (receta si consta; desayuno 10, almuerzo 5, comida 30, merienda 5, cena 20 minutos). Mantener desayuno ligero y completo y almuerzo tras entrenamiento matinal; preservar intervalos vigentes, citas, historial y cronómetros. Sin nueva gestión de comida ya preparada; se conservan elecciones anteriores. Comidas sin hueco pendientes y aviso con conflicto, hora manual de hoy y recálculo. Aplazar hoy recalcula y conserva la tarea; retirar «No hace falta» del menú doméstico sin borrar valoraciones históricas. Sin cambios de protocolo ni acceso a datos personales.
 - Antes de las 12:00, con entreno previsto, proponer desayuno ligero incluso si la sesión no cabe; si se vuelve antes de mediodía, desayuno completo cuando puede empezar antes de las 12; si se vuelve después o se abre tarde, priorizar comida (antes de entreno de tarde). Si no encaja, conservar pendientes y aviso accionable, sin registrar realizaciones ficticias; respetar compromisos, objetivos, cronómetros e intervalos previos. Aplazar hoy recalcula. Se reutiliza el cálculo de actividades pendientes y abrir el menú no recalcula el día.
 ## 0.15.0 — Preparaciones de eventos

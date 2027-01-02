@@ -1,6 +1,6 @@
 import {planningScope} from './planning-cache.js?v=0.16.0';
 import {laundryBlocksWash} from './home-planning.js?v=0.16.0';
-import {rotationReady,stamp} from './planner.js?v=0.16.0';
+import {rotationReady,stamp,estimate} from './planner.js?v=0.16.0';
 import {leisureGoalPending} from './goals.js?v=0.16.0';
 import {HOME_ROOMS} from './home-catalog.js?v=0.16.0';
 import {mountFood} from './food-ui.js?v=0.16.0';
@@ -643,7 +643,7 @@ function open(action,target){
     const toggle=()=>{if(!name.value.trim()&&['english','work'].includes(sport.value))name.value=sport.value==='english'?'Clase de Preply':'Reunión de trabajo';const travel=sport.value==='travel';travelOut.parentElement.hidden=travelBack.parentElement.hidden=sport.value==='pole';tripFields.hidden=!travel;for(const input of all)input.required=travel;};sport.onchange=toggle;toggle();
     save('Guardar plan',()=>{const offset=date.value==='tomorrow'?1:0;if(run(existing?'editPlan':'plan',{name:name.value,sport:sport.value||'normal',preparationMode:preparation.value,travelOut:travelOut.value,travelBack:travelBack.value,eventShower:shower.value,eventWash:wash.value==='yes',eventRepeat:repeat.value==='yes',...(sport.value==='travel'?{origin:origin.value,destination:destination.value,transport:transport.value,needs:Object.keys(needs).filter(k=>needs[k].value==='yes')}:{}),date:offset?tomorrowDate:dialogDay,start:timestamp(start.value,offset),end:timestamp(end.value,offset),...(existing?{id:t.id}:{})})){if(fromTomorrow)navigate('tomorrowSummary');else $('dialog').close();}});
   }else if(action==='edit'){
-    const name=field('Actividad','text',t.name),mins=field('Duración en minutos','number',String(Math.ceil(t.seconds/60)),1440);
+    const name=field('Actividad','text',t.name),mins=field('Duración en minutos','number',String(Math.ceil((MEALS.some(m=>m.key===t.catalogKey)?estimate(state,t,Date.now()):t.seconds)/60)),1440);
     save('Guardar',()=>finish('edit',{id:t.id,name:name.value,minutes:mins.value}));
   }else if(action==='record'){
     const c=context(state),choices=CATALOG.filter(x=>x.key!=='goal-reminder'&&!x.concurrent&&(!x.location||x.location===c?.location)).map(x=>[x.key,x.name]).sort((a,b)=>a[1].localeCompare(b[1],'es'));

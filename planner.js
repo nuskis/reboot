@@ -96,6 +96,7 @@ function estimateUncached(s,t,now){
   if(t.routinePhase)return t.seconds;
   if(MEALS.some(m=>m.key===t.catalogKey)&&!t.customDuration&&!t.partial&&t.fixedStart==null){
     if(t.id===s.active?.id)return s.active.segmentSeconds??t.seconds;
+    const explicitTotal=s.preferences?.durations?.['meal-total:'+t.catalogKey];if(Number.isFinite(explicitTotal)&&explicitTotal>0)return explicitTotal;
     // Previously measured consumption is distinct from a combined execution.
     // Preserve legacy explicitly recorded preparation; never add twice.
     const d=definition(t.catalogKey),prepKey=t.catalogKey==='breakfast'?'prep-breakfast':'prep-'+t.catalogKey+':'+s.contexts?.[day(now)]?.location;

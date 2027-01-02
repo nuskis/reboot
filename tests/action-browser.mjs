@@ -163,7 +163,8 @@ try {
  await dp.locator('.blocked-choices summary').click();
  const blocked=dp.locator('.blocked-choice').filter({hasText:delayed.tasks.find(t=>t.catalogKey==='training').name}).first();
  assert.match(await blocked.innerText(),/gimnasio/i);
- assert.ok(await dp.getByLabel('Actividad',{exact:true}).locator('option').filter({hasText:'Preparar el desayuno'}).count());
+ assert.equal(await dp.getByLabel('Actividad',{exact:true}).locator('option').filter({hasText:'Preparar el desayuno'}).count(),0);
+ assert.ok(await dp.getByLabel('Actividad',{exact:true}).locator('option').filter({hasText:'Desayunar'}).count()||await dp.locator('.blocked-choice').filter({hasText:'Desayunar'}).count());
  assert.ok(await dp.locator('#dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&[...el.querySelectorAll('.blocked-choice')].every(r=>r.scrollWidth<=r.clientWidth+1&&getComputedStyle(r).display==='grid')));
  await dp.locator('#close').click();
  await dp.locator('#actions').getByRole('button',{name:'Empezar',exact:true}).click();

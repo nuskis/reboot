@@ -56,3 +56,13 @@ test('recetario: tiempo definido y variantes de entrenamiento sin sumar dos prep
  s=change(s,'context',{location:'valladolid',work:false,train:true},n);
  assert.equal(estimate(s,task(s,'breakfast'),n),33*60);
 });
+
+test('editar duración total de la comida no duplica preparación en días siguientes',()=>{
+ let s=ctx(false),b=task(s,'breakfast');
+ s=change(s,'edit',{id:b.id,name:b.name,minutes:25},n);
+ assert.equal(estimate(s,task(s,'breakfast'),n),1500);
+ s=change(s,'record',{key:'breakfast'},n);
+ const tomorrow=new Date(2027,0,3,9,4).getTime();
+ s=change(s,'context',{location:'valladolid',work:false,train:false},tomorrow);
+ assert.equal(estimate(s,task(s,'breakfast'),tomorrow),1500);
+});
